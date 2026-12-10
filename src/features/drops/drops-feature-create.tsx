@@ -7,7 +7,7 @@ export function DropsFeatureCreate() {
   return (
     <View className="flex-1 bg-black">
       <DropsUiMap coords={null} />
-      <HomeUiHeader floating subtitle="Drops around you" subtitleOpacity={0.7} textColor="#000000" title="Map" />
+      <HomeUiHeader floating showImages={false} subtitle="Drops around you" subtitleOpacity={0.7} textColor="#000000" title="Map" />
     </View>
   )
 }

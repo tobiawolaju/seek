@@ -17,7 +17,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
   if (!permission) {
     return (
       <View className="flex-1 bg-black">
-        <HomeUiHeader subtitle="Point. Scan. Collect." title="SEEK" />
+        <HomeUiHeader showImages={false} subtitle="Point. Scan. Collect." title="SEEK" />
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator color={GREEN} />
         </View>
@@ -28,7 +28,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
   if (!permission.granted) {
     return (
       <View className="flex-1 bg-black">
-        <HomeUiHeader subtitle="Point. Scan. Collect." title="SEEK" />
+        <HomeUiHeader showImages={false} subtitle="Point. Scan. Collect." title="SEEK" />
         <View className="flex-1 justify-between px-6" style={{ paddingBottom: 96, paddingTop: 8 }}>
           <View className="gap-4">
             <View className="h-14 w-14 items-center justify-center rounded-2xl bg-white/10">
@@ -58,7 +58,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
   return (
     <View className="flex-1 bg-black">
       <CameraView style={StyleSheet.absoluteFill} facing="back" />
-      <HomeUiHeader floating subtitle="Point. Scan. Collect." title="SEEK" />
+      <HomeUiHeader floating showImages={false} subtitle="Point. Scan. Collect." title="SEEK" />
     </View>
   )
 }
