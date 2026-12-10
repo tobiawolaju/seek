@@ -10,6 +10,11 @@
       "type": "remote",
       "url": "https://docs.coingecko.com/mcp",
       "enabled": true
+    },
+    "reactvision": {
+      "type": "remote",
+      "url": "https://mcp.reactvision.xyz/viro",
+      "enabled": true
     }
   }
 }
