@@ -5,7 +5,7 @@ import { SplashFeatureScreen } from '@/features/splash/splash-feature-screen'
 
 export default function Index() {
   const handleFinish = useCallback(() => {
-    router.replace('/home')
+    router.replace('/permissions')
   }, [])
 
   return <SplashFeatureScreen onFinish={handleFinish} />

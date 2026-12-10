@@ -1,16 +1,31 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
+import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import type { ComponentProps } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Animated, Easing, Platform, Pressable, View } from 'react-native'
+import type { ViewStyle } from 'react-native'
+
+import { m3, m3Shape } from '@/features/shell/data-access/material3'
 
 export type HomeTab = {
-  activeIcon: ComponentProps<typeof Ionicons>['name']
-  icon: ComponentProps<typeof Ionicons>['name']
+  activeIcon: ComponentProps<typeof MaterialIcons>['name']
+  icon: ComponentProps<typeof MaterialIcons>['name']
   key: string
   label: string
 }
 
-const GREEN = '#14F195'
-const MUTED = 'rgba(255,255,255,0.55)'
+const INDICATOR_WIDTH = 60
+const INDICATOR_HEIGHT = 40
+const ROW_HEIGHT = 44
+
+type TabLayout = { width: number; x: number }
+
+const glassWebStyle =
+  Platform.OS === 'web'
+    ? ({
+        WebkitBackdropFilter: 'blur(18px) saturate(180%)',
+        backdropFilter: 'blur(18px) saturate(180%)',
+      } as unknown as ViewStyle)
+    : undefined
 
 export function HomeUiTabBar({
   activeIndex,
@@ -23,27 +38,125 @@ export function HomeUiTabBar({
   onSelect: (index: number) => void
   tabs: HomeTab[]
 }) {
+  const [layouts, setLayouts] = useState<TabLayout[]>([])
+  const [translateX] = useState(() => new Animated.Value(0))
+  const hasPositioned = useRef(false)
+  const ready = layouts.filter(Boolean).length === tabs.length
+  const layout = layouts[activeIndex]
+  const targetX = layout ? layout.x + (layout.width - INDICATOR_WIDTH) / 2 : 0
+
+  useEffect(() => {
+    if (!ready) return
+    if (!hasPositioned.current) {
+      hasPositioned.current = true
+      translateX.setValue(targetX)
+      return
+    }
+    const animation = Animated.timing(translateX, {
+      delay: 40,
+      duration: 300,
+      easing: Easing.out(Easing.cubic),
+      toValue: targetX,
+      useNativeDriver: Platform.OS !== 'web',
+    })
+    animation.start()
+    return () => animation.stop()
+  }, [ready, targetX, translateX])
+
   return (
     <View
-      pointerEvents="box-none"
-      style={{ paddingBottom: Math.max(bottomInset, 10) }}
-      className="absolute bottom-0 left-0 right-0"
+      style={{
+        backgroundColor: m3.surfaceContainer,
+        borderRadius: m3Shape.cornerExtraLarge,
+        bottom: Math.max(bottomInset, 10) + 10,
+        elevation: 6,
+        left: 12,
+        padding: 6,
+        position: 'absolute',
+        right: 12,
+        shadowColor: '#000000',
+        shadowOffset: { height: 6, width: 0 },
+        shadowOpacity: 0.4,
+        shadowRadius: 12,
+      }}
     >
-      <View className="mx-4 flex-row rounded-3xl border border-white/10 bg-black/85 px-2 py-2">
+      <View style={{ flexDirection: 'row', height: ROW_HEIGHT }}>
+        {ready ? (
+          <Animated.View
+            style={[
+              {
+                backgroundColor: 'rgba(255,255,255,0.14)',
+                borderColor: 'rgba(255,255,255,0.35)',
+                borderRadius: INDICATOR_HEIGHT / 2,
+                borderWidth: 1,
+                height: INDICATOR_HEIGHT,
+                left: 0,
+                overflow: 'hidden',
+                position: 'absolute',
+                top: (ROW_HEIGHT - INDICATOR_HEIGHT) / 2,
+                transform: [{ translateX }],
+                width: INDICATOR_WIDTH,
+              },
+              glassWebStyle,
+            ]}
+          >
+            <View
+              style={{
+                backgroundColor: 'rgba(255,255,255,0.10)',
+                height: '50%',
+                left: 0,
+                position: 'absolute',
+                right: 0,
+                top: 0,
+              }}
+            />
+            <View
+              style={{
+                backgroundColor: 'rgba(255,255,255,0.65)',
+                height: 1,
+                left: 10,
+                position: 'absolute',
+                right: 10,
+                top: 0,
+              }}
+            />
+            <View
+              style={{
+                backgroundColor: 'rgba(255,255,255,0.12)',
+                bottom: 0,
+                height: 1,
+                left: 14,
+                position: 'absolute',
+                right: 14,
+              }}
+            />
+          </Animated.View>
+        ) : null}
         {tabs.map((tab, index) => {
           const active = index === activeIndex
           return (
             <Pressable
               key={tab.key}
+              accessibilityLabel={tab.label}
               accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
+              accessibilityState={{ selected: index === activeIndex }}
+              onLayout={(event) => {
+                const { width, x } = event.nativeEvent.layout
+                setLayouts((previous) => {
+                  const next = [...previous]
+                  next[index] = { width, x }
+                  return next
+                })
+              }}
               onPress={() => onSelect(index)}
-              className="flex-1 items-center gap-1 rounded-2xl py-2"
+              style={{ alignItems: 'center', flex: 1, justifyContent: 'center' }}
             >
-              <Ionicons color={active ? GREEN : MUTED} name={active ? tab.activeIcon : tab.icon} size={24} />
-              <Text className="text-[11px] font-medium" style={{ color: active ? GREEN : MUTED }}>
-                {tab.label}
-              </Text>
+              <MaterialIcons
+                color="#FFFFFF"
+                name={active ? tab.activeIcon : tab.icon}
+                size={24}
+                style={{ opacity: active ? 1 : 0.7 }}
+              />
             </Pressable>
           )
         })}
