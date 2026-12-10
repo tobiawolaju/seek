@@ -1,0 +1,15 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "coingecko": {
+      "type": "remote",
+      "url": "https://mcp.pro-api.coingecko.com/mcp",
+      "enabled": true
+    },
+    "coingecko-docs": {
+      "type": "remote",
+      "url": "https://docs.coingecko.com/mcp",
+      "enabled": true
+    }
+  }
+}
