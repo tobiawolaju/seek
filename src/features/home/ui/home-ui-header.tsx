@@ -1,8 +1,21 @@
 import { useId } from 'react'
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 const PURPLE = '#9945FF'
+
+const LOGOS = [
+  'https://coin-images.coingecko.com/coins/images/4128/large/solana.png?1718769756',
+  'https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587',
+  'https://coin-images.coingecko.com/coins/images/33760/large/image.jpg?1702964227',
+  'https://coin-images.coingecko.com/coins/images/34188/large/jup.png?1704266489',
+]
+
+const SCATTER = Array.from({ length: 8 }, (_, index) => ({
+  left: Math.random(),
+  logo: LOGOS[index % LOGOS.length],
+  top: Math.random(),
+}))
 
 export function HomeUiHeader({
   floating = false,
@@ -17,8 +30,11 @@ export function HomeUiHeader({
   textColor?: string
   title: string
 }) {
-  const { height } = useWindowDimensions()
+  const { height, width } = useWindowDimensions()
   const gradientId = `header-gradient-${useId().replace(/[:]/g, '')}`
+  const headerHeight = height * 0.1
+  const scatterWidth = Math.max(0, width - 25)
+  const scatterHeight = Math.max(0, headerHeight - 25)
 
   return (
     <View
@@ -26,7 +42,7 @@ export function HomeUiHeader({
       style={[
         {
           alignItems: 'center',
-          height: height * 0.1,
+          height: headerHeight,
           justifyContent: 'center',
           overflow: 'hidden',
         },
@@ -43,6 +59,21 @@ export function HomeUiHeader({
         </Defs>
         <Rect fill={`url(#${gradientId})`} height="100%" width="100%" />
       </Svg>
+      {SCATTER.map((item, index) => (
+        <Image
+          key={`${item.logo}-${index}`}
+          source={{ uri: item.logo }}
+          style={{
+            borderRadius: 12.5,
+            height: 25,
+            left: item.left * scatterWidth,
+            opacity: 0.5,
+            position: 'absolute',
+            top: item.top * scatterHeight,
+            width: 25,
+          }}
+        />
+      ))}
       <Text style={{ color: textColor, fontFamily: 'BitcountGridDouble', fontSize: 22, letterSpacing: 0.5 }}>{title}</Text>
       {subtitle ? (
         <Text style={{ color: textColor, fontSize: 12, fontWeight: '500', marginTop: 2, opacity: subtitleOpacity }}>
