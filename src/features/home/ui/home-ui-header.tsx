@@ -14,6 +14,7 @@ const LOGOS = [
 const SCATTER = Array.from({ length: 8 }, (_, index) => ({
   left: Math.random(),
   logo: LOGOS[index % LOGOS.length],
+  opacity: 0.3 + Math.random() * 0.55,
   top: Math.random(),
 }))
 
@@ -67,7 +68,7 @@ export function HomeUiHeader({
             borderRadius: 12.5,
             height: 25,
             left: item.left * scatterWidth,
-            opacity: 0.5,
+            opacity: item.opacity,
             position: 'absolute',
             top: item.top * scatterHeight,
             width: 25,
