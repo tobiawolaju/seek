@@ -1,6 +1,7 @@
 import { Button, type ButtonRootProps } from 'heroui-native/button'
 import { useToast } from 'heroui-native/toast'
-import type { PropsWithChildren } from 'react'
+import { useState, type PropsWithChildren } from 'react'
+import { Animated } from 'react-native'
 
 import { formatError } from '@/features/wallet/util/format-error'
 
@@ -44,6 +45,7 @@ export function WalletUiConnectButton({
   size,
 }: PropsWithChildren<{ connect: () => Promise<unknown>; size?: ButtonRootProps['size'] }>) {
   const { toast } = useToast()
+  const [scale] = useState(() => new Animated.Value(1))
 
   async function handleConnect() {
     try {
@@ -70,9 +72,23 @@ export function WalletUiConnectButton({
     }
   }
 
+  function handlePress() {
+    scale.stopAnimation()
+    Animated.sequence([
+      Animated.timing(scale, { duration: 70, toValue: 0.7, useNativeDriver: true }),
+      Animated.timing(scale, { duration: 180, toValue: 1, useNativeDriver: true }),
+    ]).start(({ finished }) => {
+      if (finished) {
+        void handleConnect()
+      }
+    })
+  }
+
   return (
-    <Button size={size} onPress={() => void handleConnect()}>
-      {children}
-    </Button>
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <Button size={size} onPress={handlePress}>
+        {children}
+      </Button>
+    </Animated.View>
   )
 }

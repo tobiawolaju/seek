@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { CameraView, useCameraPermissions } from 'expo-camera'
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+
+import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
+import { PressableScale } from '@/features/shell/ui/pressable-scale'
 
 const GREEN = '#14F195'
 
 export function ArFeatureCamera({ active = true }: { active?: boolean }) {
-  const insets = useSafeAreaInsets()
   const [permission, requestPermission] = useCameraPermissions()
 
   if (!active) {
@@ -15,31 +16,41 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
 
   if (!permission) {
     return (
-      <View className="flex-1 items-center justify-center bg-black">
-        <ActivityIndicator color={GREEN} />
+      <View className="flex-1 bg-black">
+        <HomeUiHeader subtitle="Point. Scan. Collect." title="SEEK" />
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator color={GREEN} />
+        </View>
       </View>
     )
   }
 
   if (!permission.granted) {
     return (
-      <View className="flex-1 justify-between bg-black px-6" style={{ paddingTop: insets.top + 24 }}>
-        <View className="gap-4">
-          <View className="h-14 w-14 items-center justify-center rounded-2xl bg-white/10">
-            <Ionicons color={GREEN} name="camera-outline" size={28} />
+      <View className="flex-1 bg-black">
+        <HomeUiHeader subtitle="Point. Scan. Collect." title="SEEK" />
+        <View className="flex-1 justify-between px-6" style={{ paddingBottom: 96, paddingTop: 8 }}>
+          <View className="gap-4">
+            <View className="h-14 w-14 items-center justify-center rounded-2xl bg-white/10">
+              <Ionicons color={GREEN} name="camera-outline" size={28} />
+            </View>
+            <Text className="text-3xl font-bold text-white">Camera access needed</Text>
+            <Text className="text-base leading-6 text-white/60">
+              SEEK uses your camera to reveal augmented reality token drops hidden around you.
+            </Text>
           </View>
-          <Text className="text-3xl font-bold text-white">Camera access needed</Text>
-          <Text className="text-base leading-6 text-white/60">
-            SEEK uses your camera to reveal augmented reality token drops hidden around you.
-          </Text>
+          <PressableScale
+            onPress={() => void requestPermission()}
+            style={{
+              alignItems: 'center',
+              backgroundColor: GREEN,
+              borderRadius: 16,
+              paddingVertical: 16,
+            }}
+          >
+            <Text className="text-base font-semibold text-black">Enable camera</Text>
+          </PressableScale>
         </View>
-        <Pressable
-          onPress={requestPermission}
-          className="mb-8 items-center rounded-2xl py-4"
-          style={{ backgroundColor: GREEN }}
-        >
-          <Text className="text-base font-semibold text-black">Enable camera</Text>
-        </Pressable>
       </View>
     )
   }
@@ -47,6 +58,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
   return (
     <View className="flex-1 bg-black">
       <CameraView style={StyleSheet.absoluteFill} facing="back" />
+      <HomeUiHeader floating subtitle="Point. Scan. Collect." title="SEEK" />
     </View>
   )
 }

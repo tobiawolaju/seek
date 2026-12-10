@@ -7,6 +7,7 @@ import { DropsFeatureCreate } from '@/features/drops/drops-feature-create'
 import { HomePageWallet } from '@/features/home/pages/home-page-wallet'
 import { HomeUiPager } from '@/features/home/ui/home-ui-pager'
 import { HomeUiTabBar, type HomeTab } from '@/features/home/ui/home-ui-tab-bar'
+import { useWelcomeNotification } from '@/features/notifications/data-access/use-welcome-notification'
 import { SavedFeatureEntry } from '@/features/saved/saved-feature-entry'
 
 const TABS: HomeTab[] = [
@@ -20,6 +21,8 @@ export function HomeFeatureShell() {
   const insets = useSafeAreaInsets()
   const [activeIndex, setActiveIndex] = useState(0)
   const [navIndex, setNavIndex] = useState(0)
+
+  useWelcomeNotification()
 
   useEffect(() => {
     const timeout = setTimeout(() => setNavIndex(activeIndex), 140)

@@ -26,9 +26,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   wordmark: {
-    color: '#FFFFFF',
+    color: '#9945FF',
+    fontFamily: 'BitcountGridDouble',
     fontSize: 68,
-    fontWeight: '800',
     letterSpacing: 12,
   },
 })

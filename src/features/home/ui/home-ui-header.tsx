@@ -1,26 +1,54 @@
-import type { ReactNode } from 'react'
-import { Text, View } from 'react-native'
+import { useId } from 'react'
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
-import { m3 } from '@/features/shell/data-access/material3'
+const PURPLE = '#9945FF'
 
 export function HomeUiHeader({
-  action,
+  floating = false,
   subtitle,
+  subtitleOpacity = 0.5,
+  textColor = '#FFFFFF',
   title,
 }: {
-  action?: ReactNode
+  floating?: boolean
   subtitle?: string
+  subtitleOpacity?: number
+  textColor?: string
   title: string
 }) {
+  const { height } = useWindowDimensions()
+  const gradientId = `header-gradient-${useId().replace(/[:]/g, '')}`
+
   return (
-    <View className="flex-row items-end justify-between gap-3 px-5 pb-3">
-      <View className="flex-1 gap-1">
-        <Text style={{ color: m3.onSurface, fontSize: 28, fontWeight: '700', letterSpacing: -0.4 }}>{title}</Text>
-        {subtitle ? (
-          <Text style={{ color: m3.onSurfaceVariant, fontSize: 14, lineHeight: 20 }}>{subtitle}</Text>
-        ) : null}
-      </View>
-      {action}
+    <View
+      pointerEvents="none"
+      style={[
+        {
+          alignItems: 'center',
+          height: height * 0.1,
+          justifyContent: 'center',
+          overflow: 'hidden',
+        },
+        floating && { left: 0, position: 'absolute', right: 0, top: 0, zIndex: 2 },
+      ]}
+    >
+      <Svg height="100%" style={StyleSheet.absoluteFill} width="100%">
+        <Defs>
+          <LinearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
+            <Stop offset="0" stopColor={PURPLE} stopOpacity="0.9" />
+            <Stop offset="0.6" stopColor={PURPLE} stopOpacity="0.3" />
+            <Stop offset="1" stopColor={PURPLE} stopOpacity="0" />
+          </LinearGradient>
+        </Defs>
+        <Rect fill={`url(#${gradientId})`} height="100%" width="100%" />
+      </Svg>
+      <Text style={{ color: textColor, fontFamily: 'BitcountGridDouble', fontSize: 22, letterSpacing: 0.5 }}>{title}</Text>
+      {subtitle ? (
+        <Text style={{ color: textColor, fontSize: 12, fontWeight: '500', marginTop: 2, opacity: subtitleOpacity }}>
+          {subtitle}
+        </Text>
+      ) : null}
     </View>
   )
 }
