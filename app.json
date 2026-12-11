@@ -59,15 +59,6 @@
         }
       ],
       [
-        "@reactvision/react-viro",
-        {
-          "ar": "optional",
-          "android": {
-            "xRMode": "AR"
-          }
-        }
-      ],
-      [
         "expo-notifications",
         {
           "color": "#9945FF",

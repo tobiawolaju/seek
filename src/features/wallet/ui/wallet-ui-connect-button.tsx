@@ -1,8 +1,9 @@
-import { Button, type ButtonRootProps } from 'heroui-native/button'
 import { useToast } from 'heroui-native/toast'
-import { useState, type PropsWithChildren } from 'react'
-import { Animated } from 'react-native'
+import type { PropsWithChildren } from 'react'
+import { Text } from 'react-native'
 
+import { m3, m3Shape } from '@/features/shell/data-access/material3'
+import { PressableScale } from '@/features/shell/ui/pressable-scale'
 import { formatError } from '@/features/wallet/util/format-error'
 
 const WALLET_CONNECT_TOAST_ID = 'wallet-connect-error'
@@ -42,10 +43,10 @@ function isWalletConnectionCanceled(error: unknown) {
 export function WalletUiConnectButton({
   children = 'Connect Wallet',
   connect,
-  size,
-}: PropsWithChildren<{ connect: () => Promise<unknown>; size?: ButtonRootProps['size'] }>) {
+  size = 'md',
+}: PropsWithChildren<{ connect: () => Promise<unknown>; size?: 'sm' | 'md' | 'lg' }>) {
   const { toast } = useToast()
-  const [scale] = useState(() => new Animated.Value(1))
+  const isLarge = size === 'lg'
 
   async function handleConnect() {
     try {
@@ -72,23 +73,21 @@ export function WalletUiConnectButton({
     }
   }
 
-  function handlePress() {
-    scale.stopAnimation()
-    Animated.sequence([
-      Animated.timing(scale, { duration: 70, toValue: 0.7, useNativeDriver: true }),
-      Animated.timing(scale, { duration: 180, toValue: 1, useNativeDriver: true }),
-    ]).start(({ finished }) => {
-      if (finished) {
-        void handleConnect()
-      }
-    })
-  }
-
   return (
-    <Animated.View style={{ transform: [{ scale }] }}>
-      <Button size={size} onPress={handlePress}>
-        {children}
-      </Button>
-    </Animated.View>
+    <PressableScale
+      onPress={() => void handleConnect()}
+      style={{
+        alignItems: 'center',
+        backgroundColor: m3.surfaceContainer,
+        borderRadius: isLarge ? m3Shape.cornerExtraLarge : m3Shape.cornerMedium,
+        justifyContent: 'center',
+        minHeight: isLarge ? 58 : 48,
+        paddingHorizontal: 20,
+        paddingVertical: isLarge ? 18 : 14,
+        width: '100%',
+      }}
+    >
+      <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>{children}</Text>
+    </PressableScale>
   )
 }

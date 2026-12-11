@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 
-import { ArUiHint } from '@/features/ar/ar-ui-hint'
+import { ArUiHint, ArUiScanFrame } from '@/features/ar/ar-ui-hint'
 import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
 import { PressableScale } from '@/features/shell/ui/pressable-scale'
 
@@ -37,7 +37,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
             </View>
             <Text className="text-3xl font-bold text-white">Camera access needed</Text>
             <Text className="text-base leading-6 text-white/60">
-              SEEK uses your camera to reveal augmented reality token drops hidden around you.
+              SEEK uses your camera to reveal marker-based token drops hidden around you.
             </Text>
           </View>
           <PressableScale
@@ -60,7 +60,8 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
     <View className="flex-1 bg-black">
       <CameraView style={StyleSheet.absoluteFill} facing="back" />
       <HomeUiHeader floating showImages={false} subtitle="Point. Scan. Collect." title="SEEK" />
-      <ArUiHint text="AR floor detection needs a native Android ARCore build. Showing the camera preview here." />
+      <ArUiScanFrame />
+      <ArUiHint text="Marker tracking runs in the native app. Showing the camera preview here." />
     </View>
   )
 }

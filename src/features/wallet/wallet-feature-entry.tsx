@@ -8,7 +8,7 @@ export function WalletFeatureEntry() {
   const { account, connect } = wallet
 
   return (
-    <ShellUiPage>
+    <ShellUiPage contentClassName={account ? undefined : 'flex-1 justify-end'}>
       {account ? (
         <WalletFeatureConnected account={account} wallet={wallet} />
       ) : (
