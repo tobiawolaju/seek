@@ -35,11 +35,31 @@ export function MarkerCubeRenderer({ active = true, smoother }: { active?: boole
   function handleContextCreate(gl: Parameters<NonNullable<React.ComponentProps<typeof GLView>['onContextCreate']>>[0]) {
     cleanupRef.current?.()
 
-    const renderer = new THREE.WebGLRenderer({
-      alpha: true,
-      antialias: true,
-      context: gl as unknown as WebGLRenderingContext,
-    })
+    // Three.js defaults `canvas = createCanvasElement()` (which uses
+    // `document`, unavailable in React Native) whenever no canvas is passed —
+    // even when a context is provided. Pass a minimal canvas shim explicitly
+    // so that default never runs; all drawing goes to the expo-gl context.
+    const canvas = {
+      addEventListener: () => undefined,
+      height: 1,
+      removeEventListener: () => undefined,
+      style: {} as Record<string, string>,
+      width: 1,
+    } as unknown as HTMLCanvasElement
+
+    let renderer: THREE.WebGLRenderer
+    try {
+      renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: true,
+        canvas,
+        context: gl as unknown as WebGLRenderingContext,
+      })
+    } catch (error) {
+      console.error('MarkerCubeRenderer: failed to create Three.js renderer', error)
+      cleanupRef.current = () => undefined
+      return
+    }
     renderer.setClearColor(0x000000, 0)
 
     const scene = new THREE.Scene()
@@ -74,7 +94,7 @@ export function MarkerCubeRenderer({ active = true, smoother }: { active?: boole
         return
       }
 
-      const pixelRatio = Math.min(PixelRatio.get(), 2)
+      const pixelRatio = PixelRatio.get()
       if (width !== lastWidth || height !== lastHeight || pixelRatio !== lastPixelRatio) {
         lastWidth = width
         lastHeight = height
@@ -88,15 +108,20 @@ export function MarkerCubeRenderer({ active = true, smoother }: { active?: boole
       }
 
       if (activeRef.current) {
-        const pose = smoother.getPose()
-        if (pose) {
-          cube.visible = true
-          cube.position.set(pose.position[0], pose.position[1], pose.position[2])
-          cube.quaternion.set(pose.quaternion[0], pose.quaternion[1], pose.quaternion[2], pose.quaternion[3])
-        } else {
-          cube.visible = false
+        try {
+          const pose = smoother.getPose()
+          if (pose) {
+            cube.visible = true
+            cube.position.set(pose.position[0], pose.position[1], pose.position[2])
+            cube.quaternion.set(pose.quaternion[0], pose.quaternion[1], pose.quaternion[2], pose.quaternion[3])
+          } else {
+            cube.visible = false
+          }
+          renderer.render(scene, camera)
+        } catch (error) {
+          console.error('MarkerCubeRenderer: render failed, stopping loop', error)
+          cancelAnimationFrame(frameId)
         }
-        renderer.render(scene, camera)
       }
     }
 
