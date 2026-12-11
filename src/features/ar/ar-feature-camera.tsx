@@ -1,7 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
+import { isARSupportedOnDevice, ViroARSceneNavigator } from '@reactvision/react-viro'
 import { CameraView, useCameraPermissions } from 'expo-camera'
+import { useEffect, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 
+import { ArFloorScene } from '@/features/ar/ar-floor-scene'
+import { ArUiHint } from '@/features/ar/ar-ui-hint'
 import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
 import { PressableScale } from '@/features/shell/ui/pressable-scale'
 
@@ -9,6 +13,31 @@ const GREEN = '#14F195'
 
 export function ArFeatureCamera({ active = true }: { active?: boolean }) {
   const [permission, requestPermission] = useCameraPermissions()
+  const [arSupported, setArSupported] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    if (!active || !permission?.granted) {
+      return
+    }
+
+    let mounted = true
+
+    isARSupportedOnDevice()
+      .then(({ isARSupported }) => {
+        if (mounted) {
+          setArSupported(isARSupported)
+        }
+      })
+      .catch(() => {
+        if (mounted) {
+          setArSupported(false)
+        }
+      })
+
+    return () => {
+      mounted = false
+    }
+  }, [active, permission?.granted])
 
   if (!active) {
     return <View className="flex-1 bg-black" />
@@ -55,10 +84,38 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
     )
   }
 
+  if (arSupported === null) {
+    return (
+      <View className="flex-1 bg-black">
+        <HomeUiHeader showImages={false} subtitle="Point. Scan. Collect." title="SEEK" />
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator color={GREEN} />
+        </View>
+      </View>
+    )
+  }
+
+  if (arSupported) {
+    return (
+      <View className="flex-1 bg-black">
+        <ViroARSceneNavigator initialScene={{ scene: ArFloorScene }} style={styles.scene} />
+        <HomeUiHeader floating showImages={false} subtitle="Point. Scan. Collect." title="SEEK" />
+        <ArUiHint text="Move your phone slowly to find the floor. A purple pad appears when it locks on." />
+      </View>
+    )
+  }
+
   return (
     <View className="flex-1 bg-black">
       <CameraView style={StyleSheet.absoluteFill} facing="back" />
       <HomeUiHeader floating showImages={false} subtitle="Point. Scan. Collect." title="SEEK" />
+      <ArUiHint text="ARCore isn't available here. Install/update Google Play Services for AR to enable floor detection." />
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  scene: {
+    flex: 1,
+  },
+})

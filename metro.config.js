@@ -5,6 +5,9 @@ const path = require('path')
 /** @type {import('expo/metro-config').MetroConfig} */
 const config = getDefaultConfig(__dirname)
 
+// ViroReact 3D assets
+config.resolver.assetExts.push('glb', 'gltf', 'obj', 'fbx', 'vrx', 'mtl')
+
 // Apply uniwind modifications before exporting
 const uniwindConfig = withUniwindConfig(config, {
   // relative path to your global.css file

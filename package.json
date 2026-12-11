@@ -57,6 +57,7 @@
     "@expo/metro-runtime": "~58.0.15",
     "@expo/vector-icons": "^15.0.2",
     "@nanostores/react": "^1.1.0",
+    "@reactvision/react-viro": "3.4.0",
     "@solana-mobile/skr-domain": "^1.1.1",
     "@solana-mobile/skr-genesis-token": "^1.0.1",
     "@solana-program/memo": "^0.15.0",
@@ -101,6 +102,7 @@
     "uniwind": "^1.7.0"
   },
   "devDependencies": {
+    "@react-native/metro-config": "0.88.0",
     "@types/react": "~19.3.0",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~58.0.4",
