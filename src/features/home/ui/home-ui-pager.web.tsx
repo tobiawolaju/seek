@@ -5,6 +5,7 @@ export type HomeUiPagerProps = {
   index: number
   onIndexChange: (index: number) => void
   pages: ReactNode[]
+  scrollEnabled?: boolean
 }
 
 export function HomeUiPager({ index, pages }: HomeUiPagerProps) {

@@ -1,0 +1,128 @@
+import { GLView } from 'expo-gl'
+import { useEffect, useRef } from 'react'
+import { PixelRatio, View } from 'react-native'
+import * as THREE from 'three'
+
+import { FOCAL_FACTOR, MARKER_CUBE_SIZE, type MarkerPoseSmoother } from '@/features/ar/marker/marker-pose'
+
+// BoxGeometry material order: [+x, -x, +y, -y, +z, -z]
+const FACE_COLORS = ['#e53935', '#43a047', '#1e88e5', '#fdd835', '#8e24aa', '#fb8c00']
+
+/**
+ * Renders the tracked 3D cube with Three.js on an `expo-gl` surface placed
+ * directly over the camera preview. Each animation frame it reads the latest
+ * smoothed pose (which expires after the tracking-loss grace period, hiding
+ * the cube) and draws the cube at that pose. The projection FOV is derived
+ * from the same focal-length estimate used by pose estimation so the cube
+ * stays registered with the marker.
+ */
+export function MarkerCubeRenderer({ active = true, smoother }: { active?: boolean; smoother: MarkerPoseSmoother }) {
+  const sizeRef = useRef({ height: 0, width: 0 })
+  const cleanupRef = useRef<(() => void) | null>(null)
+  const activeRef = useRef(active)
+
+  useEffect(() => {
+    activeRef.current = active
+  }, [active])
+
+  useEffect(() => {
+    return () => {
+      cleanupRef.current?.()
+      cleanupRef.current = null
+    }
+  }, [])
+
+  function handleContextCreate(gl: Parameters<NonNullable<React.ComponentProps<typeof GLView>['onContextCreate']>>[0]) {
+    cleanupRef.current?.()
+
+    const renderer = new THREE.WebGLRenderer({
+      alpha: true,
+      antialias: true,
+      context: gl as unknown as WebGLRenderingContext,
+    })
+    renderer.setClearColor(0x000000, 0)
+
+    const scene = new THREE.Scene()
+    const camera = new THREE.PerspectiveCamera(60, 1, 0.01, 100)
+
+    scene.add(new THREE.AmbientLight(0xffffff, 1.8))
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.4)
+    keyLight.position.set(3, 4, 5)
+    scene.add(keyLight)
+
+    const geometry = new THREE.BoxGeometry(MARKER_CUBE_SIZE, MARKER_CUBE_SIZE, MARKER_CUBE_SIZE)
+    const materials = FACE_COLORS.map((color) => new THREE.MeshLambertMaterial({ color }))
+    const cube = new THREE.Mesh(geometry, materials)
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(geometry),
+      new THREE.LineBasicMaterial({ color: 0xffffff }),
+    )
+    cube.add(edges)
+    cube.visible = false
+    scene.add(cube)
+
+    let frameId = 0
+    let lastWidth = 0
+    let lastHeight = 0
+    let lastPixelRatio = 0
+
+    const render = () => {
+      frameId = requestAnimationFrame(render)
+
+      const { height, width } = sizeRef.current
+      if (width <= 0 || height <= 0) {
+        return
+      }
+
+      const pixelRatio = Math.min(PixelRatio.get(), 2)
+      if (width !== lastWidth || height !== lastHeight || pixelRatio !== lastPixelRatio) {
+        lastWidth = width
+        lastHeight = height
+        lastPixelRatio = pixelRatio
+        renderer.setPixelRatio(pixelRatio)
+        renderer.setSize(width, height, false)
+        const focalPx = FOCAL_FACTOR * Math.max(width, height)
+        camera.fov = (2 * Math.atan(height / (2 * focalPx)) * 180) / Math.PI
+        camera.aspect = width / height
+        camera.updateProjectionMatrix()
+      }
+
+      if (activeRef.current) {
+        const pose = smoother.getPose()
+        if (pose) {
+          cube.visible = true
+          cube.position.set(pose.position[0], pose.position[1], pose.position[2])
+          cube.quaternion.set(pose.quaternion[0], pose.quaternion[1], pose.quaternion[2], pose.quaternion[3])
+        } else {
+          cube.visible = false
+        }
+        renderer.render(scene, camera)
+      }
+    }
+
+    frameId = requestAnimationFrame(render)
+
+    cleanupRef.current = () => {
+      cancelAnimationFrame(frameId)
+      edges.geometry.dispose()
+      geometry.dispose()
+      materials.forEach((material) => material.dispose())
+      renderer.dispose()
+    }
+  }
+
+  return (
+    <View
+      onLayout={(event) => {
+        sizeRef.current = {
+          height: event.nativeEvent.layout.height,
+          width: event.nativeEvent.layout.width,
+        }
+      }}
+      pointerEvents="none"
+      style={{ flex: 1 }}
+    >
+      <GLView onContextCreate={handleContextCreate} style={{ flex: 1 }} />
+    </View>
+  )
+}

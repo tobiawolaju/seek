@@ -7,9 +7,10 @@ export type HomeUiPagerProps = {
   index: number
   onIndexChange: (index: number) => void
   pages: ReactNode[]
+  scrollEnabled?: boolean
 }
 
-export function HomeUiPager({ index, onIndexChange, pages }: HomeUiPagerProps) {
+export function HomeUiPager({ index, onIndexChange, pages, scrollEnabled = true }: HomeUiPagerProps) {
   const pager = useRef<PagerView>(null)
 
   useEffect(() => {
@@ -21,6 +22,7 @@ export function HomeUiPager({ index, onIndexChange, pages }: HomeUiPagerProps) {
       ref={pager}
       initialPage={index}
       overdrag
+      scrollEnabled={scrollEnabled}
       style={{ flex: 1 }}
       onPageSelected={(event) => onIndexChange(event.nativeEvent.position)}
     >

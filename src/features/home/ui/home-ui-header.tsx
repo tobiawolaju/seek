@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 const PURPLE = '#9945FF'
@@ -29,6 +30,7 @@ export function HomeUiHeader({
   title: string
 }) {
   const { height, width } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
   const gradientId = `header-gradient-${useId().replace(/[:]/g, '')}`
   const [scatter] = useState(() =>
     Array.from({ length: 8 }, (_, index) => ({
@@ -37,7 +39,9 @@ export function HomeUiHeader({
       top: Math.random(),
     })),
   )
-  const headerHeight = height * 0.1
+  // Keep the title clear of the status bar / punch-hole camera notch.
+  const topInset = Math.max(insets.top, 28)
+  const headerHeight = Math.max(height * 0.13, topInset + 76)
   const scatterWidth = Math.max(0, width - IMAGE_SIZE)
   const scatterHeight = Math.max(0, headerHeight - IMAGE_SIZE)
 
@@ -50,6 +54,7 @@ export function HomeUiHeader({
           height: headerHeight,
           justifyContent: 'center',
           overflow: 'hidden',
+          paddingTop: topInset,
         },
         floating && { left: 0, position: 'absolute', right: 0, top: 0, zIndex: 2 },
       ]}

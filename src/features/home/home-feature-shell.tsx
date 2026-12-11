@@ -38,7 +38,13 @@ export function HomeFeatureShell() {
 
   return (
     <View className="flex-1 bg-black">
-      <HomeUiPager index={activeIndex} onIndexChange={setActiveIndex} pages={pages} />
+      {/* The Create tab hosts the interactive map — disable pager swiping there so map gestures win. */}
+      <HomeUiPager
+        index={activeIndex}
+        onIndexChange={setActiveIndex}
+        pages={pages}
+        scrollEnabled={TABS[activeIndex]?.key !== 'create'}
+      />
       <HomeUiTabBar activeIndex={navIndex} bottomInset={insets.bottom} onSelect={setActiveIndex} tabs={TABS} />
     </View>
   )
