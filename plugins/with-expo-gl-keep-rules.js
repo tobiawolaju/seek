@@ -12,6 +12,15 @@ const KEEP_RULE = `
     public <init>(android.content.Context, expo.modules.kotlin.AppContext);
     public <init>(android.content.Context);
 }
+
+# expo-gl's C++ JNI glue (EXGLJniApi.cpp) looks GLContext.flush() up by name
+# via GetMethodID("flush", "()V") and calls it with the returned jmethodID.
+# R8 renames the method in minified builds, the lookup returns null, and
+# CallVoidMethodV aborts the process ("mid == null" in EXGLContextPrepare).
+# Keep the method name intact.
+-keepclassmembers class expo.modules.gl.GLContext {
+    public void flush();
+}
 `
 
 function withExpoGlKeepRules(config) {
