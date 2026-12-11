@@ -118,6 +118,9 @@ export function MarkerCubeRenderer({ active = true, smoother }: { active?: boole
             cube.visible = false
           }
           renderer.render(scene, camera)
+          // expo-gl batches GL commands; without ending the frame the batch
+          // is never flushed/swapped to the surface and nothing is presented.
+          gl.endFrameEXP()
         } catch (error) {
           console.error('MarkerCubeRenderer: render failed, stopping loop', error)
           cancelAnimationFrame(frameId)

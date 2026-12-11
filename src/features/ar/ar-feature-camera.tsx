@@ -107,10 +107,14 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
         }
       }}
     >
+      {/* 'compatible' (TextureView) instead of the default SurfaceView ('performance'):
+          SurfaceView does not support transforms/layering, so the preview stretched
+          during pager swipes and composited poorly under the cube overlay. */}
       <Camera
         ref={handleCameraRef}
         style={StyleSheet.absoluteFill}
         device={device}
+        implementationMode="compatible"
         isActive={active}
         outputs={[frameOutput]}
         resizeMode="cover"
