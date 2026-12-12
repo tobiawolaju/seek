@@ -20,6 +20,27 @@ export interface MarkerPose {
   position: MarkerVec3
   /** Cube orientation as an [x, y, z, w] quaternion in the same space. */
   quaternion: MarkerQuat
+  /** Marker plane normal in CV camera coords (x right, y down, z forward). */
+  normalCamera?: MarkerVec3
+  /** RMS pixel error between homography-projected and detected corners. */
+  reprojectionErrorPx?: number
+  /** Reprojection error relative to mean marker edge length (dimensionless). */
+  reprojectionErrorRatio?: number
+}
+
+/** Optional motion/confidence evidence for adaptive smoothing. */
+export interface PoseUpdateEvidence {
+  /** Suggested smoothing blend for this update (clamped internally). */
+  alpha?: number
+  motionState?: 'moving' | 'shaking' | 'stationary'
+}
+
+export interface SmootherDiagnostics {
+  alpha: number
+  confidence: number
+  normalCamera: MarkerVec3 | null
+  reprojectionErrorPx: number | null
+  trackingAgeMs: number | null
 }
 
 interface OrderedMarkerCorners {
@@ -282,6 +303,14 @@ export function estimateCubePose(
     return null
   }
 
+  const planeCorners: MarkerPoint[] = [
+    { x: -0.5, y: -0.5 },
+    { x: 0.5, y: -0.5 },
+    { x: 0.5, y: 0.5 },
+    { x: -0.5, y: 0.5 },
+  ]
+  const imageCorners = [ordered.topLeft, ordered.topRight, ordered.bottomRight, ordered.bottomLeft]
+
   const focal = FOCAL_FACTOR * Math.max(viewWidth, viewHeight)
   const cx = viewWidth / 2
   const cy = viewHeight / 2
@@ -334,6 +363,27 @@ export function estimateCubePose(
   }
   const axisZ = cross(axisX, axisY)
 
+  // Reprojection RMS of the *decomposed pose* (K·[R|t]), not of H: H fits any
+  // four corners exactly, so H-based error would always be ~0. Pose-based
+  // error grows when the quad is inconsistent with a rigid square under the
+  // assumed intrinsics (bad detection, wrong focal, motion blur).
+  let squaredErrorSum = 0
+  for (let index = 0; index < planeCorners.length; index++) {
+    const { x: px, y: py } = planeCorners[index]
+    const camX = px * axisX[0] + py * axisY[0] + translation[0]
+    const camY = px * axisX[1] + py * axisY[1] + translation[1]
+    const camZ = px * axisX[2] + py * axisY[2] + translation[2]
+    if (camZ < 1e-6) {
+      return null
+    }
+    const projectedX = (focal * camX) / camZ + cx
+    const projectedY = (focal * camY) / camZ + cy
+    squaredErrorSum += (projectedX - imageCorners[index].x) ** 2 + (projectedY - imageCorners[index].y) ** 2
+  }
+  const reprojectionErrorPx = Math.sqrt(squaredErrorSum / planeCorners.length)
+  const meanEdgePx = edges.reduce((sum, edge) => sum + edge, 0) / edges.length
+  const reprojectionErrorRatio = meanEdgePx > 0 ? reprojectionErrorPx / meanEdgePx : 0
+
   // Cube centre: marker centre lifted towards the viewer (-marker Z, since
   // marker +Z points away from the viewer into the page in camera coords).
   const centerCamera: Vec3 = [
@@ -358,8 +408,11 @@ export function estimateCubePose(
   ]
 
   return {
+    normalCamera: axisZ,
     position: [centerCamera[0], -centerCamera[1], -centerCamera[2]],
     quaternion: rotationMatrixToQuaternion(rotationRowMajor),
+    reprojectionErrorPx,
+    reprojectionErrorRatio,
   }
 }
 
@@ -368,19 +421,38 @@ export function estimateCubePose(
  * the current pose every frame; once no detection has been seen for longer
  * than the grace period the pose expires and the cube is hidden.
  */
+// Rejection thresholds are relative to marker size: with an estimated focal
+// length, legitimately tilted poses already reprojject at ~10-15% of the
+// marker edge, so absolute-pixel thresholds would reject good detections.
+const MAX_REPROJECTION_RATIO = 0.35
+const SHAKING_MAX_REPROJECTION_RATIO = 0.25
+const OUTLIER_JUMP_DISTANCE = 0.6
+const OUTLIER_REJECT_RATIO = 0.15
+
 export class MarkerPoseSmoother {
   private readonly alpha: number
   private readonly graceMs: number
+  private lastAlpha: number
+  private lastConfidence = 0
   private lastFoundAt = 0
+  private lastNormalCamera: MarkerVec3 | null = null
+  private lastReprojectionErrorPx: number | null = null
   private position: MarkerVec3 | null = null
   private quaternion: MarkerQuat | null = null
 
   constructor(options?: { alpha?: number; graceMs?: number }) {
     this.alpha = options?.alpha ?? 0.45
     this.graceMs = options?.graceMs ?? DEFAULT_GRACE_MS
+    this.lastAlpha = this.alpha
   }
 
-  update(corners: readonly MarkerPoint[], viewWidth: number, viewHeight: number, now: number = Date.now()) {
+  update(
+    corners: readonly MarkerPoint[],
+    viewWidth: number,
+    viewHeight: number,
+    now: number = Date.now(),
+    evidence?: PoseUpdateEvidence,
+  ) {
     const pose = estimateCubePose(corners, viewWidth, viewHeight)
     if (!pose) {
       return false
@@ -389,21 +461,57 @@ export class MarkerPoseSmoother {
     const currentPosition = this.position
     const currentQuaternion = this.quaternion
     const isReacquiring = !currentPosition || !currentQuaternion || now - this.lastFoundAt > this.graceMs * 4
+    const reprojectionErrorPx = pose.reprojectionErrorPx ?? 0
+    const reprojectionRatio = pose.reprojectionErrorRatio ?? 0
+
+    if (!isReacquiring && currentPosition) {
+      // Reject implausible detections instead of smoothing toward them.
+      // Stricter while shaking: fast motion must not legitimise bad geometry.
+      if (reprojectionRatio > MAX_REPROJECTION_RATIO) {
+        return false
+      }
+      if (evidence?.motionState === 'shaking' && reprojectionRatio > SHAKING_MAX_REPROJECTION_RATIO) {
+        return false
+      }
+      const jump = Math.hypot(
+        pose.position[0] - currentPosition[0],
+        pose.position[1] - currentPosition[1],
+        pose.position[2] - currentPosition[2],
+      )
+      if (jump > OUTLIER_JUMP_DISTANCE && reprojectionRatio > OUTLIER_REJECT_RATIO) {
+        return false
+      }
+    }
+
+    const alpha = Math.min(0.9, Math.max(0.03, evidence?.alpha ?? this.alpha))
     if (isReacquiring || !currentPosition || !currentQuaternion) {
       this.position = pose.position
       this.quaternion = pose.quaternion
     } else {
-      const t = this.alpha
       this.position = [
-        currentPosition[0] + t * (pose.position[0] - currentPosition[0]),
-        currentPosition[1] + t * (pose.position[1] - currentPosition[1]),
-        currentPosition[2] + t * (pose.position[2] - currentPosition[2]),
+        currentPosition[0] + alpha * (pose.position[0] - currentPosition[0]),
+        currentPosition[1] + alpha * (pose.position[1] - currentPosition[1]),
+        currentPosition[2] + alpha * (pose.position[2] - currentPosition[2]),
       ]
-      this.quaternion = slerp(currentQuaternion, pose.quaternion, t)
+      this.quaternion = slerp(currentQuaternion, pose.quaternion, alpha)
     }
 
+    this.lastAlpha = alpha
+    this.lastConfidence = Math.min(1, Math.max(0, 1 - reprojectionRatio / MAX_REPROJECTION_RATIO))
+    this.lastNormalCamera = pose.normalCamera ?? null
+    this.lastReprojectionErrorPx = reprojectionErrorPx
     this.lastFoundAt = now
     return true
+  }
+
+  getDiagnostics(now: number = Date.now()): SmootherDiagnostics {
+    return {
+      alpha: this.lastAlpha,
+      confidence: this.lastConfidence,
+      normalCamera: this.lastNormalCamera ? [...this.lastNormalCamera] : null,
+      reprojectionErrorPx: this.lastReprojectionErrorPx,
+      trackingAgeMs: this.lastFoundAt > 0 ? now - this.lastFoundAt : null,
+    }
   }
 
   getPose(now: number = Date.now()): MarkerPose | null {
@@ -421,6 +529,10 @@ export class MarkerPoseSmoother {
   reset() {
     this.position = null
     this.quaternion = null
+    this.lastAlpha = this.alpha
+    this.lastConfidence = 0
     this.lastFoundAt = 0
+    this.lastNormalCamera = null
+    this.lastReprojectionErrorPx = null
   }
 }

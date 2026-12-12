@@ -1,4 +1,5 @@
-import { MarkerPoseSmoother, type MarkerPoint } from '@/features/ar/marker/marker-pose'
+import type { DeviceMotionTracker } from '@/features/ar/marker/device-motion'
+import { MarkerPoseSmoother, type MarkerPoint, type PoseUpdateEvidence } from '@/features/ar/marker/marker-pose'
 
 export interface QrScanPayload {
   found: boolean
@@ -19,7 +20,9 @@ export interface QrScanPayload {
  * sufficient for this milestone.
  */
 export const markerSession = {
+  motionTracker: null as DeviceMotionTracker | null,
   onTrackingChange: null as ((tracking: boolean) => void) | null,
+  sensorAssistEnabled: true,
   smoother: new MarkerPoseSmoother(),
   tracking: false,
   viewSize: { height: 0, width: 0 },
@@ -65,7 +68,15 @@ export function handleQrMarkerScan(payload: QrScanPayload) {
     const viewPoints = payload.points
       .slice(0, 4)
       .map((point) => mapCoverPoint(point, uprightWidth, uprightHeight, viewSize.width, viewSize.height))
-    smoother.update(viewPoints, viewSize.width, viewSize.height)
+
+    let evidence: PoseUpdateEvidence | undefined
+    if (markerSession.sensorAssistEnabled && markerSession.motionTracker) {
+      const motion = markerSession.motionTracker.getSnapshot()
+      if (motion.available) {
+        evidence = { alpha: markerSession.motionTracker.getPoseAlpha(), motionState: motion.state }
+      }
+    }
+    smoother.update(viewPoints, viewSize.width, viewSize.height, Date.now(), evidence)
   }
 
   const tracking = smoother.isTracking()
