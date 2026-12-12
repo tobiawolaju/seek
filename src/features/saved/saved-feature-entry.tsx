@@ -12,7 +12,7 @@ export function SavedFeatureEntry() {
 
   return (
     <View className="flex-1 bg-black">
-      <HomeUiHeader subtitle="Everything you saved" title="Bookmarks" />
+      <HomeUiHeader title="Bookmarks" />
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ gap: 12, paddingBottom: 130 + insets.bottom, paddingHorizontal: 20, paddingTop: 8 }}
@@ -31,7 +31,9 @@ export function SavedFeatureEntry() {
           right: 12,
         }}
       >
-        <ShellUiActionButton>Create group</ShellUiActionButton>
+        <ShellUiActionButton backgroundColor="#FFFFFF" textColor="#000000">
+          Create group
+        </ShellUiActionButton>
       </View>
     </View>
   )

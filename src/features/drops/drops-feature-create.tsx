@@ -11,14 +11,7 @@ export function DropsFeatureCreate() {
   return (
     <View className="flex-1 bg-black">
       <DropsUiMap coords={null} />
-      <HomeUiHeader
-        floating
-        showImages={false}
-        subtitle="Drops around you"
-        subtitleOpacity={0.7}
-        textColor="#000000"
-        title="Map"
-      />
+      <HomeUiHeader floating showShapes={false} textColor="#000000" title="Map" />
       <View
         pointerEvents="box-none"
         style={{
@@ -28,7 +21,9 @@ export function DropsFeatureCreate() {
           right: 12,
         }}
       >
-        <ShellUiActionButton>Place item</ShellUiActionButton>
+        <ShellUiActionButton backgroundColor="#AB9FFF" textColor="#000000">
+          Place item
+        </ShellUiActionButton>
       </View>
     </View>
   )

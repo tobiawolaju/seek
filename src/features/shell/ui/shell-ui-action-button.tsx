@@ -8,11 +8,13 @@ import { PressableScale } from '@/features/shell/ui/pressable-scale'
  * Used for the Map, Bookmarks and wallet disconnect actions.
  */
 export function ShellUiActionButton({
+  backgroundColor = m3.surfaceContainer,
   children,
   disabled = false,
   onPress,
   textColor = '#FFFFFF',
 }: {
+  backgroundColor?: string
   children: string
   disabled?: boolean
   onPress?: () => void
@@ -23,7 +25,7 @@ export function ShellUiActionButton({
       onPress={disabled ? undefined : onPress}
       style={{
         alignItems: 'center',
-        backgroundColor: m3.surfaceContainer,
+        backgroundColor,
         borderRadius: m3Shape.cornerExtraLarge,
         justifyContent: 'center',
         minHeight: 58,

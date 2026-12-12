@@ -11,7 +11,6 @@ import { WalletFeatureConnected } from '@/features/wallet/wallet-feature-connect
 import { formatError } from '@/features/wallet/util/format-error'
 
 const WALLET_DISCONNECT_TOAST_ID = 'wallet-disconnect-error'
-const RED = '#F87171'
 
 export function WalletFeatureEntry() {
   const insets = useSafeAreaInsets()
@@ -66,7 +65,12 @@ export function WalletFeatureEntry() {
           right: 12,
         }}
       >
-        <ShellUiActionButton disabled={isDisconnecting} onPress={() => void handleDisconnect()} textColor={RED}>
+        <ShellUiActionButton
+          backgroundColor="#7F1D1D"
+          disabled={isDisconnecting}
+          onPress={() => void handleDisconnect()}
+          textColor="#FFFFFF"
+        >
           Disconnect wallet
         </ShellUiActionButton>
       </View>

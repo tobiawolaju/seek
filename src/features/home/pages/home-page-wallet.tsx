@@ -6,7 +6,7 @@ import { WalletFeatureEntry } from '@/features/wallet/wallet-feature-entry'
 export function HomePageWallet() {
   return (
     <View className="flex-1 bg-black">
-      <HomeUiHeader subtitle="Your Solana wallet" title="Wallet" />
+      <HomeUiHeader title="Wallet" />
       <View className="flex-1" style={{ paddingBottom: 96 }}>
         <WalletFeatureEntry />
       </View>

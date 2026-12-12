@@ -156,7 +156,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
   if (status === 'unsupported' || status === 'denied') {
     return (
       <View className="flex-1 bg-black">
-        <HomeUiHeader showImages={false} subtitle="Point. Scan. Collect." title="SEEK" />
+        <HomeUiHeader showShapes={false} title="SEEK" />
         <View className="flex-1 justify-between px-6" style={{ paddingBottom: 96, paddingTop: 8 }}>
           <View className="gap-4">
             <Text className="text-3xl font-bold text-white">
@@ -200,7 +200,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <MarkerCubeRenderer active={active} smoother={smoother} />
       </View>
-      <HomeUiHeader floating showImages={false} subtitle="Point. Scan. Collect." title="SEEK" />
+      <HomeUiHeader floating showShapes={false} title="SEEK" />
       {status === 'loading' ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator color={GREEN} />
