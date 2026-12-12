@@ -2,7 +2,7 @@ import { useToast } from 'heroui-native/toast'
 import type { PropsWithChildren } from 'react'
 import { Text } from 'react-native'
 
-import { m3, m3Shape } from '@/features/shell/data-access/material3'
+import { m3Shape } from '@/features/shell/data-access/material3'
 import { PressableScale } from '@/features/shell/ui/pressable-scale'
 import { formatError } from '@/features/wallet/util/format-error'
 
@@ -78,7 +78,7 @@ export function WalletUiConnectButton({
       onPress={() => void handleConnect()}
       style={{
         alignItems: 'center',
-        backgroundColor: m3.surfaceContainer,
+        backgroundColor: '#FFFFFF',
         borderRadius: isLarge ? m3Shape.cornerExtraLarge : m3Shape.cornerMedium,
         justifyContent: 'center',
         minHeight: isLarge ? 58 : 48,
@@ -87,7 +87,7 @@ export function WalletUiConnectButton({
         width: '100%',
       }}
     >
-      <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>{children}</Text>
+      <Text style={{ color: '#000000', fontSize: 16, fontWeight: '600' }}>{children}</Text>
     </PressableScale>
   )
 }
