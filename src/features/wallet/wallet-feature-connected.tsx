@@ -1,64 +1,54 @@
-import type { Account, useMobileWallet } from '@wallet-ui/react-native-kit'
-import { useToast } from 'heroui-native/toast'
-import { useState } from 'react'
-import { Text, View } from 'react-native'
+import type { Account } from '@wallet-ui/react-native-kit'
+import { Image, Text, View } from 'react-native'
 
 import { useSavedAssets } from '@/features/saved/data-access/use-saved-assets'
-import { SavedAssetRow } from '@/features/saved/ui/saved-asset-row'
-import { ShellUiActionButton } from '@/features/shell/ui/shell-ui-action-button'
-import { WalletFeatureAccount } from '@/features/wallet/wallet-feature-account'
-import { WalletFeatureBalance } from '@/features/wallet/wallet-feature-balance'
-import { formatError } from '@/features/wallet/util/format-error'
+import { PressableScale } from '@/features/shell/ui/pressable-scale'
+import { useGetBalance } from '@/features/wallet/data-access/use-get-balance'
+import { formatLamports } from '@/features/wallet/wallet-feature-balance'
 
-const WALLET_DISCONNECT_TOAST_ID = 'wallet-disconnect-error'
-const RED = '#F87171'
+const SOL_TINT = '#14F195'
 
-export function WalletFeatureConnected({
-  account,
-  wallet,
-}: {
-  account: Account
-  wallet: ReturnType<typeof useMobileWallet>
-}) {
-  const { toast } = useToast()
-  const [isDisconnecting, setIsDisconnecting] = useState(false)
+function formatUsdValue(solAmount: number, price: number) {
+  return `$${(solAmount * price).toLocaleString(undefined, {
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 2,
+  })}`
+}
+
+export function WalletFeatureConnected({ account }: { account: Account }) {
+  const balance = useGetBalance(account.address)
   const assets = useSavedAssets()
-
-  async function handleDisconnect() {
-    if (isDisconnecting) {
-      return
-    }
-
-    setIsDisconnecting(true)
-    try {
-      toast.hide(WALLET_DISCONNECT_TOAST_ID)
-      await wallet.disconnect()
-    } catch (error) {
-      toast.show({
-        description: formatError(error),
-        id: WALLET_DISCONNECT_TOAST_ID,
-        label: 'Could not disconnect wallet',
-        placement: 'bottom',
-        variant: 'danger',
-      })
-    } finally {
-      setIsDisconnecting(false)
-    }
-  }
+  const solAsset = assets.find((asset) => asset.symbol === 'SOL')
+  const lamports = balance.data?.value
+  const amountText = lamports !== undefined ? formatLamports(lamports) : balance.isError ? 'Unable to load' : 'Loading…'
+  const usdText =
+    lamports !== undefined && solAsset?.price != null
+      ? formatUsdValue(Number(lamports) / 1_000_000_000, solAsset.price)
+      : null
 
   return (
-    <View className="gap-6">
-      <WalletFeatureAccount account={account} />
-      <WalletFeatureBalance account={account} />
-      <View className="gap-3">
-        <Text className="text-base font-semibold text-white">Assets</Text>
-        {assets.map((item) => (
-          <SavedAssetRow item={item} key={item.symbol} />
-        ))}
+    <PressableScale>
+      <View className="flex-row items-center gap-3 rounded-2xl bg-white/[0.04] p-4">
+        {solAsset?.image ? (
+          <Image
+            source={{ uri: solAsset.image }}
+            style={{ backgroundColor: `${SOL_TINT}22`, borderRadius: 20, height: 40, width: 40 }}
+          />
+        ) : (
+          <View
+            className="h-10 w-10 items-center justify-center rounded-full"
+            style={{ backgroundColor: `${SOL_TINT}22` }}
+          >
+            <Text className="text-xs font-bold" style={{ color: SOL_TINT }}>
+              SOL
+            </Text>
+          </View>
+        )}
+        <View className="flex-1">
+          <Text className="text-base font-semibold text-white">{amountText}</Text>
+          {usdText ? <Text className="text-xs text-white/45">{usdText}</Text> : null}
+        </View>
       </View>
-      <ShellUiActionButton disabled={isDisconnecting} onPress={() => void handleDisconnect()} textColor={RED}>
-        Disconnect wallet
-      </ShellUiActionButton>
-    </View>
+    </PressableScale>
   )
 }

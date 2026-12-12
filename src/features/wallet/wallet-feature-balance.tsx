@@ -10,7 +10,7 @@ import { formatError } from './util/format-error'
 import { WalletUiStatusAlert } from './ui/wallet-ui-status-alert'
 
 export const LAMPORTS_PER_SOL = 1_000_000_000n
-function formatLamports(lamports: Lamports) {
+export function formatLamports(lamports: Lamports) {
   const fractional = lamports % LAMPORTS_PER_SOL
   const whole = lamports / LAMPORTS_PER_SOL
 
