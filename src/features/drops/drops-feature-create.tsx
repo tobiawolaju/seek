@@ -11,7 +11,7 @@ export function DropsFeatureCreate() {
   return (
     <View className="flex-1 bg-black">
       <DropsUiMap coords={null} />
-      <HomeUiHeader floating showShapes={false} textColor="#000000" title="Map" />
+      <HomeUiHeader floating textColor="#000000" title="Map" />
       <View
         pointerEvents="box-none"
         style={{

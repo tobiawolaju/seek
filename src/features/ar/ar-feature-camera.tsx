@@ -51,7 +51,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
   if (!hasPermission) {
     return (
       <View className="flex-1 bg-black">
-        <HomeUiHeader showShapes={false} title="SEEK" />
+        <HomeUiHeader title="SEEK" />
         <View className="flex-1 justify-between px-6" style={{ paddingBottom: 96, paddingTop: 8 }}>
           <View className="gap-4">
             <Text className="text-3xl font-bold text-white">Camera access needed</Text>
@@ -85,7 +85,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
   if (!device) {
     return (
       <View className="flex-1 bg-black">
-        <HomeUiHeader showShapes={false} title="SEEK" />
+        <HomeUiHeader title="SEEK" />
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator color={GREEN} />
         </View>
@@ -117,7 +117,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <MarkerCubeRenderer active={active} smoother={markerSession.smoother} />
       </View>
-      <HomeUiHeader floating showShapes={false} title="SEEK" />
+      <HomeUiHeader floating title="SEEK" />
       <ArUiScanFrame visible={!tracking} />
       <ArUiHint text={tracking ? 'Marker locked' : 'Point at the QR code'} />
     </View>

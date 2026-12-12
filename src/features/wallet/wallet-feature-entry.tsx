@@ -2,7 +2,6 @@ import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useToast } from 'heroui-native/toast'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ShellUiActionButton } from '@/features/shell/ui/shell-ui-action-button'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
@@ -13,7 +12,6 @@ import { formatError } from '@/features/wallet/util/format-error'
 const WALLET_DISCONNECT_TOAST_ID = 'wallet-disconnect-error'
 
 export function WalletFeatureEntry() {
-  const insets = useSafeAreaInsets()
   const wallet = useMobileWallet()
   const { account, connect } = wallet
   const { toast } = useToast()
@@ -51,29 +49,20 @@ export function WalletFeatureEntry() {
     )
   }
 
+  // Same bottom slot as the Connect Wallet button: assets on top, spacer,
+  // then the disconnect button anchored to the bottom of the page.
   return (
-    <View className="flex-1">
-      <ShellUiPage contentContainerClassName="pb-40">
-        <WalletFeatureConnected account={account} />
-      </ShellUiPage>
-      <View
-        pointerEvents="box-none"
-        style={{
-          bottom: insets.bottom + 82,
-          left: 12,
-          position: 'absolute',
-          right: 12,
-        }}
+    <ShellUiPage contentClassName="flex-1">
+      <WalletFeatureConnected account={account} />
+      <View className="flex-1" />
+      <ShellUiActionButton
+        backgroundColor="#7F1D1D"
+        disabled={isDisconnecting}
+        onPress={() => void handleDisconnect()}
+        textColor="#FFFFFF"
       >
-        <ShellUiActionButton
-          backgroundColor="#7F1D1D"
-          disabled={isDisconnecting}
-          onPress={() => void handleDisconnect()}
-          textColor="#FFFFFF"
-        >
-          Disconnect wallet
-        </ShellUiActionButton>
-      </View>
-    </View>
+        Disconnect wallet
+      </ShellUiActionButton>
+    </ShellUiPage>
   )
 }
