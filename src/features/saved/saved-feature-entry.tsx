@@ -1,12 +1,10 @@
-import { Image, ScrollView, Text, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
-import { formatSavedValue, useSavedAssets } from '@/features/saved/data-access/use-saved-assets'
-import { PressableScale } from '@/features/shell/ui/pressable-scale'
-
-const GREEN = '#14F195'
-const RED = '#F87171'
+import { useSavedAssets } from '@/features/saved/data-access/use-saved-assets'
+import { SavedAssetRow } from '@/features/saved/ui/saved-asset-row'
+import { ShellUiActionButton } from '@/features/shell/ui/shell-ui-action-button'
 
 export function SavedFeatureEntry() {
   const insets = useSafeAreaInsets()
@@ -21,36 +19,20 @@ export function SavedFeatureEntry() {
         showsVerticalScrollIndicator={false}
       >
         {assets.map((item) => (
-          <PressableScale key={item.symbol}>
-            <View className="flex-row items-center gap-3 rounded-2xl bg-white/[0.04] p-4">
-              {item.image ? (
-                <Image
-                  source={{ uri: item.image }}
-                  style={{ backgroundColor: `${item.tint}22`, borderRadius: 20, height: 40, width: 40 }}
-                />
-              ) : (
-                <View
-                  className="h-10 w-10 items-center justify-center rounded-full"
-                  style={{ backgroundColor: `${item.tint}22` }}
-                >
-                  <Text className="text-xs font-bold" style={{ color: item.tint }}>
-                    {item.symbol.slice(0, 3)}
-                  </Text>
-                </View>
-              )}
-              <View className="flex-1">
-                <Text className="text-base font-semibold text-white">{item.name}</Text>
-                <Text className="text-xs text-white/45">
-                  {item.symbol} · {item.tag}
-                </Text>
-              </View>
-              <Text className="text-base font-semibold" style={{ color: item.up ? GREEN : RED }}>
-                {formatSavedValue(item)}
-              </Text>
-            </View>
-          </PressableScale>
+          <SavedAssetRow item={item} key={item.symbol} />
         ))}
       </ScrollView>
+      <View
+        pointerEvents="box-none"
+        style={{
+          bottom: insets.bottom + 82,
+          left: 12,
+          position: 'absolute',
+          right: 12,
+        }}
+      >
+        <ShellUiActionButton>Create group</ShellUiActionButton>
+      </View>
     </View>
   )
 }
