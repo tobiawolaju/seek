@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { Camera, useCameraDevice, useCameraPermission, type CameraRef } from 'react-native-vision-camera'
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
@@ -8,6 +7,7 @@ import { MarkerCubeRenderer } from '@/features/ar/marker/marker-cube-renderer'
 import { markerSession, resetMarkerSession } from '@/features/ar/marker/marker-session'
 import { useQrMarkerDetection } from '@/features/ar/marker/use-qr-marker-detection'
 import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
+import { m3, m3Shape } from '@/features/shell/data-access/material3'
 import { PressableScale } from '@/features/shell/ui/pressable-scale'
 
 const GREEN = '#14F195'
@@ -58,9 +58,6 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
         <HomeUiHeader showImages={false} subtitle="Point. Scan. Collect." title="SEEK" />
         <View className="flex-1 justify-between px-6" style={{ paddingBottom: 96, paddingTop: 8 }}>
           <View className="gap-4">
-            <View className="h-14 w-14 items-center justify-center rounded-2xl bg-white/10">
-              <Ionicons color={GREEN} name="camera-outline" size={28} />
-            </View>
             <Text className="text-3xl font-bold text-white">Camera access needed</Text>
             <Text className="text-base leading-6 text-white/60">
               {canRequestPermission
@@ -73,12 +70,15 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
               onPress={() => void requestPermission()}
               style={{
                 alignItems: 'center',
-                backgroundColor: GREEN,
-                borderRadius: 16,
-                paddingVertical: 16,
+                backgroundColor: m3.surfaceContainer,
+                borderRadius: m3Shape.cornerExtraLarge,
+                justifyContent: 'center',
+                minHeight: 58,
+                paddingHorizontal: 20,
+                paddingVertical: 18,
               }}
             >
-              <Text className="text-base font-semibold text-black">Enable camera</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>Enable camera</Text>
             </PressableScale>
           ) : null}
         </View>
@@ -124,13 +124,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
       </View>
       <HomeUiHeader floating showImages={false} subtitle="Point. Scan. Collect." title="SEEK" />
       {tracking ? null : <ArUiScanFrame />}
-      <ArUiHint
-        text={
-          tracking
-            ? 'Marker locked — cube tracking the QR code.'
-            : 'Point your camera at the GEODROP_AR_TEST_001 QR code.'
-        }
-      />
+      <ArUiHint text={tracking ? 'Marker locked' : 'Point at the QR code'} />
     </View>
   )
 }

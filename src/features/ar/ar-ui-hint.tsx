@@ -1,9 +1,36 @@
 import { StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+
+import { m3, m3Shape } from '@/features/shell/data-access/material3'
 
 export function ArUiHint({ text }: { text: string }) {
+  const insets = useSafeAreaInsets()
+
+  // Styled and positioned like the wallet connect button: full-width dark
+  // surface bar anchored above the bottom tab bar.
   return (
-    <View className="absolute bottom-24 left-4 right-4 items-center" pointerEvents="none">
-      <Text className="rounded-full bg-black/60 px-4 py-2 text-center text-sm text-white/80">{text}</Text>
+    <View
+      pointerEvents="none"
+      style={{
+        bottom: insets.bottom + 82,
+        left: 12,
+        position: 'absolute',
+        right: 12,
+      }}
+    >
+      <View
+        style={{
+          alignItems: 'center',
+          backgroundColor: m3.surfaceContainer,
+          borderRadius: m3Shape.cornerExtraLarge,
+          justifyContent: 'center',
+          minHeight: 58,
+          paddingHorizontal: 20,
+          paddingVertical: 18,
+        }}
+      >
+        <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600', textAlign: 'center' }}>{text}</Text>
+      </View>
     </View>
   )
 }

@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import jsQR from 'jsqr'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
@@ -8,6 +7,7 @@ import { MarkerCubeRenderer } from '@/features/ar/marker/marker-cube-renderer'
 import { MarkerPoseSmoother, type MarkerPoint } from '@/features/ar/marker/marker-pose'
 import { TEST_MARKER_VALUE } from '@/features/ar/marker/marker-target'
 import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
+import { m3, m3Shape } from '@/features/shell/data-access/material3'
 import { PressableScale } from '@/features/shell/ui/pressable-scale'
 
 const GREEN = '#14F195'
@@ -159,9 +159,6 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
         <HomeUiHeader showImages={false} subtitle="Point. Scan. Collect." title="SEEK" />
         <View className="flex-1 justify-between px-6" style={{ paddingBottom: 96, paddingTop: 8 }}>
           <View className="gap-4">
-            <View className="h-14 w-14 items-center justify-center rounded-2xl bg-white/10">
-              <Ionicons color={GREEN} name="videocam-outline" size={28} />
-            </View>
             <Text className="text-3xl font-bold text-white">
               {status === 'unsupported' ? 'Webcam unavailable here' : 'Camera access needed'}
             </Text>
@@ -178,12 +175,15 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
             }}
             style={{
               alignItems: 'center',
-              backgroundColor: GREEN,
-              borderRadius: 16,
-              paddingVertical: 16,
+              backgroundColor: m3.surfaceContainer,
+              borderRadius: m3Shape.cornerExtraLarge,
+              justifyContent: 'center',
+              minHeight: 58,
+              paddingHorizontal: 20,
+              paddingVertical: 18,
             }}
           >
-            <Text className="text-base font-semibold text-black">Try again</Text>
+            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>Try again</Text>
           </PressableScale>
         </View>
       </View>
@@ -208,13 +208,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
       ) : (
         <>
           {tracking ? null : <ArUiScanFrame />}
-          <ArUiHint
-            text={
-              tracking
-                ? 'Marker locked — cube tracking the QR code (browser preview).'
-                : `Point your webcam at the ${TEST_MARKER_VALUE} QR code.`
-            }
-          />
+          <ArUiHint text={tracking ? 'Marker locked' : 'Point at the QR code'} />
         </>
       )}
     </View>
