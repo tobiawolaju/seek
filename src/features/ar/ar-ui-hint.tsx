@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Animated, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { m3, m3Shape } from '@/features/shell/data-access/material3'
+import { m3Shape } from '@/features/shell/data-access/material3'
 
 export function ArUiHint({ text }: { text: string }) {
   const insets = useSafeAreaInsets()
@@ -22,7 +22,7 @@ export function ArUiHint({ text }: { text: string }) {
       <View
         style={{
           alignItems: 'center',
-          backgroundColor: m3.surfaceContainer,
+          backgroundColor: '#FFFFFF',
           borderRadius: m3Shape.cornerExtraLarge,
           justifyContent: 'center',
           minHeight: 58,
@@ -30,7 +30,7 @@ export function ArUiHint({ text }: { text: string }) {
           paddingVertical: 18,
         }}
       >
-        <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600', textAlign: 'center' }}>{text}</Text>
+        <Text style={{ color: '#000000', fontSize: 16, fontWeight: '600', textAlign: 'center' }}>{text}</Text>
       </View>
     </View>
   )

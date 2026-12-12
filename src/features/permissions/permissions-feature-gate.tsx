@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { useCameraPermissions } from 'expo-camera'
 import * as Location from 'expo-location'
 import * as Notifications from 'expo-notifications'
@@ -8,44 +7,22 @@ import { Text, View } from 'react-native'
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { m3, m3Shape } from '@/features/shell/data-access/material3'
-import { PressableScale } from '@/features/shell/ui/pressable-scale'
+import { ShellUiActionButton } from '@/features/shell/ui/shell-ui-action-button'
 
 const GREEN = '#14F195'
 
-type PermissionRowProps = {
-  description: string
-  granted: boolean
-  onRequest: () => void
-  title: string
-}
-
-function PermissionRow({ description, granted, onRequest, title }: PermissionRowProps) {
+function PermissionTextItem({ description, granted, title }: { description: string; granted: boolean; title: string }) {
   return (
-    <View className="flex-row items-center gap-4 rounded-3xl border border-white/10 bg-white/[0.04] p-4">
-      <View className="flex-1 gap-1">
+    <View className="gap-1">
+      <View className="flex-row items-center justify-between">
         <Text className="text-base font-semibold text-white">{title}</Text>
-        <Text className="text-xs leading-5 text-white/50">{description}</Text>
+        {granted ? (
+          <Text className="text-sm font-semibold" style={{ color: GREEN }}>
+            Granted
+          </Text>
+        ) : null}
       </View>
-      {granted ? (
-        <View className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: `${GREEN}22` }}>
-          <Ionicons color={GREEN} name="checkmark" size={20} />
-        </View>
-      ) : (
-        <PressableScale
-          onPress={onRequest}
-          style={{
-            alignItems: 'center',
-            backgroundColor: m3.surfaceContainer,
-            borderRadius: m3Shape.cornerExtraLarge,
-            justifyContent: 'center',
-            paddingHorizontal: 16,
-            paddingVertical: 8,
-          }}
-        >
-          <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>Allow</Text>
-        </PressableScale>
-      )}
+      <Text className="text-sm leading-5 text-white/50">{description}</Text>
     </View>
   )
 }
@@ -107,31 +84,22 @@ export function PermissionsFeatureGate() {
       style={{ paddingBottom: insets.bottom + 24, paddingTop: insets.top + 24 }}
     >
       <Animated.View entering={FadeIn.duration(500)} className="flex-1 justify-center gap-8">
-        <View className="gap-3">
-          <Text className="text-4xl font-extrabold tracking-tight text-white">Before we explore</Text>
-          <Text className="text-base leading-6 text-white/55">
-            SEEK works best with these permissions. Each is used only to reveal drops around you and let you know about
-            them.
-          </Text>
-        </View>
+        <Text className="text-4xl font-extrabold tracking-tight text-white">Before we explore</Text>
 
-        <Animated.View entering={FadeInDown.delay(150).duration(500)} className="gap-3">
-          <PermissionRow
+        <Animated.View entering={FadeInDown.delay(150).duration(500)} className="gap-6">
+          <PermissionTextItem
             description="Scan the world to reveal augmented reality collectibles and claim drops."
             granted={cameraGranted}
-            onRequest={() => void requestCamera()}
             title="Camera"
           />
-          <PermissionRow
+          <PermissionTextItem
             description="Show nearby drops on the map and anchor your own drop to a place."
             granted={locationGranted}
-            onRequest={() => void requestLocation()}
             title="Location"
           />
-          <PermissionRow
+          <PermissionTextItem
             description="Get notified when a new drop appears near you."
             granted={notificationsGranted}
-            onRequest={() => void requestNotifications()}
             title="Notifications"
           />
         </Animated.View>
@@ -142,42 +110,16 @@ export function PermissionsFeatureGate() {
         </Text>
       </Animated.View>
 
-      <PressableScale
-        onPress={allGranted ? () => router.replace('/home') : undefined}
-        style={{
-          alignItems: 'center',
-          backgroundColor: m3.surfaceContainer,
-          borderRadius: m3Shape.cornerExtraLarge,
-          justifyContent: 'center',
-          minHeight: 58,
-          opacity: allGranted ? 1 : 0.45,
-          paddingHorizontal: 20,
-          paddingVertical: 18,
-          width: '100%',
-        }}
-      >
-        <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>
-          {allGranted ? 'Enter SEEK' : 'Grant camera + location to continue'}
-        </Text>
-      </PressableScale>
+      <ShellUiActionButton disabled={!allGranted} onPress={() => router.replace('/home')}>
+        {allGranted ? 'Enter SEEK' : 'Grant camera + location to continue'}
+      </ShellUiActionButton>
 
       {!allGranted ? (
-        <PressableScale
-          onPress={() => void requestAll()}
-          style={{
-            alignItems: 'center',
-            backgroundColor: m3.surfaceContainer,
-            borderRadius: m3Shape.cornerExtraLarge,
-            marginTop: 12,
-            justifyContent: 'center',
-            minHeight: 58,
-            paddingHorizontal: 20,
-            paddingVertical: 18,
-            width: '100%',
-          }}
-        >
-          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>Request all permissions</Text>
-        </PressableScale>
+        <View className="mt-3">
+          <ShellUiActionButton backgroundColor="#FFFFFF" onPress={() => void requestAll()} textColor="#000000">
+            Request permissions
+          </ShellUiActionButton>
+        </View>
       ) : null}
     </View>
   )
