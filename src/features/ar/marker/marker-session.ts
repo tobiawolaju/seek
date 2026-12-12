@@ -8,6 +8,8 @@ export interface QrScanPayload {
   /** Raw frame buffer dimensions the points were detected in. */
   sourceHeight: number
   sourceWidth: number
+  /** Frame capture timestamp in epoch milliseconds (Android ns / 1e6). */
+  timestampMs: number
 }
 
 /**
@@ -58,17 +60,26 @@ export function handleQrMarkerScan(payload: QrScanPayload) {
     viewSize.width > 0 &&
     viewSize.height > 0
   ) {
-    // ML Kit returns corners in the upright (rotated) image space. The app is
-    // portrait-locked, so the upright dimensions are the buffer dimensions
-    // sorted portrait-first. Cover-map those points into view pixels — the
-    // same math the working web path uses — instead of chaining VisionCamera
-    // frame/camera conversions, which expect raw buffer pixels.
-    const uprightWidth = Math.min(payload.sourceWidth, payload.sourceHeight)
-    const uprightHeight = Math.max(payload.sourceWidth, payload.sourceHeight)
+    // ML Kit returns corners in the upright (rotated) image space, whose
+    // dimensions follow the *display* orientation: portrait-sorted for a
+    // portrait view, landscape-sorted for a landscape view. Deriving them
+    // from the actual view aspect (instead of assuming portrait) keeps the
+    // mapping correct when the phone is physically rotated either way.
+    // Cover-map those points into view pixels — the same math the working
+    // web path uses — instead of chaining VisionCamera frame/camera
+    // conversions, which expect raw buffer pixels.
+    const viewIsLandscape = viewSize.width > viewSize.height
+    const uprightWidth = viewIsLandscape
+      ? Math.max(payload.sourceWidth, payload.sourceHeight)
+      : Math.min(payload.sourceWidth, payload.sourceHeight)
+    const uprightHeight = viewIsLandscape
+      ? Math.min(payload.sourceWidth, payload.sourceHeight)
+      : Math.max(payload.sourceWidth, payload.sourceHeight)
     const viewPoints = payload.points
       .slice(0, 4)
       .map((point) => mapCoverPoint(point, uprightWidth, uprightHeight, viewSize.width, viewSize.height))
 
+    const now = Date.now()
     let evidence: PoseUpdateEvidence | undefined
     if (markerSession.sensorAssistEnabled && markerSession.motionTracker) {
       const motion = markerSession.motionTracker.getSnapshot()
@@ -76,7 +87,11 @@ export function handleQrMarkerScan(payload: QrScanPayload) {
         evidence = { alpha: markerSession.motionTracker.getPoseAlpha(), motionState: motion.state }
       }
     }
-    smoother.update(viewPoints, viewSize.width, viewSize.height, Date.now(), evidence)
+    // Only trust the frame timestamp when it is plausibly on the same clock.
+    if (payload.timestampMs > 0 && Math.abs(now - payload.timestampMs) < 5000) {
+      evidence = { ...evidence, frameTimestampMs: payload.timestampMs }
+    }
+    smoother.update(viewPoints, viewSize.width, viewSize.height, now, evidence)
   }
 
   const tracking = smoother.isTracking()

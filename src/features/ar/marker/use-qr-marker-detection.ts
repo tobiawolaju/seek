@@ -32,7 +32,14 @@ export function useQrMarkerDetection() {
 
       try {
         const barcodes = barcodeScanner.scanCodes(frame)
-        let payload: QrScanPayload = { found: false, points: null, sourceHeight: 0, sourceWidth: 0 }
+        // Android frame timestamps are nanoseconds since epoch.
+        let payload: QrScanPayload = {
+          found: false,
+          points: null,
+          sourceHeight: 0,
+          sourceWidth: 0,
+          timestampMs: frame.timestamp / 1e6,
+        }
 
         for (const barcode of barcodes) {
           if (
@@ -45,6 +52,7 @@ export function useQrMarkerDetection() {
               points: barcode.cornerPoints.slice(0, 4).map((point) => ({ x: point.x, y: point.y })),
               sourceHeight: frame.height,
               sourceWidth: frame.width,
+              timestampMs: frame.timestamp / 1e6,
             }
             break
           }
@@ -52,7 +60,13 @@ export function useQrMarkerDetection() {
 
         scheduleOnRN(handleQrMarkerScan, payload)
       } catch {
-        scheduleOnRN(handleQrMarkerScan, { found: false, points: null, sourceHeight: 0, sourceWidth: 0 })
+        scheduleOnRN(handleQrMarkerScan, {
+          found: false,
+          points: null,
+          sourceHeight: 0,
+          sourceWidth: 0,
+          timestampMs: 0,
+        })
       } finally {
         frame.dispose()
       }

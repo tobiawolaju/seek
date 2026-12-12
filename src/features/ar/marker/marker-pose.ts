@@ -32,15 +32,23 @@ export interface MarkerPose {
 export interface PoseUpdateEvidence {
   /** Suggested smoothing blend for this update (clamped internally). */
   alpha?: number
+  /** Capture timestamp of the source frame (epoch ms, when trustworthy). */
+  frameTimestampMs?: number
   motionState?: 'moving' | 'shaking' | 'stationary'
 }
 
 export interface SmootherDiagnostics {
   alpha: number
+  alphaPosition: number
   confidence: number
+  filteredPosition: MarkerVec3 | null
+  frameProcessingMs: number | null
   normalCamera: MarkerVec3 | null
+  predictedPosition: MarkerVec3 | null
+  rawPosition: MarkerVec3 | null
   reprojectionErrorPx: number | null
   trackingAgeMs: number | null
+  velocity: MarkerVec3
 }
 
 interface OrderedMarkerCorners {
@@ -240,6 +248,41 @@ function rotationMatrixToQuaternion(m: number[]): Quat {
   return [x / length, y / length, z / length, w / length]
 }
 
+function quaternionMultiply(a: Quat, b: Quat): Quat {
+  return [
+    a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+    a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+    a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+    a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+  ]
+}
+
+function quaternionFromRotationVector(vector: Vec3): Quat {
+  const angle = Math.hypot(vector[0], vector[1], vector[2])
+  if (angle < 1e-12) {
+    return [0, 0, 0, 1]
+  }
+  const scale = Math.sin(angle / 2) / angle
+  return [vector[0] * scale, vector[1] * scale, vector[2] * scale, Math.cos(angle / 2)]
+}
+
+function rotationVectorFromQuaternion(quaternion: Quat): Vec3 {
+  let [x, y, z, w] = quaternion
+  if (w < 0) {
+    x = -x
+    y = -y
+    z = -z
+    w = -w
+  }
+  const xyzLength = Math.hypot(x, y, z)
+  if (xyzLength < 1e-12) {
+    return [0, 0, 0]
+  }
+  const angle = 2 * Math.atan2(xyzLength, w)
+  const scale = angle / xyzLength
+  return [x * scale, y * scale, z * scale]
+}
+
 function slerp(a: Quat, b: Quat, t: number): Quat {
   let [bx, by, bz, bw] = b
   let dotProduct = a[0] * bx + a[1] * by + a[2] * bz + a[3] * bw
@@ -316,6 +359,197 @@ export function alignCornersToPrevious(
   }
   const rotated = candidatePoints.map((_, index) => candidatePoints[(index + bestShift) % 4])
   return arrayToCorners(rotated)
+}
+
+type RotationRows = [Vec3, Vec3, Vec3]
+
+function rotationRowsFromAxisAngle(axisAngle: Vec3): RotationRows {
+  const [x, y, z] = axisAngle
+  const angle = Math.hypot(x, y, z)
+  if (angle < 1e-12) {
+    return [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ]
+  }
+  const ux = x / angle
+  const uy = y / angle
+  const uz = z / angle
+  const c = Math.cos(angle)
+  const s = Math.sin(angle)
+  const t = 1 - c
+  return [
+    [t * ux * ux + c, t * ux * uy - s * uz, t * ux * uz + s * uy],
+    [t * ux * uy + s * uz, t * uy * uy + c, t * uy * uz - s * ux],
+    [t * ux * uz - s * uy, t * uy * uz + s * ux, t * uz * uz + c],
+  ]
+}
+
+function multiplyRotationRows(a: RotationRows, b: RotationRows): RotationRows {
+  return [
+    [
+      a[0][0] * b[0][0] + a[0][1] * b[1][0] + a[0][2] * b[2][0],
+      a[0][0] * b[0][1] + a[0][1] * b[1][1] + a[0][2] * b[2][1],
+      a[0][0] * b[0][2] + a[0][1] * b[1][2] + a[0][2] * b[2][2],
+    ],
+    [
+      a[1][0] * b[0][0] + a[1][1] * b[1][0] + a[1][2] * b[2][0],
+      a[1][0] * b[0][1] + a[1][1] * b[1][1] + a[1][2] * b[2][1],
+      a[1][0] * b[0][2] + a[1][1] * b[1][2] + a[1][2] * b[2][2],
+    ],
+    [
+      a[2][0] * b[0][0] + a[2][1] * b[1][0] + a[2][2] * b[2][0],
+      a[2][0] * b[0][1] + a[2][1] * b[1][1] + a[2][2] * b[2][1],
+      a[2][0] * b[0][2] + a[2][1] * b[1][2] + a[2][2] * b[2][2],
+    ],
+  ]
+}
+
+function projectPlanePoint(
+  rotation: RotationRows,
+  translation: Vec3,
+  planeX: number,
+  planeY: number,
+  focal: number,
+  cx: number,
+  cy: number,
+): MarkerPoint {
+  const camX = rotation[0][0] * planeX + rotation[0][1] * planeY + translation[0]
+  const camY = rotation[1][0] * planeX + rotation[1][1] * planeY + translation[1]
+  const camZ = rotation[2][0] * planeX + rotation[2][1] * planeY + translation[2]
+  return { x: (focal * camX) / camZ + cx, y: (focal * camY) / camZ + cy }
+}
+
+/**
+ * PnP-style Gauss-Newton refinement of the homography decomposition:
+ * minimally adjusts (R, t) to minimise corner reprojection error under the
+ * assumed intrinsics. Only RMS-improving steps are accepted, so it can never
+ * make the decomposition worse; with an exact focal estimate it converges
+ * to the true pose, with an approximate one it distributes the algebraic
+ * homography error optimally instead of skewing the axes.
+ */
+function refinePoseWithReprojection(
+  axisX: Vec3,
+  axisY: Vec3,
+  axisZ: Vec3,
+  translation: Vec3,
+  planeCorners: MarkerPoint[],
+  imageCorners: MarkerPoint[],
+  focal: number,
+  cx: number,
+  cy: number,
+): { axisX: Vec3; axisY: Vec3; axisZ: Vec3; translation: Vec3 } {
+  let rotation: RotationRows = [
+    [axisX[0], axisY[0], axisZ[0]],
+    [axisX[1], axisY[1], axisZ[1]],
+    [axisX[2], axisY[2], axisZ[2]],
+  ]
+  let currentTranslation: Vec3 = [...translation]
+
+  const residualsFor = (rot: RotationRows, trans: Vec3): number[] | null => {
+    const residuals: number[] = []
+    for (let index = 0; index < planeCorners.length; index++) {
+      const projected = projectPlanePoint(rot, trans, planeCorners[index].x, planeCorners[index].y, focal, cx, cy)
+      if (!Number.isFinite(projected.x) || !Number.isFinite(projected.y)) {
+        return null
+      }
+      residuals.push(projected.x - imageCorners[index].x, projected.y - imageCorners[index].y)
+    }
+    return residuals
+  }
+  const rmsOf = (residuals: number[]) =>
+    Math.sqrt(residuals.reduce((sum, value) => sum + value * value, 0) / residuals.length)
+
+  let bestResiduals = residualsFor(rotation, currentTranslation)
+  if (!bestResiduals) {
+    return { axisX, axisY, axisZ, translation }
+  }
+  let bestRms = rmsOf(bestResiduals)
+
+  for (let iteration = 0; iteration < 4; iteration++) {
+    const parameters = [0, 0, 0, 0, 0, 0]
+    const residuals = bestResiduals
+    // Numeric Jacobian (8 residuals x 6 parameters).
+    const jacobian: number[][] = residuals.map(() => [0, 0, 0, 0, 0, 0])
+    let failed = false
+    for (let param = 0; param < 6; param++) {
+      const eps = param < 3 ? 1e-4 : 1e-4
+      const delta = [...parameters]
+      delta[param] += eps
+      const perturbedRotation =
+        param < 3 ? multiplyRotationRows(rotationRowsFromAxisAngle([delta[0], delta[1], delta[2]]), rotation) : rotation
+      const perturbedTranslation: Vec3 =
+        param < 3
+          ? currentTranslation
+          : [currentTranslation[0] + delta[3], currentTranslation[1] + delta[4], currentTranslation[2] + delta[5]]
+      const perturbed = residualsFor(perturbedRotation, perturbedTranslation)
+      if (!perturbed) {
+        failed = true
+        break
+      }
+      for (let row = 0; row < residuals.length; row++) {
+        jacobian[row][param] = (perturbed[row] - residuals[row]) / eps
+      }
+    }
+    if (failed) {
+      break
+    }
+
+    // Normal equations (J^T J + lambda I) delta = -J^T r.
+    const normalMatrix: number[][] = Array.from({ length: 6 }, () => [0, 0, 0, 0, 0, 0])
+    const normalVector: number[] = [0, 0, 0, 0, 0, 0]
+    for (let row = 0; row < residuals.length; row++) {
+      for (let i = 0; i < 6; i++) {
+        normalVector[i] -= jacobian[row][i] * residuals[row]
+        for (let j = 0; j < 6; j++) {
+          normalMatrix[i][j] += jacobian[row][i] * jacobian[row][j]
+        }
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      normalMatrix[i][i] += 1e-9
+    }
+    const solution = solveLinearSystem(normalMatrix, normalVector)
+    if (!solution || solution.some((value) => !Number.isFinite(value))) {
+      break
+    }
+
+    // Clamp the step so a single iteration cannot jump wildly.
+    const rotationStep = Math.hypot(solution[0], solution[1], solution[2])
+    const translationStep = Math.hypot(solution[3], solution[4], solution[5])
+    const stepScale = Math.min(1, 0.1 / (rotationStep || 1e-12), 0.2 / (translationStep || 1e-12))
+    const scaled = solution.map((value) => value * stepScale)
+
+    const candidateRotation = multiplyRotationRows(
+      rotationRowsFromAxisAngle([scaled[0], scaled[1], scaled[2]]),
+      rotation,
+    )
+    const candidateTranslation: Vec3 = [
+      currentTranslation[0] + scaled[3],
+      currentTranslation[1] + scaled[4],
+      currentTranslation[2] + scaled[5],
+    ]
+    const candidateResiduals = residualsFor(candidateRotation, candidateTranslation)
+    if (!candidateResiduals) {
+      break
+    }
+    const candidateRms = rmsOf(candidateResiduals)
+    if (candidateRms >= bestRms) {
+      break
+    }
+    rotation = candidateRotation
+    currentTranslation = candidateTranslation
+    bestResiduals = candidateResiduals
+    bestRms = candidateRms
+  }
+
+  return {
+    axisX: [rotation[0][0], rotation[1][0], rotation[2][0]],
+    axisY: [rotation[0][1], rotation[1][1], rotation[2][1]],
+    axisZ: [rotation[0][2], rotation[1][2], rotation[2][2]],
+    translation: currentTranslation,
+  }
 }
 
 /**
@@ -403,13 +637,13 @@ export function estimateCubePoseFromOrdered(
     return null
   }
 
-  const axisX = normalize([column1[0] * scale, column1[1] * scale, column1[2] * scale])
+  let axisX = normalize([column1[0] * scale, column1[1] * scale, column1[2] * scale])
   const axisYRaw: Vec3 = [column2[0] * scale, column2[1] * scale, column2[2] * scale]
   if (!axisX) {
     return null
   }
   const projection = dot(axisYRaw, axisX)
-  const axisY = normalize([
+  let axisY = normalize([
     axisYRaw[0] - projection * axisX[0],
     axisYRaw[1] - projection * axisX[1],
     axisYRaw[2] - projection * axisX[2],
@@ -417,7 +651,24 @@ export function estimateCubePoseFromOrdered(
   if (!axisY) {
     return null
   }
-  const axisZ = cross(axisX, axisY)
+  let axisZ = cross(axisX, axisY)
+
+  // PnP-style refinement: adjust (R, t) to minimise reprojection error.
+  const refined = refinePoseWithReprojection(
+    axisX,
+    axisY,
+    axisZ,
+    translation,
+    planeCorners,
+    imageCorners,
+    focal,
+    cx,
+    cy,
+  )
+  axisX = refined.axisX
+  axisY = refined.axisY
+  axisZ = refined.axisZ
+  translation = refined.translation
 
   // Reprojection RMS of the *decomposed pose* (K·[R|t]), not of H: H fits any
   // four corners exactly, so H-based error would always be ~0. Pose-based
@@ -485,22 +736,38 @@ const SHAKING_MAX_REPROJECTION_RATIO = 0.25
 const OUTLIER_JUMP_DISTANCE = 0.6
 const OUTLIER_REJECT_RATIO = 0.15
 
+const PREDICTION_HORIZON_MS = 120
+const MAX_PREDICTION_DISPLACEMENT = 0.35
+const MAX_PREDICTION_ANGLE_RAD = 0.35
+const VELOCITY_SMOOTHING = 0.35
+
 export class MarkerPoseSmoother {
   private readonly alpha: number
   private readonly graceMs: number
+  private angularVelocity: Vec3 = [0, 0, 0]
   private lastAlpha: number
+  private lastAlphaPosition: number
   private lastConfidence = 0
   private lastFoundAt = 0
+  private lastFrameTimestampMs: number | null = null
   private lastNormalCamera: MarkerVec3 | null = null
   private lastOrderedCorners: OrderedMarkerCorners | null = null
+  private lastProcessingMs: number | null = null
+  private lastRawAt = 0
+  private lastRawPosition: MarkerVec3 | null = null
+  private lastRawQuaternion: MarkerQuat | null = null
+  private lastRawVelocity: Vec3 = [0, 0, 0]
   private lastReprojectionErrorPx: number | null = null
   private position: MarkerVec3 | null = null
   private quaternion: MarkerQuat | null = null
+  private rawPosition: MarkerVec3 | null = null
+  private velocity: Vec3 = [0, 0, 0]
 
   constructor(options?: { alpha?: number; graceMs?: number }) {
     this.alpha = options?.alpha ?? 0.45
     this.graceMs = options?.graceMs ?? DEFAULT_GRACE_MS
     this.lastAlpha = this.alpha
+    this.lastAlphaPosition = this.alpha
   }
 
   update(
@@ -551,20 +818,95 @@ export class MarkerPoseSmoother {
       }
     }
 
-    const alpha = Math.min(0.9, Math.max(0.03, evidence?.alpha ?? this.alpha))
+    // Drop stale/out-of-order measurements when frame timestamps are sane.
+    const frameTimestampMs = evidence?.frameTimestampMs
+    if (frameTimestampMs != null && this.lastFrameTimestampMs != null && frameTimestampMs < this.lastFrameTimestampMs) {
+      return false
+    }
+
+    const quaternionAlpha = Math.min(0.9, Math.max(0.03, evidence?.alpha ?? this.alpha))
+    let positionAlpha = quaternionAlpha
     if (isReacquiring || !currentPosition || !currentQuaternion) {
       this.position = pose.position
       this.quaternion = pose.quaternion
+      this.velocity = [0, 0, 0]
+      this.angularVelocity = [0, 0, 0]
+      this.lastRawVelocity = [0, 0, 0]
+      positionAlpha = 1
     } else {
-      this.position = [
-        currentPosition[0] + alpha * (pose.position[0] - currentPosition[0]),
-        currentPosition[1] + alpha * (pose.position[1] - currentPosition[1]),
-        currentPosition[2] + alpha * (pose.position[2] - currentPosition[2]),
+      // Velocity-adaptive position filtering (separate from quaternion):
+      // slow/still tracking stays heavily smoothed, translation speed and
+      // direction reversals open the filter up so the cube does not trail.
+      const dtSeconds = this.lastRawAt > 0 ? Math.min(0.25, Math.max(0.005, (now - this.lastRawAt) / 1000)) : 0.033
+      const rawVelocity: Vec3 = this.lastRawPosition
+        ? [
+            (pose.position[0] - this.lastRawPosition[0]) / dtSeconds,
+            (pose.position[1] - this.lastRawPosition[1]) / dtSeconds,
+            (pose.position[2] - this.lastRawPosition[2]) / dtSeconds,
+          ]
+        : [0, 0, 0]
+      const velocityBlend = VELOCITY_SMOOTHING
+      this.velocity = [
+        this.velocity[0] + velocityBlend * (rawVelocity[0] - this.velocity[0]),
+        this.velocity[1] + velocityBlend * (rawVelocity[1] - this.velocity[1]),
+        this.velocity[2] + velocityBlend * (rawVelocity[2] - this.velocity[2]),
       ]
-      this.quaternion = slerp(currentQuaternion, pose.quaternion, alpha)
+      const speed = Math.hypot(this.velocity[0], this.velocity[1], this.velocity[2])
+      const speedAlpha = Math.min(0.85, Math.max(0.08, 0.08 + 0.2 * speed))
+      const evidenceAlpha = evidence?.alpha ?? this.alpha
+      positionAlpha = Math.min(0.9, Math.max(0.05, Math.max(speedAlpha, evidenceAlpha * 0.6)))
+      const reversing =
+        rawVelocity[0] * this.lastRawVelocity[0] +
+          rawVelocity[1] * this.lastRawVelocity[1] +
+          rawVelocity[2] * this.lastRawVelocity[2] <
+        0
+      if (reversing) {
+        positionAlpha = Math.min(0.9, positionAlpha * 1.5)
+      }
+      this.lastRawVelocity = rawVelocity
+
+      if (this.lastRawQuaternion) {
+        const inverse: MarkerQuat = [
+          -this.lastRawQuaternion[0],
+          -this.lastRawQuaternion[1],
+          -this.lastRawQuaternion[2],
+          this.lastRawQuaternion[3],
+        ]
+        const delta = quaternionMultiply(pose.quaternion, inverse)
+        const rotationVector = rotationVectorFromQuaternion(delta)
+        const omega: Vec3 = [
+          rotationVector[0] / dtSeconds,
+          rotationVector[1] / dtSeconds,
+          rotationVector[2] / dtSeconds,
+        ]
+        const omegaLength = Math.hypot(omega[0], omega[1], omega[2])
+        const omegaScale = omegaLength > 6 ? 6 / omegaLength : 1
+        this.angularVelocity = [
+          this.angularVelocity[0] + velocityBlend * (omega[0] * omegaScale - this.angularVelocity[0]),
+          this.angularVelocity[1] + velocityBlend * (omega[1] * omegaScale - this.angularVelocity[1]),
+          this.angularVelocity[2] + velocityBlend * (omega[2] * omegaScale - this.angularVelocity[2]),
+        ]
+      }
+
+      this.position = [
+        currentPosition[0] + positionAlpha * (pose.position[0] - currentPosition[0]),
+        currentPosition[1] + positionAlpha * (pose.position[1] - currentPosition[1]),
+        currentPosition[2] + positionAlpha * (pose.position[2] - currentPosition[2]),
+      ]
+      this.quaternion = slerp(currentQuaternion, pose.quaternion, quaternionAlpha)
     }
 
-    this.lastAlpha = alpha
+    this.rawPosition = pose.position
+    this.lastRawPosition = pose.position
+    this.lastRawQuaternion = pose.quaternion
+    this.lastRawAt = now
+    if (frameTimestampMs != null) {
+      this.lastFrameTimestampMs = frameTimestampMs
+      const processingMs = now - frameTimestampMs
+      this.lastProcessingMs = processingMs >= 0 && processingMs <= 2000 ? processingMs : null
+    }
+    this.lastAlpha = quaternionAlpha
+    this.lastAlphaPosition = positionAlpha
     this.lastConfidence = Math.min(1, Math.max(0, 1 - reprojectionRatio / MAX_REPROJECTION_RATIO))
     this.lastNormalCamera = pose.normalCamera ?? null
     this.lastOrderedCorners = ordered
@@ -574,21 +916,81 @@ export class MarkerPoseSmoother {
   }
 
   getDiagnostics(now: number = Date.now()): SmootherDiagnostics {
+    const predicted = this.predictedPose(now)
     return {
       alpha: this.lastAlpha,
+      alphaPosition: this.lastAlphaPosition,
       confidence: this.lastConfidence,
+      filteredPosition: this.position ? [...this.position] : null,
+      frameProcessingMs: this.lastProcessingMs,
       normalCamera: this.lastNormalCamera ? [...this.lastNormalCamera] : null,
+      predictedPosition: predicted ? [...predicted.position] : null,
+      rawPosition: this.rawPosition ? [...this.rawPosition] : null,
       reprojectionErrorPx: this.lastReprojectionErrorPx,
       trackingAgeMs: this.lastFoundAt > 0 ? now - this.lastFoundAt : null,
+      velocity: [...this.velocity],
     }
   }
 
   getPose(now: number = Date.now()): MarkerPose | null {
+    return this.predictedPose(now)
+  }
+
+  /**
+   * Filtered pose extrapolated by the tracked velocity over the pose age
+   * (capped at PREDICTION_HORIZON_MS). This compensates filter + detection
+   * latency during translation without letting prediction run away: the
+   * displacement and rotation caps bound how far it can lead the filter.
+   */
+  private predictedPose(now: number): MarkerPose | null {
     if (!this.position || !this.quaternion || now - this.lastFoundAt > this.graceMs) {
       return null
     }
 
-    return { position: [...this.position], quaternion: [...this.quaternion] }
+    // Predict from capture time when a trustworthy frame timestamp is
+    // available, so scan/queue latency is compensated too; otherwise fall
+    // back to time since the last pose was received.
+    const frameAgeMs =
+      this.lastFrameTimestampMs != null && now >= this.lastFrameTimestampMs ? now - this.lastFrameTimestampMs : null
+    const ageForPredictionMs = frameAgeMs ?? now - this.lastFoundAt
+    const horizonSeconds = Math.min(Math.max(0, ageForPredictionMs), PREDICTION_HORIZON_MS) / 1000
+    let position: MarkerVec3 = [...this.position]
+    let quaternion: MarkerQuat = [...this.quaternion]
+
+    if (horizonSeconds > 0) {
+      const displacement: Vec3 = [
+        this.velocity[0] * horizonSeconds,
+        this.velocity[1] * horizonSeconds,
+        this.velocity[2] * horizonSeconds,
+      ]
+      const displacementLength = Math.hypot(displacement[0], displacement[1], displacement[2])
+      const displacementScale =
+        displacementLength > MAX_PREDICTION_DISPLACEMENT ? MAX_PREDICTION_DISPLACEMENT / displacementLength : 1
+      position = [
+        this.position[0] + displacement[0] * displacementScale,
+        this.position[1] + displacement[1] * displacementScale,
+        this.position[2] + displacement[2] * displacementScale,
+      ]
+
+      const angle =
+        Math.hypot(this.angularVelocity[0], this.angularVelocity[1], this.angularVelocity[2]) * horizonSeconds
+      if (angle > 1e-9) {
+        const clampedAngle = Math.min(angle, MAX_PREDICTION_ANGLE_RAD)
+        const scale = clampedAngle / angle
+        const delta = quaternionFromRotationVector([
+          this.angularVelocity[0] * horizonSeconds * scale,
+          this.angularVelocity[1] * horizonSeconds * scale,
+          this.angularVelocity[2] * horizonSeconds * scale,
+        ])
+        quaternion = quaternionMultiply(delta, this.quaternion)
+      }
+    }
+
+    return {
+      normalCamera: this.lastNormalCamera ? [...this.lastNormalCamera] : undefined,
+      position,
+      quaternion,
+    }
   }
 
   isTracking(now: number = Date.now()) {
@@ -598,11 +1000,21 @@ export class MarkerPoseSmoother {
   reset() {
     this.position = null
     this.quaternion = null
+    this.angularVelocity = [0, 0, 0]
+    this.velocity = [0, 0, 0]
     this.lastAlpha = this.alpha
+    this.lastAlphaPosition = this.alpha
     this.lastConfidence = 0
     this.lastFoundAt = 0
+    this.lastFrameTimestampMs = null
     this.lastNormalCamera = null
     this.lastOrderedCorners = null
+    this.lastProcessingMs = null
+    this.lastRawAt = 0
+    this.lastRawPosition = null
+    this.lastRawQuaternion = null
+    this.lastRawVelocity = [0, 0, 0]
     this.lastReprojectionErrorPx = null
+    this.rawPosition = null
   }
 }

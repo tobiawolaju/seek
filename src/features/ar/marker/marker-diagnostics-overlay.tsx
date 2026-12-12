@@ -8,19 +8,25 @@ import type { MarkerSurfaceClassifier } from '@/features/ar/marker/marker-surfac
 
 interface DiagnosticsSnapshot {
   alpha: number
+  alphaPosition: number
   confidence: number
+  filteredText: string
   gravity: [number, number, number]
   magnitude: number
   motionState: string
   normalText: string
   positionText: string
+  predictedText: string
+  processingMs: number | null
   quaternionText: string
+  rawText: string
   reprojectionErrorPx: number | null
   sensorsText: string
   surfaceConfidence: number
   surfaceType: string
   trackingAgeMs: number | null
   variance: number
+  velocityText: string
 }
 
 function formatVec(vector: readonly [number, number, number]) {
@@ -70,19 +76,25 @@ export function MarkerDiagnosticsOverlay({
       }
       setSnapshot({
         alpha: diagnostics.alpha,
+        alphaPosition: diagnostics.alphaPosition,
         confidence: diagnostics.confidence,
+        filteredText: diagnostics.filteredPosition ? formatVec(diagnostics.filteredPosition) : '—',
         gravity: motion.gravity,
         magnitude: motion.magnitude,
         motionState: motion.state,
         normalText: diagnostics.normalCamera ? formatVec(diagnostics.normalCamera) : '—',
         positionText: pose ? formatVec(pose.position) : '—',
+        predictedText: diagnostics.predictedPosition ? formatVec(diagnostics.predictedPosition) : '—',
+        processingMs: diagnostics.frameProcessingMs,
         quaternionText: pose ? pose.quaternion.map((value) => value.toFixed(2)).join(', ') : '—',
+        rawText: diagnostics.rawPosition ? formatVec(diagnostics.rawPosition) : '—',
         reprojectionErrorPx: diagnostics.reprojectionErrorPx,
         sensorsText: `accel ${motion.available ? 'yes' : 'no'} · gyro ${motion.gyroscopeAvailable ? 'yes' : 'no'} · mag ${motion.magnetometerAvailable ? 'yes' : 'no'}`,
         surfaceConfidence: surface.confidence,
         surfaceType: surface.type,
         trackingAgeMs: diagnostics.trackingAgeMs,
         variance: motion.variance,
+        velocityText: formatVec(diagnostics.velocity),
       })
     }
 
@@ -123,13 +135,18 @@ export function MarkerDiagnosticsOverlay({
             </Text>
             <Text className="text-[11px] text-white/70">Normal: {snapshot.normalText}</Text>
             <Text className="text-[11px] text-white/70">
-              Alpha: {formatNumber(snapshot.alpha)} · Reproj:{' '}
+              Alpha pos/quat: {formatNumber(snapshot.alphaPosition)} / {formatNumber(snapshot.alpha)} · Reproj:{' '}
               {snapshot.reprojectionErrorPx != null ? `${formatNumber(snapshot.reprojectionErrorPx)}px` : '—'}
             </Text>
             <Text className="text-[11px] text-white/70">
               Confidence: {snapshot.confidence.toFixed(2)} · Age:{' '}
-              {snapshot.trackingAgeMs != null ? `${Math.round(snapshot.trackingAgeMs)}ms` : '—'}
+              {snapshot.trackingAgeMs != null ? `${Math.round(snapshot.trackingAgeMs)}ms` : '—'} · Proc:{' '}
+              {snapshot.processingMs != null ? `${Math.round(snapshot.processingMs)}ms` : '—'}
             </Text>
+            <Text className="text-[11px] text-white/70">Velocity: {snapshot.velocityText}</Text>
+            <Text className="text-[11px] text-white/70">Raw: {snapshot.rawText}</Text>
+            <Text className="text-[11px] text-white/70">Filtered: {snapshot.filteredText}</Text>
+            <Text className="text-[11px] text-white/70">Predicted: {snapshot.predictedText}</Text>
             <Text className="text-[11px] text-white/70">Position: {snapshot.positionText}</Text>
             <Text className="text-[11px] text-white/70">Quaternion: {snapshot.quaternionText}</Text>
           </>
