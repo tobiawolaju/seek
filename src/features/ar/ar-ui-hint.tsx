@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { Animated, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { m3, m3Shape } from '@/features/shell/data-access/material3'
@@ -35,16 +36,28 @@ export function ArUiHint({ text }: { text: string }) {
   )
 }
 
-export function ArUiScanFrame() {
+const SCAN_FRAME_OPACITY = 0.5
+
+export function ArUiScanFrame({ visible = true }: { visible?: boolean }) {
+  const [opacity] = useState(() => new Animated.Value(visible ? SCAN_FRAME_OPACITY : 0))
+
+  useEffect(() => {
+    Animated.timing(opacity, {
+      duration: 250,
+      toValue: visible ? SCAN_FRAME_OPACITY : 0,
+      useNativeDriver: true,
+    }).start()
+  }, [opacity, visible])
+
   return (
-    <View className="absolute inset-0 items-center justify-center" pointerEvents="none">
+    <Animated.View pointerEvents="none" style={[styles.scanFrame, { opacity }]}>
       <View style={styles.frame}>
         <View style={[styles.corner, styles.topLeft]} />
         <View style={[styles.corner, styles.topRight]} />
         <View style={[styles.corner, styles.bottomLeft]} />
         <View style={[styles.corner, styles.bottomRight]} />
       </View>
-    </View>
+    </Animated.View>
   )
 }
 
@@ -66,10 +79,19 @@ const styles = StyleSheet.create({
     right: 0,
   },
   corner: {
-    borderColor: '#14F195',
+    borderColor: '#FFFFFF',
     height: CORNER_SIZE,
     position: 'absolute',
     width: CORNER_SIZE,
+  },
+  scanFrame: {
+    alignItems: 'center',
+    bottom: 0,
+    justifyContent: 'center',
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
   },
   frame: {
     height: 220,

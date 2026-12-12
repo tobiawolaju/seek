@@ -207,7 +207,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
         </View>
       ) : (
         <>
-          {tracking ? null : <ArUiScanFrame />}
+          <ArUiScanFrame visible={!tracking} />
           <ArUiHint text={tracking ? 'Marker locked' : 'Point at the QR code'} />
         </>
       )}

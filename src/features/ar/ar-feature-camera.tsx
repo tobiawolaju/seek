@@ -123,7 +123,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
         <MarkerCubeRenderer active={active} smoother={markerSession.smoother} />
       </View>
       <HomeUiHeader floating showImages={false} subtitle="Point. Scan. Collect." title="SEEK" />
-      {tracking ? null : <ArUiScanFrame />}
+      <ArUiScanFrame visible={!tracking} />
       <ArUiHint text={tracking ? 'Marker locked' : 'Point at the QR code'} />
     </View>
   )
