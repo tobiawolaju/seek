@@ -274,6 +274,50 @@ function slerp(a: Quat, b: Quat, t: number): Quat {
   ]
 }
 
+function cornersToArray(ordered: OrderedMarkerCorners): MarkerPoint[] {
+  return [ordered.topLeft, ordered.topRight, ordered.bottomRight, ordered.bottomLeft]
+}
+
+function arrayToCorners(points: MarkerPoint[]): OrderedMarkerCorners {
+  return { bottomLeft: points[3], bottomRight: points[2], topLeft: points[0], topRight: points[1] }
+}
+
+/**
+ * Chooses the cyclic rotation of `candidate` labels closest to `previous`.
+ * Image-axis labelling (orderMarkerCorners) reassigns physical corners once
+ * the marker rotates in-plane past ~45 degrees, which twists the pose.
+ * Continuity alignment keeps each physical corner's label across frames as
+ * the phone rolls/orbits, so the cube stays registered to the marker.
+ */
+export function alignCornersToPrevious(
+  candidate: OrderedMarkerCorners,
+  previous: OrderedMarkerCorners,
+): OrderedMarkerCorners {
+  const candidatePoints = cornersToArray(candidate)
+  const previousPoints = cornersToArray(previous)
+  let bestShift = 0
+  let bestCost = Number.POSITIVE_INFINITY
+
+  for (let shift = 0; shift < 4; shift++) {
+    let cost = 0
+    for (let index = 0; index < 4; index++) {
+      const point = candidatePoints[(index + shift) % 4]
+      const target = previousPoints[index]
+      cost += (point.x - target.x) ** 2 + (point.y - target.y) ** 2
+    }
+    if (cost < bestCost) {
+      bestCost = cost
+      bestShift = shift
+    }
+  }
+
+  if (bestShift === 0) {
+    return candidate
+  }
+  const rotated = candidatePoints.map((_, index) => candidatePoints[(index + bestShift) % 4])
+  return arrayToCorners(rotated)
+}
+
 /**
  * Estimates the cube pose from the four QR corners in preview-view pixels.
  * Returns null for degenerate/too-small detections.
@@ -284,7 +328,19 @@ export function estimateCubePose(
   viewHeight: number,
 ): MarkerPose | null {
   const ordered = orderMarkerCorners(corners)
-  if (!ordered || viewWidth <= 0 || viewHeight <= 0) {
+  if (!ordered) {
+    return null
+  }
+  return estimateCubePoseFromOrdered(ordered, viewWidth, viewHeight)
+}
+
+/** Pose from already-labelled corners (used by the continuity-aligned smoother). */
+export function estimateCubePoseFromOrdered(
+  ordered: OrderedMarkerCorners,
+  viewWidth: number,
+  viewHeight: number,
+): MarkerPose | null {
+  if (viewWidth <= 0 || viewHeight <= 0) {
     return null
   }
 
@@ -436,6 +492,7 @@ export class MarkerPoseSmoother {
   private lastConfidence = 0
   private lastFoundAt = 0
   private lastNormalCamera: MarkerVec3 | null = null
+  private lastOrderedCorners: OrderedMarkerCorners | null = null
   private lastReprojectionErrorPx: number | null = null
   private position: MarkerVec3 | null = null
   private quaternion: MarkerQuat | null = null
@@ -453,14 +510,25 @@ export class MarkerPoseSmoother {
     now: number = Date.now(),
     evidence?: PoseUpdateEvidence,
   ) {
-    const pose = estimateCubePose(corners, viewWidth, viewHeight)
-    if (!pose) {
+    const seedOrdered = orderMarkerCorners(corners)
+    if (!seedOrdered) {
       return false
     }
 
     const currentPosition = this.position
     const currentQuaternion = this.quaternion
     const isReacquiring = !currentPosition || !currentQuaternion || now - this.lastFoundAt > this.graceMs * 4
+
+    // Keep physical corner labels continuous while tracking (see
+    // alignCornersToPrevious); on reacquire, seed fresh from image axes.
+    const ordered =
+      !isReacquiring && this.lastOrderedCorners
+        ? alignCornersToPrevious(seedOrdered, this.lastOrderedCorners)
+        : seedOrdered
+    const pose = estimateCubePoseFromOrdered(ordered, viewWidth, viewHeight)
+    if (!pose) {
+      return false
+    }
     const reprojectionErrorPx = pose.reprojectionErrorPx ?? 0
     const reprojectionRatio = pose.reprojectionErrorRatio ?? 0
 
@@ -499,6 +567,7 @@ export class MarkerPoseSmoother {
     this.lastAlpha = alpha
     this.lastConfidence = Math.min(1, Math.max(0, 1 - reprojectionRatio / MAX_REPROJECTION_RATIO))
     this.lastNormalCamera = pose.normalCamera ?? null
+    this.lastOrderedCorners = ordered
     this.lastReprojectionErrorPx = reprojectionErrorPx
     this.lastFoundAt = now
     return true
@@ -533,6 +602,7 @@ export class MarkerPoseSmoother {
     this.lastConfidence = 0
     this.lastFoundAt = 0
     this.lastNormalCamera = null
+    this.lastOrderedCorners = null
     this.lastReprojectionErrorPx = null
   }
 }

@@ -7,7 +7,7 @@ export function HomePageWallet() {
   return (
     <View className="flex-1 bg-black">
       <HomeUiHeader title="Wallet" />
-      <View className="flex-1" style={{ paddingBottom: 96 }}>
+      <View className="flex-1">
         <WalletFeatureEntry />
       </View>
     </View>
