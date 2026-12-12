@@ -3,6 +3,8 @@ import { MarkerPoseSmoother, type MarkerPoint, type PoseUpdateEvidence } from '@
 
 export interface QrScanPayload {
   found: boolean
+  /** VisionCamera frame orientation ('up' | 'down' | 'left' | 'right'). */
+  orientation: string
   /** ML Kit corner points in upright (rotated) image pixels when the test QR matched. */
   points: MarkerPoint[] | null
   /** Raw frame buffer dimensions the points were detected in. */
@@ -11,6 +13,8 @@ export interface QrScanPayload {
   /** Frame capture timestamp in epoch milliseconds (Android ns / 1e6). */
   timestampMs: number
 }
+
+let debugScanCounter = 0
 
 /**
  * Bridge between the frame-processor worklet and the JS thread.
@@ -60,21 +64,31 @@ export function handleQrMarkerScan(payload: QrScanPayload) {
     viewSize.width > 0 &&
     viewSize.height > 0
   ) {
-    // ML Kit returns corners in the upright (rotated) image space, whose
-    // dimensions follow the *display* orientation: portrait-sorted for a
-    // portrait view, landscape-sorted for a landscape view. Deriving them
-    // from the actual view aspect (instead of assuming portrait) keeps the
-    // mapping correct when the phone is physically rotated either way.
-    // Cover-map those points into view pixels — the same math the working
-    // web path uses — instead of chaining VisionCamera frame/camera
+    // ML Kit returns corners in the upright (rotated) image space. Its
+    // dimensions are the buffer dimensions, swapped when the frame is
+    // sideways (90/270 rotation). Use the frame's own orientation to pick —
+    // guessing from the view aspect breaks when the phone is physically
+    // rotated. Cover-map those points into view pixels — the same math the
+    // working web path uses — instead of chaining VisionCamera frame/camera
     // conversions, which expect raw buffer pixels.
-    const viewIsLandscape = viewSize.width > viewSize.height
-    const uprightWidth = viewIsLandscape
-      ? Math.max(payload.sourceWidth, payload.sourceHeight)
-      : Math.min(payload.sourceWidth, payload.sourceHeight)
-    const uprightHeight = viewIsLandscape
-      ? Math.min(payload.sourceWidth, payload.sourceHeight)
-      : Math.max(payload.sourceWidth, payload.sourceHeight)
+    const isSideways = payload.orientation === 'left' || payload.orientation === 'right'
+    const uprightWidth = isSideways ? payload.sourceHeight : payload.sourceWidth
+    const uprightHeight = isSideways ? payload.sourceWidth : payload.sourceHeight
+
+    // Temporary rotationdiagnostics: log orientation/dims while rotating.
+    debugScanCounter += 1
+    if (debugScanCounter % 15 === 0) {
+      console.log(
+        '[ARDBG]',
+        JSON.stringify({
+          orientation: payload.orientation,
+          p0: payload.points[0],
+          source: [payload.sourceWidth, payload.sourceHeight],
+          upright: [uprightWidth, uprightHeight],
+          view: [viewSize.width, viewSize.height],
+        }),
+      )
+    }
     const viewPoints = payload.points
       .slice(0, 4)
       .map((point) => mapCoverPoint(point, uprightWidth, uprightHeight, viewSize.width, viewSize.height))

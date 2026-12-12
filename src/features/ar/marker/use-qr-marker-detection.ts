@@ -35,6 +35,7 @@ export function useQrMarkerDetection() {
         // Android frame timestamps are nanoseconds since epoch.
         let payload: QrScanPayload = {
           found: false,
+          orientation: frame.orientation,
           points: null,
           sourceHeight: 0,
           sourceWidth: 0,
@@ -49,6 +50,7 @@ export function useQrMarkerDetection() {
           ) {
             payload = {
               found: true,
+              orientation: frame.orientation,
               points: barcode.cornerPoints.slice(0, 4).map((point) => ({ x: point.x, y: point.y })),
               sourceHeight: frame.height,
               sourceWidth: frame.width,
@@ -62,6 +64,7 @@ export function useQrMarkerDetection() {
       } catch {
         scheduleOnRN(handleQrMarkerScan, {
           found: false,
+          orientation: frame.orientation,
           points: null,
           sourceHeight: 0,
           sourceWidth: 0,
