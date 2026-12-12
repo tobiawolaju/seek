@@ -1,24 +1,24 @@
-import type { CameraRef } from 'react-native-vision-camera'
-
 import { MarkerPoseSmoother, type MarkerPoint } from '@/features/ar/marker/marker-pose'
 
 export interface QrScanPayload {
-  /** Camera-space corner points (0..1 across the frame) when the test QR matched. */
-  cameraPoints: MarkerPoint[] | null
   found: boolean
+  /** ML Kit corner points in upright (rotated) image pixels when the test QR matched. */
+  points: MarkerPoint[] | null
+  /** Raw frame buffer dimensions the points were detected in. */
+  sourceHeight: number
+  sourceWidth: number
 }
 
 /**
  * Bridge between the frame-processor worklet and the JS thread.
  *
  * Worklets cannot reliably capture React refs, so the single Camera screen
- * registers its camera ref, view size and tracking callback here, and the
- * worklet schedules the module-level `handleQrMarkerScan` via `scheduleOnRN`.
+ * registers its view size and tracking callback here, and the worklet
+ * schedules the module-level `handleQrMarkerScan` via `scheduleOnRN`.
  * There is only one camera screen in the app, so a module-scoped session is
  * sufficient for this milestone.
  */
 export const markerSession = {
-  cameraRef: null as CameraRef | null,
   onTrackingChange: null as ((tracking: boolean) => void) | null,
   smoother: new MarkerPoseSmoother(),
   tracking: false,
@@ -30,16 +30,42 @@ export function resetMarkerSession() {
   markerSession.tracking = false
 }
 
-export function handleQrMarkerScan(payload: QrScanPayload) {
-  const { cameraRef, smoother, viewSize } = markerSession
+function mapCoverPoint(
+  point: MarkerPoint,
+  sourceWidth: number,
+  sourceHeight: number,
+  viewWidth: number,
+  viewHeight: number,
+) {
+  const scale = Math.max(viewWidth / sourceWidth, viewHeight / sourceHeight)
+  return {
+    x: point.x * scale + (viewWidth - sourceWidth * scale) / 2,
+    y: point.y * scale + (viewHeight - sourceHeight * scale) / 2,
+  }
+}
 
-  if (payload.found && payload.cameraPoints && cameraRef && viewSize.width > 0 && viewSize.height > 0) {
-    try {
-      const viewPoints = payload.cameraPoints.slice(0, 4).map((point) => cameraRef.convertCameraPointToViewPoint(point))
-      smoother.update(viewPoints, viewSize.width, viewSize.height)
-    } catch {
-      // Preview not ready yet; the grace period covers transient failures.
-    }
+export function handleQrMarkerScan(payload: QrScanPayload) {
+  const { smoother, viewSize } = markerSession
+
+  if (
+    payload.found &&
+    payload.points &&
+    payload.sourceWidth > 0 &&
+    payload.sourceHeight > 0 &&
+    viewSize.width > 0 &&
+    viewSize.height > 0
+  ) {
+    // ML Kit returns corners in the upright (rotated) image space. The app is
+    // portrait-locked, so the upright dimensions are the buffer dimensions
+    // sorted portrait-first. Cover-map those points into view pixels — the
+    // same math the working web path uses — instead of chaining VisionCamera
+    // frame/camera conversions, which expect raw buffer pixels.
+    const uprightWidth = Math.min(payload.sourceWidth, payload.sourceHeight)
+    const uprightHeight = Math.max(payload.sourceWidth, payload.sourceHeight)
+    const viewPoints = payload.points
+      .slice(0, 4)
+      .map((point) => mapCoverPoint(point, uprightWidth, uprightHeight, viewSize.width, viewSize.height))
+    smoother.update(viewPoints, viewSize.width, viewSize.height)
   }
 
   const tracking = smoother.isTracking()

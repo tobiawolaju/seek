@@ -13,15 +13,13 @@ const QR_ONLY_FORMATS: TargetBarcodeFormat[] = ['qr-code']
  * Runs ML Kit barcode scanning synchronously inside a VisionCamera frame
  * processor (worklet). Only a QR code whose payload is exactly
  * `GEODROP_AR_TEST_001` is reported; its four corners are handed to JS via
- * `scheduleOnRN`, where `handleQrMarkerScan` converts them to preview-view
- * coordinates and feeds the pose smoother.
+ * `scheduleOnRN`, where `handleQrMarkerScan` cover-maps them from ML Kit's
+ * upright image space into preview-view pixels and feeds the pose smoother.
  *
- * Coordinate spaces: ML Kit returns corner points in the rotated (upright)
- * image space, while VisionCamera's `convertFramePointToCameraPoint` expects
- * raw buffer pixels — feeding ML Kit points into it rotates them twice and
- * offsets the cube. Instead, normalize the upright points by the upright
- * dimensions (swapped when the frame is sideways) to get sensor/camera
- * coordinates directly, which `convertCameraPointToViewPoint` consumes.
+ * Note: ML Kit returns corner points in the rotated (upright) image space,
+ * while VisionCamera's `convertFramePointToCameraPoint` expects raw buffer
+ * pixels — chaining the two double-rotates the points and offsets the cube,
+ * so the conversion is done explicitly in `marker-session.ts` instead.
  */
 export function useQrMarkerDetection() {
   const barcodeScanner = useBarcodeScanner({ barcodeFormats: QR_ONLY_FORMATS })
@@ -34,7 +32,7 @@ export function useQrMarkerDetection() {
 
       try {
         const barcodes = barcodeScanner.scanCodes(frame)
-        let payload: QrScanPayload = { cameraPoints: null, found: false }
+        let payload: QrScanPayload = { found: false, points: null, sourceHeight: 0, sourceWidth: 0 }
 
         for (const barcode of barcodes) {
           if (
@@ -42,15 +40,11 @@ export function useQrMarkerDetection() {
             barcode.rawValue === TEST_MARKER_VALUE &&
             barcode.cornerPoints.length >= 4
           ) {
-            const isSideways = frame.orientation === 'left' || frame.orientation === 'right'
-            const uprightWidth = isSideways ? frame.height : frame.width
-            const uprightHeight = isSideways ? frame.width : frame.height
             payload = {
-              cameraPoints: barcode.cornerPoints.slice(0, 4).map((point) => ({
-                x: point.x / uprightWidth,
-                y: point.y / uprightHeight,
-              })),
               found: true,
+              points: barcode.cornerPoints.slice(0, 4).map((point) => ({ x: point.x, y: point.y })),
+              sourceHeight: frame.height,
+              sourceWidth: frame.width,
             }
             break
           }
@@ -58,7 +52,7 @@ export function useQrMarkerDetection() {
 
         scheduleOnRN(handleQrMarkerScan, payload)
       } catch {
-        scheduleOnRN(handleQrMarkerScan, { cameraPoints: null, found: false })
+        scheduleOnRN(handleQrMarkerScan, { found: false, points: null, sourceHeight: 0, sourceWidth: 0 })
       } finally {
         frame.dispose()
       }

@@ -1,4 +1,4 @@
-import { Camera, useCameraDevice, useCameraPermission, type CameraRef } from 'react-native-vision-camera'
+import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera'
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 
@@ -17,10 +17,6 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
   const { canRequestPermission, hasPermission, requestPermission } = useCameraPermission()
   const [tracking, setTracking] = useState(false)
   const frameOutput = useQrMarkerDetection()
-
-  const handleCameraRef = useCallback((ref: CameraRef | null) => {
-    markerSession.cameraRef = ref
-  }, [])
 
   const handleTrackingChange = useCallback((nextTracking: boolean) => {
     setTracking(nextTracking)
@@ -111,7 +107,6 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
           SurfaceView does not support transforms/layering, so the preview stretched
           during pager swipes and composited poorly under the cube overlay. */}
       <Camera
-        ref={handleCameraRef}
         style={StyleSheet.absoluteFill}
         device={device}
         implementationMode="compatible"
