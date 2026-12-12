@@ -1,6 +1,6 @@
 import { GLView } from 'expo-gl'
 import { useEffect, useRef } from 'react'
-import { PixelRatio, View } from 'react-native'
+import { View } from 'react-native'
 import * as THREE from 'three'
 
 import { FOCAL_FACTOR, MARKER_CUBE_SIZE, type MarkerPoseSmoother } from '@/features/ar/marker/marker-pose'
@@ -82,9 +82,10 @@ export function MarkerCubeRenderer({ active = true, smoother }: { active?: boole
     scene.add(cube)
 
     let frameId = 0
-    let lastWidth = 0
-    let lastHeight = 0
-    let lastPixelRatio = 0
+    let lastBufferWidth = 0
+    let lastBufferHeight = 0
+    let lastViewWidth = 0
+    let lastViewHeight = 0
 
     const render = () => {
       frameId = requestAnimationFrame(render)
@@ -94,16 +95,29 @@ export function MarkerCubeRenderer({ active = true, smoother }: { active?: boole
         return
       }
 
-      const pixelRatio = PixelRatio.get()
-      if (width !== lastWidth || height !== lastHeight || pixelRatio !== lastPixelRatio) {
-        lastWidth = width
-        lastHeight = height
-        lastPixelRatio = pixelRatio
-        renderer.setPixelRatio(pixelRatio)
-        renderer.setSize(width, height, false)
+      // Size the renderer from expo-gl's actual drawing buffer (the TextureView
+      // surface in device pixels), not from assumed layout-dp x PixelRatio.
+      // A mismatched viewport shifts/scales the whole projection, which made
+      // the cube appear displaced from the marker.
+      const bufferWidth = gl.drawingBufferWidth
+      const bufferHeight = gl.drawingBufferHeight
+      if (
+        bufferWidth > 0 &&
+        bufferHeight > 0 &&
+        (bufferWidth !== lastBufferWidth ||
+          bufferHeight !== lastBufferHeight ||
+          width !== lastViewWidth ||
+          height !== lastViewHeight)
+      ) {
+        lastBufferWidth = bufferWidth
+        lastBufferHeight = bufferHeight
+        lastViewWidth = width
+        lastViewHeight = height
+        renderer.setPixelRatio(1)
+        renderer.setSize(bufferWidth, bufferHeight, false)
         const focalPx = FOCAL_FACTOR * Math.max(width, height)
         camera.fov = (2 * Math.atan(height / (2 * focalPx)) * 180) / Math.PI
-        camera.aspect = width / height
+        camera.aspect = bufferWidth / bufferHeight
         camera.updateProjectionMatrix()
       }
 
