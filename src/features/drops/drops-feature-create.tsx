@@ -35,6 +35,7 @@ export function DropsFeatureCreate({ onSheetOpenChange }: { onSheetOpenChange?: 
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [sheetSnap, setSheetSnap] = useState<'peek' | 'full' | null>(null)
 
   const filters = useMemo(
     () => [
@@ -63,8 +64,8 @@ export function DropsFeatureCreate({ onSheetOpenChange }: { onSheetOpenChange?: 
         searchQuery=""
         selectedId={selectedId}
       />
-      {/* Gradient header shell (no visible title/subtitle on the map). */}
-      <HomeUiHeader floating textColor="#000000" title="" />
+      {/* Gradient header shell — shown only while the popup is partially open. */}
+      {sheetSnap === 'peek' ? <HomeUiHeader floating textColor="#000000" title="" /> : null}
 
       {!sheetOpen ? (
         <>
@@ -119,6 +120,7 @@ export function DropsFeatureCreate({ onSheetOpenChange }: { onSheetOpenChange?: 
       <DropsSelectedSheet
         item={selectedItem}
         onClose={() => setSelectedId(null)}
+        onSnapChange={setSheetSnap}
         onVisibilityChange={handleSheetVisibility}
       />
     </View>

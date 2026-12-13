@@ -1,6 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Animated, Dimensions, Pressable, Text, View, type GestureResponderEvent } from 'react-native'
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { DISCOVERY_CATEGORIES, type DiscoverableItem } from '@/features/discovery/data/discoverable-items'
@@ -22,10 +23,13 @@ const fullHeight = () => Dimensions.get('window').height
 export function DropsSelectedSheet({
   item,
   onClose,
+  onSnapChange,
   onVisibilityChange,
 }: {
   item: DiscoverableItem | null
   onClose: () => void
+  /** Fires with the settled snap state ('peek' | 'full' | null when closed). */
+  onSnapChange?: (snap: 'peek' | 'full' | null) => void
   onVisibilityChange?: (open: boolean) => void
 }) {
   const insets = useSafeAreaInsets()
@@ -40,11 +44,14 @@ export function DropsSelectedSheet({
   const startTimeRef = useRef(0)
   const onCloseRef = useRef(onClose)
   const onVisibilityRef = useRef(onVisibilityChange)
+  const onSnapRef = useRef(onSnapChange)
+  const fadeId = `sheet-fade-${useId().replace(/[:]/g, '')}`
 
   useEffect(() => {
     onCloseRef.current = onClose
     onVisibilityRef.current = onVisibilityChange
-  }, [onClose, onVisibilityChange])
+    onSnapRef.current = onSnapChange
+  }, [onClose, onSnapChange, onVisibilityChange])
 
   // Keep the last item mounted while the sheet animates closed.
   const itemKey = item?.id ?? null
@@ -59,8 +66,11 @@ export function DropsSelectedSheet({
       if (target <= 0) {
         snapRef.current = 'closed'
         setMountedItem(null)
+        onSnapRef.current?.(null)
       } else {
-        snapRef.current = target >= fullHeight() - 1 ? 'full' : 'peek'
+        const snap: Snap = target >= fullHeight() - 1 ? 'full' : 'peek'
+        snapRef.current = snap
+        onSnapRef.current?.(snap)
       }
     })
   }
@@ -126,10 +136,16 @@ export function DropsSelectedSheet({
   if (!mountedItem) return null
 
   const tint = DISCOVERY_CATEGORIES[mountedItem.category].tint
+  const peek = Math.max(peekHeight(), 1)
   const backdropOpacity = heightAnim.interpolate({
     extrapolate: 'clamp',
-    inputRange: [0, Math.max(peekHeight(), 1)],
+    inputRange: [0, peek],
     outputRange: [0, 0.45],
+  })
+  const fadeOpacity = heightAnim.interpolate({
+    extrapolate: 'clamp',
+    inputRange: [peek, peek + 140],
+    outputRange: [1, 0],
   })
   const iconColor = mountedItem.category === 'seek-points' ? '#1C1033' : '#FFFFFF'
 
@@ -203,6 +219,21 @@ export function DropsSelectedSheet({
         <View style={{ flex: 1, paddingHorizontal: 20 }}>
           <DiscoverableItemDetail item={mountedItem} />
         </View>
+        {/* Bottom-edge fade: detail content dissolves into the sheet bg at peek, gone at full. */}
+        <Animated.View
+          pointerEvents="none"
+          style={{ bottom: 0, height: 120, left: 0, opacity: fadeOpacity, position: 'absolute', right: 0 }}
+        >
+          <Svg height={120} width="100%">
+            <Defs>
+              <LinearGradient id={fadeId} x1="0" x2="0" y1="0" y2="1">
+                <Stop offset="0" stopColor="#14171C" stopOpacity="0" />
+                <Stop offset="1" stopColor="#14171C" stopOpacity="1" />
+              </LinearGradient>
+            </Defs>
+            <Rect fill={`url(#${fadeId})`} height="100%" width="100%" />
+          </Svg>
+        </Animated.View>
       </Animated.View>
     </View>
   )

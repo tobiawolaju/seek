@@ -43,9 +43,8 @@ export function createDropsMapHtml(
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
-      html, body { height: 100%; margin: 0; background: #0b0f0d; }
-      #map { height: 100%; width: 100%; background: #0b0f0d; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-      .leaflet-tile-pane { filter: invert(0.92) hue-rotate(180deg) brightness(0.88) contrast(0.92) saturate(0.65); }
+      html, body { height: 100%; margin: 0; background: #e8e8e8; }
+      #map { height: 100%; width: 100%; background: #e8e8e8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
       .leaflet-control-attribution { background: rgba(0,0,0,0.55); color: rgba(255,255,255,0.6); font-size: 9px; }
       .leaflet-control-attribution a { color: rgba(255,255,255,0.75); }
       .mk {
@@ -94,7 +93,7 @@ export function createDropsMapHtml(
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
       var map = L.map('map', { zoomControl: false, attributionControl: true }).setView([${latitude}, ${longitude}], 16);
-      // OpenStreetMap tiles (no API key needed) darkened via CSS filter on the tile pane.
+      // Default light OpenStreetMap tiles (no API key needed, no CSS filters).
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19,
