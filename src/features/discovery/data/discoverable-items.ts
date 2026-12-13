@@ -17,9 +17,15 @@
  *  5. Discoveries        — Solana facts, market info, on-chain activity
  *  6. Opportunities      — jobs, hackathons, bounties, grants, meetups
  *
+ * Rendered layouts are heterogeneous per category (see
+ * `DiscoverableItemRow`): tokens get coin-icon rows, notes render like
+ * tweets, points show progress, sponsored reads as an ad unit, discoveries
+ * as news, opportunities as job cards.
+ *
  * The items below are dummy content for the Bookmarks page and the Map tab.
- * `saved` marks the bookmarked subset rendered on the Bookmarks page;
- * lat/lng offsets are relative to the map's centre coordinate.
+ * `saved` marks the bookmarked subset; `savedAgoHours` orders the mixed,
+ * chronological Bookmarks feed. Lat/lng offsets are relative to the map's
+ * centre coordinate.
  */
 
 export type DiscoverableCategory = 'geodrop' | 'seek-points' | 'note' | 'sponsored' | 'discovery' | 'opportunity'
@@ -45,6 +51,14 @@ export type DiscoverableItem = {
   lngOffset: number
   /** Whether the item appears on the Bookmarks page. */
   saved: boolean
+  /** Hours since the item was bookmarked; drives chronological feed order. */
+  savedAgoHours?: number
+  /** Note author (truncated wallet) for tweet-style rendering. */
+  author?: string
+  /** Secondary note action count, e.g. '19 thanks'. */
+  actionText?: string
+  /** Seek Points level-progress fraction (0–1) rendered as a progress bar. */
+  progress?: number
 }
 
 export const DISCOVERY_CATEGORY_ORDER: DiscoverableCategory[] = [
@@ -63,6 +77,14 @@ export const DISCOVERY_CATEGORIES: Record<DiscoverableCategory, { glyph: string;
   sponsored: { glyph: 'AD', label: 'Sponsored', tint: '#FB923C' },
   discovery: { glyph: 'DS', label: 'Discoveries', tint: '#38BDF8' },
   opportunity: { glyph: 'OP', label: 'Opportunities', tint: '#F472B6' },
+}
+
+/** Human "saved … ago" label for the Bookmarks feed. */
+export function formatSavedAgo(savedAgoHours: number): string {
+  if (savedAgoHours < 1) return 'just now'
+  if (savedAgoHours < 24) return `${Math.floor(savedAgoHours)}h ago`
+  const days = Math.floor(savedAgoHours / 24)
+  return days === 1 ? '1d ago' : `${days}d ago`
 }
 
 const SOL_IMAGE = 'https://coin-images.coingecko.com/coins/images/4128/large/solana.png?1718769756'
@@ -85,6 +107,7 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     latOffset: 0.0016,
     lngOffset: 0.0011,
     saved: true,
+    savedAgoHours: 5,
   },
   {
     id: 'geodrop-bonk-marker',
@@ -99,6 +122,7 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     latOffset: -0.0012,
     lngOffset: 0.0018,
     saved: true,
+    savedAgoHours: 26,
   },
   {
     id: 'geodrop-jup-claimed',
@@ -126,6 +150,7 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     latOffset: 0.0028,
     lngOffset: -0.0024,
     saved: true,
+    savedAgoHours: 50,
   },
   // ── 2. Seek Points — GeoDrop-native, off-chain ────────────────────────
   {
@@ -139,6 +164,8 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     latOffset: 0.0004,
     lngOffset: -0.0006,
     saved: true,
+    savedAgoHours: 120,
+    progress: 0.62,
   },
   {
     id: 'seek-points-streak',
@@ -151,6 +178,8 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     latOffset: -0.0031,
     lngOffset: 0.0026,
     saved: true,
+    savedAgoHours: 3,
+    progress: 0.83,
   },
   {
     id: 'seek-points-first-drop',
@@ -164,26 +193,31 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     lngOffset: 0.0031,
     saved: false,
   },
-  // ── 3. Notes — location messages & comments ───────────────────────────
+  // ── 3. Notes — location messages & comments (tweet-style) ─────────────
   {
     id: 'note-suya-spot',
     category: 'note',
-    title: '“Best suya spot by the bridge”',
-    subtitle: 'Note · Marina waterfront · by 8Hd…3mZk',
+    title: '“Best suya spot by the bridge — near the marina steps.”',
+    subtitle: 'Marina waterfront',
+    author: '8Hd…3mZk',
     amountText: '12 replies',
+    actionText: '19 thanks',
     valueText: '7d left',
     glyph: 'NT',
     latOffset: 0.0021,
     lngOffset: 0.0029,
     saved: true,
+    savedAgoHours: 72,
   },
   {
     id: 'note-drop-comment',
     category: 'note',
-    title: 'Comment on the Lekki SOL drop',
-    subtitle: '“Still here as of 09:40, bring a friend” · by QwEr…77Pp',
+    title: '“Still here as of 09:40 — bring a friend.”',
+    subtitle: 'On the SOL drop · Lekki Phase 1',
+    author: 'QwEr…77Pp',
     amountText: '3 replies',
-    valueText: '2h ago',
+    actionText: '6 thanks',
+    valueText: '1d left',
     glyph: 'NT',
     latOffset: -0.0009,
     lngOffset: -0.0016,
@@ -192,14 +226,17 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
   {
     id: 'note-shaded-bench',
     category: 'note',
-    title: 'Tip: shaded bench near gate B',
-    subtitle: 'Note · Lekki Conservation Centre · by 5Rt…9sKd',
-    amountText: '28 thanks',
+    title: '“Shaded bench near gate B — best seat in the shade.”',
+    subtitle: 'Lekki Conservation Centre',
+    author: '5Rt…9sKd',
+    amountText: '4 replies',
+    actionText: '28 thanks',
     valueText: '5d left',
     glyph: 'NT',
     latOffset: 0.0042,
     lngOffset: -0.0038,
     saved: true,
+    savedAgoHours: 240,
   },
   // ── 4. Sponsored — always labelled ────────────────────────────────────
   {
@@ -207,7 +244,6 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     category: 'sponsored',
     title: 'Helio Protocol token launch',
     subtitle: 'Claim an airdrop slot before TGE · by Helio…9xQw',
-    badge: 'Sponsored',
     amountText: 'TGE soon',
     valueText: '$HELIO',
     glyph: 'AD',
@@ -220,20 +256,19 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     category: 'sponsored',
     title: 'Hackathon booth giveaway — Yaba',
     subtitle: 'Sponsor merch for builders · by 6Vb…2nMq',
-    badge: 'Sponsored',
     amountText: '500 spots',
     valueText: 'Sat 10:00',
     glyph: 'AD',
     latOffset: 0.0051,
     lngOffset: 0.0014,
     saved: true,
+    savedAgoHours: 8,
   },
   {
     id: 'sponsored-cafe-offer',
     category: 'sponsored',
     title: '20% off at Surf & Sand Café',
     subtitle: 'Show this drop in-store · by Tsunami…4kDe',
-    badge: 'Sponsored',
     amountText: '-20%',
     valueText: 'This week',
     glyph: 'AD',
@@ -254,14 +289,16 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     latOffset: 0.0011,
     lngOffset: -0.0021,
     saved: true,
+    savedAgoHours: 1,
   },
   {
     id: 'discovery-tps-fact',
     category: 'discovery',
     title: 'Solana hit 65,000 TPS peak this month',
     subtitle: 'Ecosystem fact · community-verified sources',
+    badge: 'Fact',
     amountText: '65K TPS',
-    valueText: 'Fact check',
+    valueText: 'Verified',
     glyph: 'DS',
     latOffset: -0.0015,
     lngOffset: 0.0037,
@@ -272,12 +309,14 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     category: 'discovery',
     title: 'Whale moved 120K SOL to an exchange',
     subtitle: 'On-chain activity · 24 min ago · watch 9xQ…7wEr',
+    badge: 'On-chain',
     amountText: '120K SOL',
     valueText: '$18.3M',
     glyph: 'DS',
     latOffset: 0.0039,
     lngOffset: 0.0003,
     saved: true,
+    savedAgoHours: 30,
   },
   {
     id: 'discovery-popcat-trending',
@@ -304,6 +343,7 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     latOffset: 0.0061,
     lngOffset: -0.0012,
     saved: true,
+    savedAgoHours: 168,
   },
   {
     id: 'opportunity-bounty',
@@ -328,6 +368,7 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     latOffset: 0.0007,
     lngOffset: 0.0046,
     saved: true,
+    savedAgoHours: 96,
   },
   {
     id: 'opportunity-meetup',

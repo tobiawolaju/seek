@@ -1,12 +1,8 @@
 import type { Address } from '@solana/kit'
-import { ScrollView, Text, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import {
-  BOOKMARKED_ITEMS,
-  DISCOVERY_CATEGORIES,
-  DISCOVERY_CATEGORY_ORDER,
-} from '@/features/discovery/data/discoverable-items'
+import { BOOKMARKED_ITEMS } from '@/features/discovery/data/discoverable-items'
 import { DiscoverableItemRow } from '@/features/discovery/ui/discoverable-item-row'
 import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
 import { useSavedAssets } from '@/features/saved/data-access/use-saved-assets'
@@ -37,23 +33,12 @@ export function SavedFeatureEntry() {
         {assets.map((item) => (
           <SavedAssetRow amountText={item.symbol === 'SOL' ? solAmountText : undefined} item={item} key={item.symbol} />
         ))}
-        {DISCOVERY_CATEGORY_ORDER.map((category) => {
-          const items = BOOKMARKED_ITEMS.filter((item) => item.category === category)
-          if (items.length === 0) return null
-          const meta = DISCOVERY_CATEGORIES[category]
-          return (
-            <View className="gap-3" key={category}>
-              <View className="flex-row items-center gap-2 px-1 pt-2">
-                <View className="h-2 w-2 rounded-full" style={{ backgroundColor: meta.tint }} />
-                <Text className="text-xs font-bold tracking-widest text-white/50 uppercase">{meta.label}</Text>
-                <Text className="text-xs text-white/30">{items.length}</Text>
-              </View>
-              {items.map((item) => (
-                <DiscoverableItemRow item={item} key={item.id} />
-              ))}
-            </View>
-          )
-        })}
+        {/* Mixed chronological feed — newest saves first, categories interleaved. */}
+        {[...BOOKMARKED_ITEMS]
+          .sort((a, b) => (a.savedAgoHours ?? 0) - (b.savedAgoHours ?? 0))
+          .map((item) => (
+            <DiscoverableItemRow item={item} key={item.id} />
+          ))}
       </ScrollView>
       <View
         pointerEvents="box-none"

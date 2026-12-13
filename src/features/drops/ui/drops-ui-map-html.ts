@@ -17,6 +17,7 @@ export function createDropsMapHtml(coords: DropsMapCoords) {
   const markers = DISCOVERABLE_ITEMS.map((item) => ({
     amount: item.amountText,
     badge: item.badge,
+    bubble: item.category === 'note',
     categoryLabel: DISCOVERY_CATEGORIES[item.category].label,
     glyph: item.glyph,
     image: item.image,
@@ -67,6 +68,19 @@ export function createDropsMapHtml(coords: DropsMapCoords) {
         height: 40px;
         justify-content: center;
         width: 40px;
+      }
+      .asset-bubble { border-radius: 12px; position: relative; }
+      .asset-bubble::after {
+        background: var(--bubble-bg);
+        border-bottom: 2px solid var(--bubble-line);
+        border-right: 2px solid var(--bubble-line);
+        content: '';
+        height: 9px;
+        left: 11px;
+        position: absolute;
+        top: calc(100% - 6px);
+        transform: rotate(45deg);
+        width: 9px;
       }
       .asset-text {
         background: rgba(0,0,0,0.85);
@@ -132,7 +146,9 @@ export function createDropsMapHtml(coords: DropsMapCoords) {
       assets.forEach(function (asset) {
         const avatar = asset.image
           ? '<img class="asset-logo" src="' + esc(asset.image) + '" alt="" style="border: 2px solid ' + asset.tint + '" />'
-          : '<div class="asset-glyph" style="background:' + asset.tint + '26; border-color:' + asset.tint + '; color:' + asset.tint + '">' + esc(asset.glyph) + '</div>';
+          : asset.bubble
+            ? '<div class="asset-glyph asset-bubble" style="--bubble-bg:' + asset.tint + '26; --bubble-line:' + asset.tint + '; background:' + asset.tint + '26; border-color:' + asset.tint + '; color:' + asset.tint + '">' + esc(asset.glyph) + '</div>'
+            : '<div class="asset-glyph" style="background:' + asset.tint + '26; border-color:' + asset.tint + '; color:' + asset.tint + '">' + esc(asset.glyph) + '</div>';
         const icon = L.divIcon({
           className: '',
           iconAnchor: [20, 20],
