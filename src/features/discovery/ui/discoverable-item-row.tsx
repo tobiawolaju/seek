@@ -103,35 +103,27 @@ function NewsRow({ item }: { item: DiscoverableItem }) {
 
 /** Tweet-style note: wallet author header, body text, action counts, expiry. */
 function TweetRow({ item }: { item: DiscoverableItem }) {
-  const tint = DISCOVERY_CATEGORIES[item.category].tint
   const headerTime = item.savedAgoHours !== undefined ? formatSavedAgo(item.savedAgoHours) : item.valueText
   return (
-    <View className="flex-row gap-3">
-      <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: `${tint}22` }}>
-        <Text className="text-xs font-bold" style={{ color: tint }}>
-          {(item.author ?? item.glyph).slice(0, 2).toUpperCase()}
-        </Text>
+    <View className="flex-1 gap-1">
+      <View className="flex-row items-baseline gap-1.5">
+        <Text className="text-sm font-bold text-white">{item.author ?? 'Anonymous wallet'}</Text>
+        <Text className="text-xs text-white/40">· {headerTime}</Text>
       </View>
-      <View className="flex-1 gap-1">
-        <View className="flex-row items-baseline gap-1.5">
-          <Text className="text-sm font-bold text-white">{item.author ?? 'Anonymous wallet'}</Text>
-          <Text className="text-xs text-white/40">· {headerTime}</Text>
+      <Text className="text-[15px] leading-5 text-white/90">{item.title}</Text>
+      <Text className="text-xs text-white/45">{item.subtitle}</Text>
+      <View className="flex-row items-center gap-5 pt-1.5">
+        <View className="flex-row items-center gap-1.5">
+          <MaterialIcons color={ACTION_ICON_COLOR} name="chat-bubble-outline" size={14} />
+          <Text className="text-xs text-white/45">{item.amountText}</Text>
         </View>
-        <Text className="text-[15px] leading-5 text-white/90">{item.title}</Text>
-        <Text className="text-xs text-white/45">{item.subtitle}</Text>
-        <View className="flex-row items-center gap-5 pt-1.5">
+        {item.actionText ? (
           <View className="flex-row items-center gap-1.5">
-            <MaterialIcons color={ACTION_ICON_COLOR} name="chat-bubble-outline" size={14} />
-            <Text className="text-xs text-white/45">{item.amountText}</Text>
+            <MaterialIcons color={ACTION_ICON_COLOR} name="thumb-up-off-alt" size={14} />
+            <Text className="text-xs text-white/45">{item.actionText}</Text>
           </View>
-          {item.actionText ? (
-            <View className="flex-row items-center gap-1.5">
-              <MaterialIcons color={ACTION_ICON_COLOR} name="thumb-up-off-alt" size={14} />
-              <Text className="text-xs text-white/45">{item.actionText}</Text>
-            </View>
-          ) : null}
-          <Text className="ml-auto text-xs text-white/30">{item.valueText}</Text>
-        </View>
+        ) : null}
+        <Text className="ml-auto text-xs text-white/30">{item.valueText}</Text>
       </View>
     </View>
   )

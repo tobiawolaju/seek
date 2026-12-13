@@ -6,7 +6,7 @@ import { WalletFeatureEntry } from '@/features/wallet/wallet-feature-entry'
 export function HomePageWallet() {
   return (
     <View className="flex-1 bg-black">
-      <HomeUiHeader title="My Collections" />
+      <HomeUiHeader title="My Portfolio" />
       <View className="flex-1">
         <WalletFeatureEntry />
       </View>

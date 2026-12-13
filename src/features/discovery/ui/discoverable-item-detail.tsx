@@ -143,20 +143,6 @@ export function DiscoverableItemDetail({ item }: { item: DiscoverableItem }) {
       {item.category === 'note' ? (
         <View style={{ gap: 8 }}>
           <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
-            <View
-              style={{
-                alignItems: 'center',
-                backgroundColor: `${tint}33`,
-                borderRadius: 999,
-                height: 36,
-                justifyContent: 'center',
-                width: 36,
-              }}
-            >
-              <Text style={{ color: tint, fontSize: 11, fontWeight: '700' }}>
-                {(item.author ?? item.glyph).slice(0, 2).toUpperCase()}
-              </Text>
-            </View>
             <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>
               {item.author ?? 'Anonymous wallet'}
             </Text>
