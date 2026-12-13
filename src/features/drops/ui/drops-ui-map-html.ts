@@ -14,7 +14,7 @@ const DEFAULT_COORDS: DropsMapCoords = { latitude: 6.5244, longitude: 3.3792 }
  * the postMessage bridge ({type:'select', id} / {type:'background'}).
  * React Native drives this page back through `applyDiscoveryFilter` /
  * `setDiscoverySelection` (injected JS on native, postMessage on web).
- * Basemap: CARTO dark matter tiles under the same Leaflet library.
+ * Basemap: OpenStreetMap tiles (no API key) darkened with a CSS filter.
  */
 export function createDropsMapHtml(
   coords: DropsMapCoords,
@@ -43,8 +43,8 @@ export function createDropsMapHtml(
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
-      html, body { height: 100%; margin: 0; background: #0b0f0d; }
-      #map { height: 100%; width: 100%; background: #0b0f0d; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+      html, body { height: 100%; margin: 0; background: #e8e8e8; }
+      #map { height: 100%; width: 100%; background: #e8e8e8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
       .leaflet-control-attribution { background: rgba(0,0,0,0.55); color: rgba(255,255,255,0.6); font-size: 9px; }
       .leaflet-control-attribution a { color: rgba(255,255,255,0.75); }
       .mk {
@@ -93,10 +93,10 @@ export function createDropsMapHtml(
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
       var map = L.map('map', { zoomControl: false, attributionControl: true }).setView([${latitude}, ${longitude}], 16);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+      // OpenStreetMap tiles in light mode (no API key needed).
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19,
-        subdomains: 'abcd',
       }).addTo(map);
 
       var assets = ${JSON.stringify(markers)};

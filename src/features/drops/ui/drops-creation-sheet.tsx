@@ -20,8 +20,9 @@ const CATEGORY_HINTS: Record<DiscoverableCategory, string> = {
 }
 
 /**
- * Creation sheet opened from the map's circular + button. Lists the
- * discoverable item categories the user can place; picking one is a dummy
+ * Creation sheet opened from the map's Add item button. Lists the
+ * discoverable item categories the user can place, styled like Bookmarks
+ * rows (16px card padding, 20px screen padding). Picking one is a dummy
  * flow for now (placement itself comes with the backend).
  */
 export function DropsCreationSheet({
@@ -34,32 +35,62 @@ export function DropsCreationSheet({
   const insets = useSafeAreaInsets()
 
   return (
-    <View className="absolute inset-0">
-      <Pressable className="absolute inset-0 bg-black/60" onPress={onClose} />
+    <View style={{ bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 }}>
+      <Pressable
+        onPress={onClose}
+        style={{ backgroundColor: 'rgba(0,0,0,0.6)', bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 }}
+      />
       <View
-        className="absolute right-0 bottom-0 left-0 rounded-t-3xl bg-[#14171C] px-5"
-        style={{ paddingBottom: insets.bottom + 20, paddingTop: 10 }}
+        style={{
+          backgroundColor: '#14171C',
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
+          bottom: 0,
+          left: 0,
+          paddingBottom: insets.bottom + 20,
+          paddingHorizontal: 20,
+          paddingTop: 10,
+          position: 'absolute',
+          right: 0,
+        }}
       >
-        <View className="items-center pb-2">
-          <View className="h-1 w-9 rounded-full bg-white/25" />
+        <View style={{ alignItems: 'center', paddingBottom: 10 }}>
+          <View style={{ backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 999, height: 4, width: 36 }} />
         </View>
-        <Text className="text-lg font-bold text-white">Place item</Text>
-        <Text className="pb-3 text-sm text-white/50">What are you dropping nearby?</Text>
-        <View className="gap-1">
+        <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>Add item</Text>
+        <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14, paddingBottom: 12 }}>
+          What are you dropping nearby?
+        </Text>
+        <View style={{ gap: 12 }}>
           {DISCOVERY_CATEGORY_ORDER.map((category) => {
             const meta = DISCOVERY_CATEGORIES[category]
             return (
               <PressableScale key={category} onPress={() => onPick(category)}>
-                <View className="flex-row items-center gap-3 rounded-2xl px-2 py-2.5">
+                <View
+                  style={{
+                    alignItems: 'center',
+                    backgroundColor: 'rgba(255,255,255,0.04)',
+                    borderRadius: 16,
+                    flexDirection: 'row',
+                    gap: 12,
+                    padding: 16,
+                  }}
+                >
                   <View
-                    className="h-10 w-10 items-center justify-center rounded-full"
-                    style={{ backgroundColor: `${meta.tint}26` }}
+                    style={{
+                      alignItems: 'center',
+                      backgroundColor: `${meta.tint}26`,
+                      borderRadius: 999,
+                      height: 40,
+                      justifyContent: 'center',
+                      width: 40,
+                    }}
                   >
                     <MaterialIcons color={meta.tint} name={DISCOVERY_CATEGORY_ICONS[category]} size={20} />
                   </View>
-                  <View className="flex-1">
-                    <Text className="text-base font-semibold text-white">{meta.label}</Text>
-                    <Text className="text-xs text-white/45">{CATEGORY_HINTS[category]}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>{meta.label}</Text>
+                    <Text style={{ color: 'rgba(255,255,255,0.45)', fontSize: 12 }}>{CATEGORY_HINTS[category]}</Text>
                   </View>
                   <MaterialIcons color="rgba(255,255,255,0.35)" name="arrow-forward" size={18} />
                 </View>

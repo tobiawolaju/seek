@@ -16,6 +16,8 @@ const fullHeight = () => Dimensions.get('window').height
  * (50vh, partially open) and full screen (100vh) — with drag/flick gestures
  * on the header and tap-to-toggle. Solid dark background at every snap;
  * while open, the parent hides the tab bar and category filters.
+ * Colors/padding are explicit styles matching the Bookmarks page rhythm
+ * (20px horizontal padding, 16px card padding).
  */
 export function DropsSelectedSheet({
   item,
@@ -123,46 +125,69 @@ export function DropsSelectedSheet({
   const iconColor = mountedItem.category === 'seek-points' ? '#1C1033' : '#FFFFFF'
 
   return (
-    <View className="absolute inset-0" pointerEvents="box-none">
+    <View style={{ bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 }} pointerEvents="box-none">
       <Animated.View
-        className="absolute inset-0 bg-black"
         pointerEvents={item ? 'auto' : 'none'}
-        style={{ opacity: backdropOpacity }}
+        style={{
+          backgroundColor: '#000000',
+          bottom: 0,
+          left: 0,
+          opacity: backdropOpacity,
+          position: 'absolute',
+          right: 0,
+          top: 0,
+        }}
       >
-        <Pressable className="flex-1" onPress={onClose} />
+        <Pressable onPress={onClose} style={{ flex: 1 }} />
       </Animated.View>
       <Animated.View
-        className="absolute right-0 bottom-0 left-0 overflow-hidden rounded-t-3xl"
-        style={{ backgroundColor: '#14171C', height: heightAnim, paddingBottom: insets.bottom + 12 }}
+        style={{
+          backgroundColor: '#14171C',
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
+          bottom: 0,
+          height: heightAnim,
+          left: 0,
+          overflow: 'hidden',
+          paddingBottom: insets.bottom + 16,
+          position: 'absolute',
+          right: 0,
+        }}
       >
-        <View className="flex-row items-start px-5">
+        <View style={{ alignItems: 'flex-start', flexDirection: 'row', paddingHorizontal: 20 }}>
           <View
-            className="flex-1"
             onTouchEnd={handleTouchEnd}
             onTouchMove={handleTouchMove}
             onTouchStart={handleTouchStart}
-            style={{ touchAction: 'none' }}
+            style={{ flex: 1, touchAction: 'none' }}
           >
-            <View className="items-center pt-2.5 pb-1">
-              <View className="h-1 w-9 rounded-full bg-white/25" />
+            <View style={{ alignItems: 'center', paddingBottom: 4, paddingTop: 10 }}>
+              <View style={{ backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 999, height: 4, width: 36 }} />
             </View>
-            <View className="flex-row items-center gap-3 pt-2 pb-3">
-              <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: tint }}>
+            <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12, paddingBottom: 14, paddingTop: 8 }}>
+              <View
+                style={{
+                  alignItems: 'center',
+                  backgroundColor: tint,
+                  borderRadius: 999,
+                  height: 40,
+                  justifyContent: 'center',
+                  width: 40,
+                }}
+              >
                 <MaterialIcons color={iconColor} name={DISCOVERY_CATEGORY_ICONS[mountedItem.category]} size={20} />
               </View>
-              <View className="flex-1">
-                <Text className="text-base font-semibold text-white" numberOfLines={1}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }} numberOfLines={1}>
                   {mountedItem.title}
                 </Text>
-                <Text className="text-xs text-white/45" numberOfLines={1}>
+                <Text style={{ color: 'rgba(255,255,255,0.45)', fontSize: 12 }} numberOfLines={1}>
                   {mountedItem.subtitle}
                 </Text>
               </View>
-              <View className="items-end gap-0.5">
-                <Text className="text-sm font-bold" style={{ color: tint }}>
-                  {mountedItem.amountText}
-                </Text>
-                <Text className="text-xs text-white/50">{mountedItem.valueText}</Text>
+              <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                <Text style={{ color: tint, fontSize: 14, fontWeight: '700' }}>{mountedItem.amountText}</Text>
+                <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12 }}>{mountedItem.valueText}</Text>
               </View>
             </View>
           </View>
@@ -170,15 +195,15 @@ export function DropsSelectedSheet({
             accessibilityLabel="Close details"
             hitSlop={8}
             onPress={onClose}
-            style={{ marginLeft: 6, marginTop: 18 }}
+            style={{ marginLeft: 6, marginTop: 20 }}
           >
             <MaterialIcons color="rgba(255,255,255,0.55)" name="close" size={20} />
           </Pressable>
         </View>
         <ScrollView
-          className="flex-1 px-5"
           contentContainerStyle={{ paddingBottom: 8 }}
           showsVerticalScrollIndicator={false}
+          style={{ flex: 1, paddingHorizontal: 20 }}
         >
           <DiscoverableItemDetail item={mountedItem} />
         </ScrollView>
