@@ -1,4 +1,4 @@
-import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera'
+import { Camera, useCameraDevice, useCameraPermission, useOrientation } from 'react-native-vision-camera'
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 
@@ -22,6 +22,16 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
   const [assistEnabled, setAssistEnabled] = useState(markerSession.sensorAssistEnabled)
   const [surfaceClassifier] = useState(() => new MarkerSurfaceClassifier())
   const frameOutput = useQrMarkerDetection()
+  // Physical device orientation — the same source VisionCamera uses to drive
+  // camera output targetRotation by default. The marker session needs it to
+  // rotate ML Kit points into display space while the phone is rolled.
+  const deviceOrientation = useOrientation('device')
+
+  useEffect(() => {
+    if (deviceOrientation) {
+      markerSession.deviceOrientation = deviceOrientation
+    }
+  }, [deviceOrientation])
 
   const handleTrackingChange = useCallback((nextTracking: boolean) => {
     setTracking(nextTracking)

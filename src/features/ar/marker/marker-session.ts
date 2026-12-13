@@ -32,6 +32,9 @@ export const markerSession = {
   smoother: new MarkerPoseSmoother(),
   tracking: false,
   viewSize: { height: 0, width: 0 },
+  /** Physical device orientation ('up'|'right'|'down'|'left') driving the
+   *  camera outputs' targetRotation, fed by `useOrientation('device')`. */
+  deviceOrientation: 'up',
 }
 
 export function resetMarkerSession() {
@@ -53,6 +56,66 @@ function mapCoverPoint(
   }
 }
 
+/**
+ * Target rotation (clockwise degrees, image coords) the camera outputs are
+ * currently driven with. VisionCamera's default `orientationSource='device'`
+ * sets every output's `outputOrientation` from the physical device
+ * orientation, mapping UP→ROTATION_0, RIGHT→ROTATION_90, DOWN→ROTATION_180,
+ * LEFT→ROTATION_270.
+ */
+function deviceTargetRotationDegrees(deviceOrientation: string): number {
+  switch (deviceOrientation) {
+    case 'right':
+      return 90
+    case 'down':
+      return 180
+    case 'left':
+      return 270
+    default:
+      return 0
+  }
+}
+
+/**
+ * Rotates points clockwise (image coordinate convention) by `degrees`
+ * (0/90/180/270) within a `width`×`height` frame, returning the points and
+ * the rotated frame dimensions. Used to convert ML Kit points — which live
+ * in the space upright relative to the *device* (targetRotation) — into the
+ * *display* space the portrait-locked preview shows: rotating the ML Kit
+ * point by the target rotation yields its on-screen position.
+ */
+function rotatePointsClockwise(
+  points: MarkerPoint[],
+  width: number,
+  height: number,
+  degrees: number,
+): { points: MarkerPoint[]; width: number; height: number } {
+  switch (degrees) {
+    case 90:
+      return {
+        points: points.map((point) => ({ x: height - point.y, y: point.x })),
+        width: height,
+        height: width,
+      }
+    case 180:
+      return {
+        points: points.map((point) => ({ x: width - point.x, y: height - point.y })),
+        width,
+        height,
+      }
+    case 270:
+      return {
+        points: points.map((point) => ({ x: point.y, y: width - point.x })),
+        width: height,
+        height: width,
+      }
+    default:
+      return { points, width, height }
+  }
+}
+
+let lastDebugOrientationKey = ''
+
 export function handleQrMarkerScan(payload: QrScanPayload) {
   const { smoother, viewSize } = markerSession
 
@@ -64,34 +127,45 @@ export function handleQrMarkerScan(payload: QrScanPayload) {
     viewSize.width > 0 &&
     viewSize.height > 0
   ) {
-    // ML Kit returns corners in the upright (rotated) image space. Its
-    // dimensions are the buffer dimensions, swapped when the frame is
-    // sideways (90/270 rotation). Use the frame's own orientation to pick —
-    // guessing from the view aspect breaks when the phone is physically
-    // rotated. Cover-map those points into view pixels — the same math the
-    // working web path uses — instead of chaining VisionCamera frame/camera
-    // conversions, which expect raw buffer pixels.
+    // ML Kit returns corners in the space upright relative to the camera
+    // output's targetRotation — which VisionCamera drives from the PHYSICAL
+    // device orientation (default `orientationSource='device'`), while the
+    // preview sits in a portrait-locked view. So when the phone is rolled,
+    // ML Kit points live in a rotated space and must first be rotated by the
+    // target rotation into display space; only then does cover-mapping match
+    // what the preview shows. (Picking dims from the frame orientation alone
+    // gets the size right but leaves the rotation uncompensated.)
     const isSideways = payload.orientation === 'left' || payload.orientation === 'right'
     const uprightWidth = isSideways ? payload.sourceHeight : payload.sourceWidth
     const uprightHeight = isSideways ? payload.sourceWidth : payload.sourceHeight
+    const targetDegrees = deviceTargetRotationDegrees(markerSession.deviceOrientation)
+    const rawPoints = payload.points.slice(0, 4)
+    const display = rotatePointsClockwise(rawPoints, uprightWidth, uprightHeight, targetDegrees)
 
-    // Temporary rotationdiagnostics: log orientation/dims while rotating.
+    // Temporary rotation diagnostics: log whenever the orientation state
+    // changes (plus a slow heartbeat) while verifying rolled registration.
     debugScanCounter += 1
-    if (debugScanCounter % 15 === 0) {
+    const orientationKey = `${payload.orientation}|${markerSession.deviceOrientation}|${targetDegrees}`
+    if (orientationKey !== lastDebugOrientationKey || debugScanCounter % 120 === 0) {
+      lastDebugOrientationKey = orientationKey
       console.log(
         '[ARDBG]',
         JSON.stringify({
           orientation: payload.orientation,
-          p0: payload.points[0],
+          deviceOrientation: markerSession.deviceOrientation,
+          targetDegrees,
           source: [payload.sourceWidth, payload.sourceHeight],
           upright: [uprightWidth, uprightHeight],
+          display: [display.width, display.height],
           view: [viewSize.width, viewSize.height],
+          raw: rawPoints,
+          displayPoints: display.points,
         }),
       )
     }
-    const viewPoints = payload.points
-      .slice(0, 4)
-      .map((point) => mapCoverPoint(point, uprightWidth, uprightHeight, viewSize.width, viewSize.height))
+    const viewPoints = display.points.map((point) =>
+      mapCoverPoint(point, display.width, display.height, viewSize.width, viewSize.height),
+    )
 
     const now = Date.now()
     let evidence: PoseUpdateEvidence | undefined
