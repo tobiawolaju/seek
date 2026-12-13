@@ -11,10 +11,10 @@ import { useWelcomeNotification } from '@/features/notifications/data-access/use
 import { SavedFeatureEntry } from '@/features/saved/saved-feature-entry'
 
 const TABS: HomeTab[] = [
-  { activeIcon: 'qr-code-scanner', icon: 'qr-code-scanner', key: 'camera', label: 'Camera' },
-  { activeIcon: 'account-balance-wallet', icon: 'account-balance-wallet', key: 'wallet', label: 'Wallet' },
-  { activeIcon: 'bookmark', icon: 'bookmark', key: 'saved', label: 'Saved' },
-  { activeIcon: 'map', icon: 'map', key: 'create', label: 'Map' },
+  { activeIcon: 'view-in-ar', icon: 'view-in-ar', key: 'camera', label: 'Camera' },
+  { activeIcon: 'credit-card', icon: 'credit-card', key: 'wallet', label: 'Wallet' },
+  { activeIcon: 'star', icon: 'star', key: 'saved', label: 'Saved' },
+  { activeIcon: 'public', icon: 'public', key: 'create', label: 'Map' },
 ]
 
 export function HomeFeatureShell() {
