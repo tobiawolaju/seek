@@ -73,43 +73,45 @@ export function DropsFeatureCreate({ onSheetOpenChange }: { onSheetOpenChange?: 
           <View
             className="absolute"
             pointerEvents="box-none"
-            style={{ bottom: insets.bottom + SLOT_BOTTOM_OFFSET, left: 0, right: 0 }}
+            style={{ alignItems: 'center', bottom: insets.bottom + SLOT_BOTTOM_OFFSET, left: 0, right: 0 }}
           >
-            <ScrollView
-              contentContainerStyle={{ alignItems: 'center', gap: 8, height: SLOT_HEIGHT, paddingHorizontal: 12 }}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-            >
-              {filters.map((filter) => {
-                const selected = filter.key === categoryFilter
-                return (
-                  <Pressable
-                    key={filter.key}
-                    onPress={() => setCategoryFilter(filter.key)}
-                    style={{
-                      alignItems: 'center',
-                      backgroundColor: selected ? '#FFFFFF' : 'rgba(10,12,14,0.78)',
-                      borderColor: 'rgba(255,255,255,0.14)',
-                      borderRadius: 999,
-                      borderWidth: selected ? 0 : 1,
-                      height: SLOT_HEIGHT,
-                      justifyContent: 'center',
-                      paddingHorizontal: 18,
-                    }}
-                  >
-                    <Text
+            <View style={{ maxWidth: 560, width: '100%' }}>
+              <ScrollView
+                contentContainerStyle={{ alignItems: 'center', gap: 8, height: SLOT_HEIGHT, paddingHorizontal: 12 }}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+              >
+                {filters.map((filter) => {
+                  const selected = filter.key === categoryFilter
+                  return (
+                    <Pressable
+                      key={filter.key}
+                      onPress={() => setCategoryFilter(filter.key)}
                       style={{
-                        color: selected ? '#0B0F0D' : 'rgba(255,255,255,0.88)',
-                        fontSize: 15,
-                        fontWeight: '600',
+                        alignItems: 'center',
+                        backgroundColor: selected ? '#FFFFFF' : 'rgba(10,12,14,0.78)',
+                        borderColor: 'rgba(255,255,255,0.14)',
+                        borderRadius: 999,
+                        borderWidth: selected ? 0 : 1,
+                        height: SLOT_HEIGHT,
+                        justifyContent: 'center',
+                        paddingHorizontal: 18,
                       }}
                     >
-                      {filter.label}
-                    </Text>
-                  </Pressable>
-                )
-              })}
-            </ScrollView>
+                      <Text
+                        style={{
+                          color: selected ? '#0B0F0D' : 'rgba(255,255,255,0.88)',
+                          fontSize: 15,
+                          fontWeight: '600',
+                        }}
+                      >
+                        {filter.label}
+                      </Text>
+                    </Pressable>
+                  )
+                })}
+              </ScrollView>
+            </View>
           </View>
         </>
       ) : null}

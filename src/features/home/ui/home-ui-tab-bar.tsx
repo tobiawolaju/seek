@@ -79,112 +79,121 @@ export function HomeUiTabBar({
     <Animated.View
       pointerEvents={hidden ? 'none' : 'auto'}
       style={{
-        backgroundColor: 'rgba(13,16,20,0.92)',
-        borderRadius: m3Shape.cornerExtraLarge,
         bottom: Math.max(bottomInset, 10) + 10,
-        elevation: 6,
-        left: 16,
+        left: 0,
         opacity,
-        padding: 6,
+        paddingHorizontal: 16,
         position: 'absolute',
-        right: 16,
-        shadowColor: '#000000',
-        shadowOffset: { height: 6, width: 0 },
-        shadowOpacity: 0.4,
-        shadowRadius: 12,
+        right: 0,
       }}
     >
-      <View style={{ flexDirection: 'row', height: ROW_HEIGHT }}>
-        {ready ? (
-          <Animated.View
-            style={[
-              {
-                backgroundColor: 'rgba(255,255,255,0.14)',
-                borderColor: 'rgba(255,255,255,0.35)',
-                borderRadius: INDICATOR_HEIGHT / 2,
-                borderWidth: 1,
-                height: INDICATOR_HEIGHT,
-                left: 0,
-                overflow: 'hidden',
-                position: 'absolute',
-                top: (ROW_HEIGHT - INDICATOR_HEIGHT) / 2,
-                transform: [{ translateX }],
-                width: INDICATOR_WIDTH,
-              },
-              glassWebStyle,
-            ]}
-          >
-            <View
-              style={{
-                backgroundColor: 'rgba(255,255,255,0.10)',
-                height: '50%',
-                left: 0,
-                position: 'absolute',
-                right: 0,
-                top: 0,
-              }}
-            />
-            <View
-              style={{
-                backgroundColor: 'rgba(255,255,255,0.65)',
-                height: 1,
-                left: 10,
-                position: 'absolute',
-                right: 10,
-                top: 0,
-              }}
-            />
-            <View
-              style={{
-                backgroundColor: 'rgba(255,255,255,0.12)',
-                bottom: 0,
-                height: 1,
-                left: 14,
-                position: 'absolute',
-                right: 14,
-              }}
-            />
-          </Animated.View>
-        ) : null}
-        {tabs.map((tab, index) => {
-          const active = index === activeIndex
-          return (
-            <Pressable
-              key={tab.key}
-              accessibilityLabel={tab.label}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: index === activeIndex }}
-              onLayout={(event) => {
-                const { width, x } = event.nativeEvent.layout
-                setLayouts((previous) => {
-                  const next = [...previous]
-                  next[index] = { width, x }
-                  return next
-                })
-              }}
-              onPress={() => onSelect(index)}
-              style={{ alignItems: 'center', flex: 1, justifyContent: 'center' }}
+      <View
+        style={{
+          alignSelf: 'center',
+          backgroundColor: 'rgba(13,16,20,0.92)',
+          borderRadius: m3Shape.cornerExtraLarge,
+          elevation: 6,
+          maxWidth: 420,
+          padding: 6,
+          shadowColor: '#000000',
+          shadowOffset: { height: 6, width: 0 },
+          shadowOpacity: 0.4,
+          shadowRadius: 12,
+          width: '100%',
+        }}
+      >
+        <View style={{ flexDirection: 'row', height: ROW_HEIGHT }}>
+          {ready ? (
+            <Animated.View
+              style={[
+                {
+                  backgroundColor: 'rgba(255,255,255,0.14)',
+                  borderColor: 'rgba(255,255,255,0.35)',
+                  borderRadius: INDICATOR_HEIGHT / 2,
+                  borderWidth: 1,
+                  height: INDICATOR_HEIGHT,
+                  left: 0,
+                  overflow: 'hidden',
+                  position: 'absolute',
+                  top: (ROW_HEIGHT - INDICATOR_HEIGHT) / 2,
+                  transform: [{ translateX }],
+                  width: INDICATOR_WIDTH,
+                },
+                glassWebStyle,
+              ]}
             >
-              <MaterialIcons
-                color="#FFFFFF"
-                name={active ? tab.activeIcon : tab.icon}
-                size={20}
-                style={{ opacity: active ? 1 : 0.65 }}
-              />
-              <Text
+              <View
                 style={{
-                  color: '#FFFFFF',
-                  fontSize: 9,
-                  fontWeight: '600',
-                  marginTop: 1,
-                  opacity: active ? 1 : 0.5,
+                  backgroundColor: 'rgba(255,255,255,0.10)',
+                  height: '50%',
+                  left: 0,
+                  position: 'absolute',
+                  right: 0,
+                  top: 0,
                 }}
+              />
+              <View
+                style={{
+                  backgroundColor: 'rgba(255,255,255,0.65)',
+                  height: 1,
+                  left: 10,
+                  position: 'absolute',
+                  right: 10,
+                  top: 0,
+                }}
+              />
+              <View
+                style={{
+                  backgroundColor: 'rgba(255,255,255,0.12)',
+                  bottom: 0,
+                  height: 1,
+                  left: 14,
+                  position: 'absolute',
+                  right: 14,
+                }}
+              />
+            </Animated.View>
+          ) : null}
+          {tabs.map((tab, index) => {
+            const active = index === activeIndex
+            return (
+              <Pressable
+                key={tab.key}
+                accessibilityLabel={tab.label}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: index === activeIndex }}
+                onLayout={(event) => {
+                  const { width, x } = event.nativeEvent.layout
+                  setLayouts((previous) => {
+                    const next = [...previous]
+                    next[index] = { width, x }
+                    return next
+                  })
+                }}
+                onPress={() => onSelect(index)}
+                style={{ alignItems: 'center', flex: 1, justifyContent: 'center' }}
               >
-                {tab.label}
-              </Text>
-            </Pressable>
-          )
-        })}
+                <MaterialIcons
+                  color="#FFFFFF"
+                  name={active ? tab.activeIcon : tab.icon}
+                  size={20}
+                  style={{ opacity: active ? 1 : 0.65 }}
+                />
+                <Text
+                  style={{
+                    color: '#FFFFFF',
+                    fontSize: 9,
+                    fontWeight: '600',
+                    marginTop: 1,
+                    opacity: active ? 1 : 0.5,
+                  }}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            )
+          })}
+        </View>
       </View>
     </Animated.View>
   )

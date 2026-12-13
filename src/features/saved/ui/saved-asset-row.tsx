@@ -26,7 +26,7 @@ export function SavedAssetRow({
         {item.image ? (
           <Image
             source={{ uri: item.image }}
-            style={{ backgroundColor: `${item.tint}22`, borderRadius: 20, height: 40, width: 40 }}
+            style={{ backgroundColor: `${item.tint}22`, borderRadius: '15%', height: 40, width: 40 }}
           />
         ) : (
           <View
