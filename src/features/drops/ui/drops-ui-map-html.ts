@@ -1,3 +1,5 @@
+import { DISCOVERABLE_ITEMS, DISCOVERY_CATEGORIES } from '@/features/discovery/data/discoverable-items'
+
 export type DropsMapCoords = {
   latitude: number
   longitude: number
@@ -5,60 +7,32 @@ export type DropsMapCoords = {
 
 const DEFAULT_COORDS: DropsMapCoords = { latitude: 6.5244, longitude: 3.3792 }
 
-const COINGECKO_GREEN = '#8DC63F'
-
-type DiscoverableDrop = {
-  amount: string
-  latOffset: number
-  lngOffset: number
-  logo: string
-  price: string
-  symbol: string
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
-
-const DISCOVERABLE_DROPS: DiscoverableDrop[] = [
-  {
-    amount: '363 SOL',
-    latOffset: 0.0016,
-    lngOffset: 0.0011,
-    logo: 'https://coin-images.coingecko.com/coins/images/4128/large/solana.png?1718769756',
-    price: '$59.05',
-    symbol: 'SOL',
-  },
-  {
-    amount: '4.2M BONK',
-    latOffset: -0.0012,
-    lngOffset: 0.0018,
-    logo: 'https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587',
-    price: '$0.00000187',
-    symbol: 'BONK',
-  },
-  {
-    amount: '1,204 POPCAT',
-    latOffset: 0.0008,
-    lngOffset: -0.0017,
-    logo: 'https://coin-images.coingecko.com/coins/images/33760/large/image.jpg?1702964227',
-    price: '$0.0243',
-    symbol: 'POPCAT',
-  },
-  {
-    amount: '2,500 JUP',
-    latOffset: -0.0018,
-    lngOffset: -0.0011,
-    logo: 'https://coin-images.coingecko.com/coins/images/34188/large/jup.png?1704266489',
-    price: '$0.1985',
-    symbol: 'JUP',
-  },
-]
 
 export function createDropsMapHtml(coords: DropsMapCoords) {
   const latitude = coords?.latitude ?? DEFAULT_COORDS!.latitude
   const longitude = coords?.longitude ?? DEFAULT_COORDS!.longitude
-  const markers = DISCOVERABLE_DROPS.map((drop) => ({
-    ...drop,
-    lat: latitude + drop.latOffset,
-    lng: longitude + drop.lngOffset,
+  const markers = DISCOVERABLE_ITEMS.map((item) => ({
+    amount: item.amountText,
+    badge: item.badge,
+    categoryLabel: DISCOVERY_CATEGORIES[item.category].label,
+    glyph: item.glyph,
+    image: item.image,
+    lat: latitude + item.latOffset,
+    lng: longitude + item.lngOffset,
+    subtitle: item.subtitle,
+    tint: DISCOVERY_CATEGORIES[item.category].tint,
+    title: item.title,
+    value: item.valueText,
   }))
+  const legend = Object.values(DISCOVERY_CATEGORIES)
+    .map(
+      (category) =>
+        `<span class="legend-item"><span class="legend-dot" style="background:${category.tint}"></span>${escapeHtml(category.label)}</span>`,
+    )
+    .join('')
 
   return `<!DOCTYPE html>
 <html>
@@ -74,11 +48,24 @@ export function createDropsMapHtml(coords: DropsMapCoords) {
       .asset-marker { align-items: center; cursor: pointer; display: flex; gap: 8px; transform-origin: 20px 50%; will-change: transform; -webkit-tap-highlight-color: transparent; }
       .asset-logo {
         background: #000000;
-        border: 2px solid #000000;
         border-radius: 50%;
         flex: 0 0 40px;
         height: 40px;
         object-fit: cover;
+        width: 40px;
+      }
+      .asset-glyph {
+        align-items: center;
+        border-radius: 50%;
+        border-style: solid;
+        border-width: 2px;
+        display: flex;
+        flex: 0 0 40px;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        height: 40px;
+        justify-content: center;
         width: 40px;
       }
       .asset-text {
@@ -90,7 +77,6 @@ export function createDropsMapHtml(coords: DropsMapCoords) {
         padding: 4px 8px;
       }
       .asset-amount {
-        color: ${COINGECKO_GREEN};
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         font-size: 10px;
         font-weight: 700;
@@ -104,13 +90,34 @@ export function createDropsMapHtml(coords: DropsMapCoords) {
         line-height: 1.2;
         white-space: nowrap;
       }
+      .asset-popup { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 170px; }
+      .asset-popup-title { color: #111111; font-size: 13px; font-weight: 700; line-height: 1.3; }
+      .asset-popup-subtitle { color: rgba(0,0,0,0.55); font-size: 11px; line-height: 1.35; margin-top: 2px; }
+      .asset-popup-meta { font-size: 11px; font-weight: 700; margin-top: 6px; }
+      .asset-popup-badge { border-radius: 999px; display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: 0.06em; margin-top: 6px; padding: 2px 7px; text-transform: uppercase; }
+      .map-legend {
+        background: rgba(0,0,0,0.72);
+        border-radius: 12px;
+        bottom: 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        left: 10px;
+        padding: 9px 11px;
+        pointer-events: none;
+        position: fixed;
+        z-index: 1000;
+      }
+      .legend-item { align-items: center; color: rgba(255,255,255,0.85); display: flex; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 10px; font-weight: 600; gap: 7px; }
+      .legend-dot { border-radius: 50%; flex: 0 0 8px; height: 8px; width: 8px; }
     </style>
   </head>
   <body>
     <div id="map"></div>
+    <div class="map-legend">${legend}</div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-      const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([${latitude}, ${longitude}], 17);
+      const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([${latitude}, ${longitude}], 16);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap contributors',
@@ -118,21 +125,37 @@ export function createDropsMapHtml(coords: DropsMapCoords) {
 
       const assets = ${JSON.stringify(markers)};
 
+      function esc(text) {
+        return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
       assets.forEach(function (asset) {
+        const avatar = asset.image
+          ? '<img class="asset-logo" src="' + esc(asset.image) + '" alt="" style="border: 2px solid ' + asset.tint + '" />'
+          : '<div class="asset-glyph" style="background:' + asset.tint + '26; border-color:' + asset.tint + '; color:' + asset.tint + '">' + esc(asset.glyph) + '</div>';
         const icon = L.divIcon({
           className: '',
           iconAnchor: [20, 20],
           iconSize: [150, 40],
           html:
             '<div class="asset-marker">' +
-            '<img class="asset-logo" src="' + asset.logo + '" alt="" />' +
+            avatar +
             '<div class="asset-text">' +
-            '<span class="asset-amount">' + asset.amount + '</span>' +
-            '<span class="asset-price">' + asset.price + '</span>' +
+            '<span class="asset-amount" style="color:' + asset.tint + '">' + esc(asset.amount) + '</span>' +
+            '<span class="asset-price">' + esc(asset.value) + '</span>' +
             '</div>' +
             '</div>',
         });
         const marker = L.marker([asset.lat, asset.lng], { icon: icon }).addTo(map);
+        marker.bindPopup(
+          '<div class="asset-popup">' +
+            '<div class="asset-popup-title">' + esc(asset.title) + '</div>' +
+            '<div class="asset-popup-subtitle">' + esc(asset.subtitle) + '</div>' +
+            '<div class="asset-popup-meta" style="color:' + asset.tint + '">' + esc(asset.amount) + ' · ' + esc(asset.value) + '</div>' +
+            (asset.badge ? '<span class="asset-popup-badge" style="background:' + asset.tint + '26; color:' + asset.tint + '">' + esc(asset.badge) + '</span>' : '') +
+            '<div class="asset-popup-subtitle" style="margin-top:6px">' + esc(asset.categoryLabel) + '</div>' +
+            '</div>'
+        );
         marker.on('click', function () {
           const node = marker.getElement() && marker.getElement().querySelector('.asset-marker');
           if (!node || !node.animate) return;
