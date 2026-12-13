@@ -2,7 +2,6 @@ import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { DropsUiMap } from '@/features/drops/ui/drops-ui-map'
-import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
 import { ShellUiActionButton } from '@/features/shell/ui/shell-ui-action-button'
 
 export function DropsFeatureCreate() {
@@ -11,7 +10,6 @@ export function DropsFeatureCreate() {
   return (
     <View className="flex-1 bg-black">
       <DropsUiMap coords={null} />
-      <HomeUiHeader floating textColor="#000000" title="Map" />
       <View
         pointerEvents="box-none"
         style={{

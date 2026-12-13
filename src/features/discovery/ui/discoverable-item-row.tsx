@@ -21,7 +21,7 @@ function ItemAvatar({ item }: { item: DiscoverableItem }) {
     return (
       <Image
         source={{ uri: item.image }}
-        style={{ backgroundColor: `${tint}22`, borderRadius: 20, height: 40, width: 40 }}
+        style={{ backgroundColor: `${tint}22`, borderRadius: '15%', height: 40, width: 40 }}
       />
     )
   }
@@ -247,7 +247,14 @@ export function DiscoverableItemRow({ item }: { item: DiscoverableItem }) {
 
   return (
     <PressableScale>
-      <View className="rounded-2xl bg-white/[0.04] p-4">{content}</View>
+      <View
+        className="rounded-2xl p-4"
+        style={{
+          backgroundColor: item.category === 'note' ? 'rgba(147,51,234,0.16)' : 'rgba(255,255,255,0.04)',
+        }}
+      >
+        {content}
+      </View>
     </PressableScale>
   )
 }

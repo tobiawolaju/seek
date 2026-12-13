@@ -73,7 +73,7 @@ export const DISCOVERY_CATEGORY_ORDER: DiscoverableCategory[] = [
 export const DISCOVERY_CATEGORIES: Record<DiscoverableCategory, { glyph: string; label: string; tint: string }> = {
   geodrop: { glyph: 'GD', label: 'GeoDrops', tint: '#14F195' },
   'seek-points': { glyph: 'SP', label: 'Seek Points', tint: '#AB9FFF' },
-  note: { glyph: 'NT', label: 'Notes', tint: '#FACC15' },
+  note: { glyph: 'NT', label: 'Notes', tint: '#9333EA' },
   sponsored: { glyph: 'AD', label: 'Sponsored', tint: '#FB923C' },
   discovery: { glyph: 'DS', label: 'Discoveries', tint: '#38BDF8' },
   opportunity: { glyph: 'OP', label: 'Opportunities', tint: '#F472B6' },

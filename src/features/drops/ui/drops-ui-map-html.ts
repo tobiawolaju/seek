@@ -11,18 +11,45 @@ function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
+/**
+ * Heterogeneous pin shapes per category — no fabricated glyph "icons" for
+ * items that have none, and no borders anywhere. Real token images sit
+ * inside a CoinGecko-green pill with their text; everything else is told
+ * apart by container shape: solid diamond (Seek Points), purple speech
+ * bubble carrying the note text (Notes), text-only pill (Sponsored),
+ * pointed tag (Opportunities), green pointed tag (image-less tokens),
+ * colour swatch (text Discoveries). All pin visuals are 20px.
+ */
+function pinShapeFor(item: (typeof DISCOVERABLE_ITEMS)[number]): string {
+  switch (item.category) {
+    case 'note':
+      return 'bubble'
+    case 'seek-points':
+      return 'diamond'
+    case 'sponsored':
+      return 'pill'
+    case 'opportunity':
+      return 'tag'
+    case 'discovery':
+      return item.image ? 'coin' : 'bar'
+    case 'geodrop':
+      return item.image ? 'coin' : 'tag-green'
+  }
+}
+
 export function createDropsMapHtml(coords: DropsMapCoords) {
   const latitude = coords?.latitude ?? DEFAULT_COORDS!.latitude
   const longitude = coords?.longitude ?? DEFAULT_COORDS!.longitude
   const markers = DISCOVERABLE_ITEMS.map((item) => ({
     amount: item.amountText,
     badge: item.badge,
-    bubble: item.category === 'note',
+    bubbleText: item.title.length > 46 ? `${item.title.slice(0, 45)}…` : item.title,
     categoryLabel: DISCOVERY_CATEGORIES[item.category].label,
     glyph: item.glyph,
     image: item.image,
     lat: latitude + item.latOffset,
     lng: longitude + item.lngOffset,
+    shape: pinShapeFor(item),
     subtitle: item.subtitle,
     tint: DISCOVERY_CATEGORIES[item.category].tint,
     title: item.title,
@@ -46,49 +73,68 @@ export function createDropsMapHtml(coords: DropsMapCoords) {
       #map { height: 100%; width: 100%; background: #0b0f0d; }
       .leaflet-control-attribution { background: rgba(0,0,0,0.55); color: rgba(255,255,255,0.6); font-size: 9px; }
       .leaflet-control-attribution a { color: rgba(255,255,255,0.75); }
-      .asset-marker { align-items: center; cursor: pointer; display: flex; gap: 8px; transform-origin: 20px 50%; will-change: transform; -webkit-tap-highlight-color: transparent; }
-      .asset-logo {
-        background: #000000;
-        border-radius: 50%;
-        flex: 0 0 40px;
-        height: 40px;
-        object-fit: cover;
-        width: 40px;
-      }
-      .asset-glyph {
+      .asset-marker {
         align-items: center;
-        border-radius: 50%;
-        border-style: solid;
-        border-width: 2px;
+        background: rgba(8,10,12,0.88);
+        border-radius: 999px;
+        cursor: pointer;
         display: flex;
-        flex: 0 0 40px;
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        font-size: 11px;
-        font-weight: 700;
-        height: 40px;
-        justify-content: center;
-        width: 40px;
+        gap: 6px;
+        padding: 5px 10px 5px 6px;
+        transform-origin: 17px 50%;
+        will-change: transform;
+        -webkit-tap-highlight-color: transparent;
       }
-      .asset-bubble { border-radius: 12px; position: relative; }
+      .asset-logo {
+        border-radius: 15%;
+        flex: 0 0 20px;
+        height: 20px;
+        object-fit: cover;
+        width: 20px;
+      }
+      .pin-diamond {
+        border-radius: 3px;
+        flex: 0 0 auto;
+        height: 15px;
+        margin: 0 3px;
+        transform: rotate(45deg);
+        width: 15px;
+      }
+      .pin-swatch {
+        border-radius: 15%;
+        flex: 0 0 20px;
+        height: 20px;
+        width: 20px;
+      }
+      .asset-bubble {
+        background: var(--bubble-bg);
+        border-radius: 12px;
+        color: #ffffff;
+        cursor: pointer;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-size: 10.5px;
+        line-height: 1.3;
+        max-width: 168px;
+        padding: 7px 9px;
+        position: relative;
+        transform-origin: 22px 80%;
+        will-change: transform;
+        -webkit-tap-highlight-color: transparent;
+      }
       .asset-bubble::after {
         background: var(--bubble-bg);
-        border-bottom: 2px solid var(--bubble-line);
-        border-right: 2px solid var(--bubble-line);
         content: '';
         height: 9px;
-        left: 11px;
+        left: 13px;
         position: absolute;
         top: calc(100% - 6px);
         transform: rotate(45deg);
         width: 9px;
       }
       .asset-text {
-        background: rgba(0,0,0,0.85);
-        border-radius: 15%;
         display: flex;
         flex: 0 0 auto;
         flex-direction: column;
-        padding: 4px 8px;
       }
       .asset-amount {
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -104,9 +150,13 @@ export function createDropsMapHtml(coords: DropsMapCoords) {
         line-height: 1.2;
         white-space: nowrap;
       }
+      .leaflet-popup-content-wrapper { background: #151a20; border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,0.5); color: #ffffff; }
+      .leaflet-popup-content { margin: 12px 14px; }
+      .leaflet-popup-tip { background: #151a20; }
+      .leaflet-popup-close-button { color: rgba(255,255,255,0.65) !important; }
       .asset-popup { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 170px; }
-      .asset-popup-title { color: #111111; font-size: 13px; font-weight: 700; line-height: 1.3; }
-      .asset-popup-subtitle { color: rgba(0,0,0,0.55); font-size: 11px; line-height: 1.35; margin-top: 2px; }
+      .asset-popup-title { color: #ffffff; font-size: 13px; font-weight: 700; line-height: 1.3; }
+      .asset-popup-subtitle { color: rgba(255,255,255,0.55); font-size: 11px; line-height: 1.35; margin-top: 2px; }
       .asset-popup-meta { font-size: 11px; font-weight: 700; margin-top: 6px; }
       .asset-popup-badge { border-radius: 999px; display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: 0.06em; margin-top: 6px; padding: 2px 7px; text-transform: uppercase; }
       .map-legend {
@@ -144,23 +194,50 @@ export function createDropsMapHtml(coords: DropsMapCoords) {
       }
 
       assets.forEach(function (asset) {
-        const avatar = asset.image
-          ? '<img class="asset-logo" src="' + esc(asset.image) + '" alt="" style="border: 2px solid ' + asset.tint + '" />'
-          : asset.bubble
-            ? '<div class="asset-glyph asset-bubble" style="--bubble-bg:' + asset.tint + '26; --bubble-line:' + asset.tint + '; background:' + asset.tint + '26; border-color:' + asset.tint + '; color:' + asset.tint + '">' + esc(asset.glyph) + '</div>'
-            : '<div class="asset-glyph" style="background:' + asset.tint + '26; border-color:' + asset.tint + '; color:' + asset.tint + '">' + esc(asset.glyph) + '</div>';
-        const icon = L.divIcon({
-          className: '',
-          iconAnchor: [20, 20],
-          iconSize: [150, 40],
-          html:
-            '<div class="asset-marker">' +
+        let html;
+        let iconSize = [150, 40];
+        let iconAnchor = [20, 20];
+        if (asset.shape === 'bubble') {
+          html =
+            '<div class="asset-bubble" style="--bubble-bg:' + asset.tint + '">' +
+            esc(asset.bubbleText) +
+            '</div>';
+          iconSize = [176, 72];
+          iconAnchor = [22, 36];
+        } else {
+          const isGreen = asset.shape === 'coin' || asset.shape === 'tag-green';
+          const avatar =
+            asset.shape === 'coin'
+              ? '<img class="asset-logo" src="' + esc(asset.image) + '" alt="" />'
+              : asset.shape === 'diamond'
+                ? '<div class="pin-diamond" style="background:' + asset.tint + '"></div>'
+                : asset.shape === 'bar'
+                  ? '<div class="pin-swatch" style="background:' + asset.tint + '"></div>'
+                  : '';
+          const containerStyle =
+            asset.shape === 'coin'
+              ? 'background:#8DC63F'
+              : asset.shape === 'tag-green'
+                ? 'background:#8DC63F; clip-path:polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%); padding-left:18px'
+                : asset.shape === 'tag'
+                  ? 'clip-path:polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%); padding-left:18px'
+                  : '';
+          const amountColor = isGreen ? '#13250a' : asset.tint;
+          const valueStyle = isGreen ? ' style="color:rgba(0,0,0,0.62)"' : '';
+          html =
+            '<div class="asset-marker"' + (containerStyle ? ' style="' + containerStyle + '"' : '') + '>' +
             avatar +
             '<div class="asset-text">' +
-            '<span class="asset-amount" style="color:' + asset.tint + '">' + esc(asset.amount) + '</span>' +
-            '<span class="asset-price">' + esc(asset.value) + '</span>' +
+            '<span class="asset-amount" style="color:' + amountColor + '">' + esc(asset.amount) + '</span>' +
+            '<span class="asset-price"' + valueStyle + '>' + esc(asset.value) + '</span>' +
             '</div>' +
-            '</div>',
+            '</div>';
+        }
+        const icon = L.divIcon({
+          className: '',
+          iconAnchor: iconAnchor,
+          iconSize: iconSize,
+          html: html,
         });
         const marker = L.marker([asset.lat, asset.lng], { icon: icon }).addTo(map);
         marker.bindPopup(
@@ -173,7 +250,7 @@ export function createDropsMapHtml(coords: DropsMapCoords) {
             '</div>'
         );
         marker.on('click', function () {
-          const node = marker.getElement() && marker.getElement().querySelector('.asset-marker');
+          const node = marker.getElement() && marker.getElement().querySelector('.asset-marker, .asset-bubble');
           if (!node || !node.animate) return;
           if (node.getAnimations) {
             node.getAnimations().forEach(function (animation) { animation.cancel(); });
