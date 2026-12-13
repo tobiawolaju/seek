@@ -152,7 +152,7 @@ export function DropsSelectedSheet({
     inputRange: [peek, fullHeight()],
     outputRange: [24, 0],
   })
-  const iconColor = mountedItem.category === 'seek-points' ? '#1C1033' : '#FFFFFF'
+  const iconColor = mountedItem.category === 'seek-points' ? '#4BCC00' : '#FFFFFF'
 
   return (
     <View style={{ bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 }} pointerEvents="box-none">
@@ -197,7 +197,7 @@ export function DropsSelectedSheet({
               <View
                 style={{
                   alignItems: 'center',
-                  backgroundColor: tint,
+                  backgroundColor: mountedItem.category === 'seek-points' ? '#FFD60A' : tint,
                   borderRadius: 999,
                   height: 40,
                   justifyContent: 'center',
