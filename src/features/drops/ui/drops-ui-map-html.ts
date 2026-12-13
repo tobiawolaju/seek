@@ -63,8 +63,10 @@ export function createDropsMapHtml(
       .mk-img { border-radius: 15%; display: block; height: 36px; object-fit: cover; width: 36px; }
       .mk svg { display: block; height: 19px; width: 19px; }
       .mk-sym { color: #ffffff; font-size: 11px; font-weight: 800; letter-spacing: 0.02em; }
+      .mk-sq { border-radius: 15%; }
       .mk-cluster {
         background: #232a33;
+        border-radius: 15%;
         color: #ffffff;
         font-size: 13px;
         font-weight: 800;
@@ -75,7 +77,7 @@ export function createDropsMapHtml(
       .mk-selected::after {
         animation: mk-pulse 1.8s ease-out infinite;
         border: 2px solid rgba(255,255,255,0.75);
-        border-radius: 50%;
+        border-radius: inherit;
         content: '';
         inset: -3px;
         opacity: 0;
@@ -103,7 +105,7 @@ export function createDropsMapHtml(
 
       var ICONS = {
         star: '<svg viewBox="0 0 24 24" fill="#FFD60A"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.2 5.8 20.9l1.6-7L2 9.2l7.1-.6z"/></svg>',
-        chat: '<svg viewBox="0 0 24 24" fill="#9333EA"><path d="M20 2H4a2 2 0 00-2 2v18l4-4h14a2 2 0 002-2V4a2 2 0 00-2-2z"/></svg>',
+        chat: '<svg viewBox="0 0 24 24" fill="#ffffff"><path d="M20 2H4a2 2 0 00-2 2v18l4-4h14a2 2 0 002-2V4a2 2 0 00-2-2z"/></svg>',
         megaphone: '<svg viewBox="0 0 24 24" fill="#ffffff"><path d="M3 10v4h4l9 4.6V5.4L7 10H3zm14.5-3.2a4.5 4.5 0 010 10.4l-1.2-1.7a2.8 2.8 0 000-7zM19.8 4a8 8 0 010 16l-1.2-1.7a6 6 0 000-12.6L19.8 4z"/></svg>',
         bolt: '<svg viewBox="0 0 24 24" fill="#ffffff"><path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>',
         briefcase: '<svg viewBox="0 0 24 24"><rect x="3" y="7.5" width="18" height="12" rx="2" fill="#ffffff"/><rect x="8.5" y="3.5" width="7" height="4.5" rx="1.2" fill="#ffffff"/><rect x="10.2" y="12.2" width="3.6" height="2.1" rx="1" fill="CASEBG"/></svg>',
@@ -155,10 +157,9 @@ export function createDropsMapHtml(
       }
 
       function markerBg(asset) {
-        if (asset.category === 'note') return '#FFFFFF';
+        // Dark theme background for every marker except Seek Points (green).
         if (asset.category === 'seek-points') return '#4BCC00';
-        if (asset.category === 'geodrop' || ((asset.category === 'discovery') && asset.image)) return '#15181D';
-        return asset.tint;
+        return '#15181D';
       }
 
       function renderMarkers() {
@@ -179,10 +180,9 @@ export function createDropsMapHtml(
           if (group.length === 1) {
             var asset = group[0];
             var selected = asset.id === selectedId;
-            var radiusStyle = asset.category === 'note' ? ';border-radius:15%' : '';
             var icon = L.divIcon({
               className: '',
-              html: '<div class="mk' + (selected ? ' mk-selected' : '') + '" style="background:' + markerBg(asset) + radiusStyle + '">' + markerInner(asset) + '</div>',
+              html: '<div class="mk' + (selected ? ' mk-selected' : '') + (asset.category === 'seek-points' ? '' : ' mk-sq') + '" style="background:' + markerBg(asset) + '">' + markerInner(asset) + '</div>',
               iconAnchor: [18, 18],
               iconSize: [36, 36],
             });
