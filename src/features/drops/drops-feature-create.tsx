@@ -8,10 +8,9 @@ import {
   DISCOVERY_CATEGORY_ORDER,
   type DiscoverableCategory,
 } from '@/features/discovery/data/discoverable-items'
-import { DropsCreationSheet } from '@/features/drops/ui/drops-creation-sheet'
+import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
 import { DropsUiMap } from '@/features/drops/ui/drops-ui-map'
 import { DropsSelectedSheet } from '@/features/drops/ui/drops-selected-sheet'
-import { ShellUiActionButton } from '@/features/shell/ui/shell-ui-action-button'
 
 type CategoryFilter = DiscoverableCategory | 'all'
 
@@ -26,18 +25,15 @@ const SLOT_BOTTOM_OFFSET = 82
 const SLOT_HEIGHT = 58
 
 /**
- * GeoDrop map screen: the Leaflet map is the hero. Stacked above the tab
- * bar sit the full-width Add item button (styled like Bookmarks' Create
- * group button, in the floating bottom slot) and — above it — the
- * edge-to-edge category filter pills (58px tall, white when active). Both
- * hide while the selected-item sheet is open; opening the sheet also
- * hides the tab bar (handled by the shell).
+ * GeoDrop map screen: the Leaflet map is the hero. Edge-to-edge category
+ * filter pills (58px tall, white when active) float in the bottom slot
+ * above the tab bar and hide while the selected-item sheet is open;
+ * opening the sheet also hides the tab bar (handled by the shell).
  */
 export function DropsFeatureCreate({ onSheetOpenChange }: { onSheetOpenChange?: (open: boolean) => void }) {
   const insets = useSafeAreaInsets()
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [creationOpen, setCreationOpen] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
 
   const filters = useMemo(
@@ -67,18 +63,17 @@ export function DropsFeatureCreate({ onSheetOpenChange }: { onSheetOpenChange?: 
         searchQuery=""
         selectedId={selectedId}
       />
+      {/* Gradient header shell (no visible title/subtitle on the map). */}
+      <HomeUiHeader floating textColor="#000000" title="" />
 
       {!sheetOpen ? (
         <>
-          {/* Category filters stacked above the Add item button. */}
+          {/* Category filters in the floating bottom slot. */}
+          {/* (Add item button removed for now — creation sheet kept in drops/ui for later.) */}
           <View
             className="absolute"
             pointerEvents="box-none"
-            style={{
-              bottom: insets.bottom + SLOT_BOTTOM_OFFSET + SLOT_HEIGHT + 12,
-              left: 0,
-              right: 0,
-            }}
+            style={{ bottom: insets.bottom + SLOT_BOTTOM_OFFSET, left: 0, right: 0 }}
           >
             <ScrollView
               contentContainerStyle={{ alignItems: 'center', gap: 8, height: SLOT_HEIGHT, paddingHorizontal: 12 }}
@@ -116,17 +111,6 @@ export function DropsFeatureCreate({ onSheetOpenChange }: { onSheetOpenChange?: 
               })}
             </ScrollView>
           </View>
-
-          {/* Add item — Create-group-styled button in the floating bottom slot. */}
-          <View
-            className="absolute"
-            pointerEvents="box-none"
-            style={{ bottom: insets.bottom + SLOT_BOTTOM_OFFSET, left: 12, right: 12 }}
-          >
-            <ShellUiActionButton backgroundColor="#FFFFFF" onPress={() => setCreationOpen(true)} textColor="#000000">
-              Add item
-            </ShellUiActionButton>
-          </View>
         </>
       ) : null}
 
@@ -135,10 +119,6 @@ export function DropsFeatureCreate({ onSheetOpenChange }: { onSheetOpenChange?: 
         onClose={() => setSelectedId(null)}
         onVisibilityChange={handleSheetVisibility}
       />
-
-      {creationOpen ? (
-        <DropsCreationSheet onClose={() => setCreationOpen(false)} onPick={() => setCreationOpen(false)} />
-      ) : null}
     </View>
   )
 }

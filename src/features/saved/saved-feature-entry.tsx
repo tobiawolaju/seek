@@ -50,7 +50,7 @@ export function SavedFeatureEntry() {
         }}
       >
         <ShellUiActionButton backgroundColor="#FFFFFF" textColor="#000000">
-          Create group
+          Filter
         </ShellUiActionButton>
       </View>
     </View>

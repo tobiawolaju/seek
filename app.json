@@ -67,7 +67,8 @@
       ],
       "expo-status-bar",
       "expo-font",
-      "./plugins/with-expo-gl-keep-rules.js"
+      "./plugins/with-expo-gl-keep-rules.js",
+      "./plugins/with-geodrop-map-widget.js"
     ],
     "scheme": "seek",
     "slug": "seek",

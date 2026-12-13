@@ -50,7 +50,6 @@ function MetaRow({
 }
 
 function CallToAction({ item }: { item: DiscoverableItem }) {
-  const tint = DISCOVERY_CATEGORIES[item.category].tint
   let label = 'View details'
   switch (item.category) {
     case 'geodrop':
@@ -78,21 +77,13 @@ function CallToAction({ item }: { item: DiscoverableItem }) {
       <View
         style={{
           alignItems: 'center',
-          backgroundColor: tint,
+          backgroundColor: '#FFFFFF',
           borderRadius: 999,
           opacity: disabled ? 0.55 : 1,
           paddingVertical: 14,
         }}
       >
-        <Text
-          style={{
-            color: item.category === 'note' ? '#FFFFFF' : '#0B0F0D',
-            fontSize: 14,
-            fontWeight: '700',
-          }}
-        >
-          {label}
-        </Text>
+        <Text style={{ color: '#000000', fontSize: 14, fontWeight: '700' }}>{label}</Text>
       </View>
     </PressableScale>
   )

@@ -1,6 +1,6 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import { useEffect, useRef, useState } from 'react'
-import { Animated, Dimensions, Pressable, ScrollView, Text, View, type GestureResponderEvent } from 'react-native'
+import { Animated, Dimensions, Pressable, Text, View, type GestureResponderEvent } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { DISCOVERY_CATEGORIES, type DiscoverableItem } from '@/features/discovery/data/discoverable-items'
@@ -78,29 +78,37 @@ export function DropsSelectedSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item])
 
+  const touchY = (event: GestureResponderEvent) => event.nativeEvent.pageY ?? event.nativeEvent.locationY
+  const touchTime = (event: GestureResponderEvent) =>
+    Number.isFinite(event.nativeEvent.timestamp) ? event.nativeEvent.timestamp : 0
+
   const handleTouchStart = (event: GestureResponderEvent) => {
-    startYRef.current = event.nativeEvent.pageY
+    startYRef.current = touchY(event)
     startHeightRef.current = currentHeightRef.current
-    startTimeRef.current = event.nativeEvent.timestamp
+    startTimeRef.current = touchTime(event)
   }
 
   const handleTouchMove = (event: GestureResponderEvent) => {
-    const pageY = event.nativeEvent.pageY
+    const pageY = touchY(event)
+    if (!Number.isFinite(pageY) || !Number.isFinite(startYRef.current)) return
     const next = Math.min(Math.max(startHeightRef.current + (startYRef.current - pageY), 0), fullHeight())
+    if (!Number.isFinite(next)) return
     currentHeightRef.current = next
     heightAnim.setValue(next)
   }
 
   const handleTouchEnd = (event: GestureResponderEvent) => {
-    const dy = event.nativeEvent.pageY - startYRef.current
-    const duration = Math.max(event.nativeEvent.timestamp - startTimeRef.current, 1)
+    const endY = touchY(event)
+    const dy = Number.isFinite(endY) && Number.isFinite(startYRef.current) ? endY - startYRef.current : 0
+    const elapsed = touchTime(event) - startTimeRef.current
+    const duration = Number.isFinite(elapsed) && elapsed > 0 ? elapsed : 0
     const height = currentHeightRef.current
-    const isTap = Math.abs(dy) < 8 && duration < 300
+    const isTap = Math.abs(dy) < 8 && (duration === 0 || duration < 300)
     if (isTap) {
       animateTo(snapRef.current === 'full' ? peekHeight() : fullHeight())
       return
     }
-    const velocity = dy / duration
+    const velocity = duration > 0 ? dy / duration : 0
     if (velocity < -0.5) {
       animateTo(fullHeight())
     } else if (velocity > 0.5) {
@@ -119,7 +127,8 @@ export function DropsSelectedSheet({
 
   const tint = DISCOVERY_CATEGORIES[mountedItem.category].tint
   const backdropOpacity = heightAnim.interpolate({
-    inputRange: [0, peekHeight()],
+    extrapolate: 'clamp',
+    inputRange: [0, Math.max(peekHeight(), 1)],
     outputRange: [0, 0.45],
   })
   const iconColor = mountedItem.category === 'seek-points' ? '#1C1033' : '#FFFFFF'
@@ -141,6 +150,9 @@ export function DropsSelectedSheet({
         <Pressable onPress={onClose} style={{ flex: 1 }} />
       </Animated.View>
       <Animated.View
+        onTouchEnd={handleTouchEnd}
+        onTouchMove={handleTouchMove}
+        onTouchStart={handleTouchStart}
         style={{
           backgroundColor: '#14171C',
           borderTopLeftRadius: 24,
@@ -152,15 +164,11 @@ export function DropsSelectedSheet({
           paddingBottom: insets.bottom + 16,
           position: 'absolute',
           right: 0,
+          touchAction: 'none',
         }}
       >
         <View style={{ alignItems: 'flex-start', flexDirection: 'row', paddingHorizontal: 20 }}>
-          <View
-            onTouchEnd={handleTouchEnd}
-            onTouchMove={handleTouchMove}
-            onTouchStart={handleTouchStart}
-            style={{ flex: 1, touchAction: 'none' }}
-          >
+          <View style={{ flex: 1 }}>
             <View style={{ alignItems: 'center', paddingBottom: 4, paddingTop: 10 }}>
               <View style={{ backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 999, height: 4, width: 36 }} />
             </View>
@@ -191,22 +199,10 @@ export function DropsSelectedSheet({
               </View>
             </View>
           </View>
-          <Pressable
-            accessibilityLabel="Close details"
-            hitSlop={8}
-            onPress={onClose}
-            style={{ marginLeft: 6, marginTop: 20 }}
-          >
-            <MaterialIcons color="rgba(255,255,255,0.55)" name="close" size={20} />
-          </Pressable>
         </View>
-        <ScrollView
-          contentContainerStyle={{ paddingBottom: 8 }}
-          showsVerticalScrollIndicator={false}
-          style={{ flex: 1, paddingHorizontal: 20 }}
-        >
+        <View style={{ flex: 1, paddingHorizontal: 20 }}>
           <DiscoverableItemDetail item={mountedItem} />
-        </ScrollView>
+        </View>
       </Animated.View>
     </View>
   )
