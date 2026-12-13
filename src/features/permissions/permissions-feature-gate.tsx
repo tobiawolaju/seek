@@ -36,6 +36,10 @@ export function PermissionsFeatureGate() {
   const cameraGranted = camera?.granted === true
   const locationGranted = location?.granted === true
   const allGranted = cameraGranted && locationGranted
+  // Permission hooks resolve asynchronously (null while loading). Render a
+  // blank splash-matching screen until they settle so already-granted users
+  // never see the gate flash on launch.
+  const isLoadingPermissions = camera == null || location == null
 
   useEffect(() => {
     let mounted = true
@@ -52,10 +56,9 @@ export function PermissionsFeatureGate() {
   }, [])
 
   useEffect(() => {
-    if (!allGranted) return
-    const timeout = setTimeout(() => router.replace('/home'), 400)
-    return () => clearTimeout(timeout)
-  }, [allGranted])
+    if (!allGranted || isLoadingPermissions) return
+    router.replace('/home')
+  }, [allGranted, isLoadingPermissions])
 
   const requestNotifications = useCallback(async () => {
     try {
@@ -77,6 +80,10 @@ export function PermissionsFeatureGate() {
       await requestNotifications()
     }
   }, [cameraGranted, locationGranted, notificationsGranted, requestCamera, requestLocation, requestNotifications])
+
+  if (isLoadingPermissions) {
+    return <View style={{ backgroundColor: '#050505', flex: 1 }} />
+  }
 
   return (
     <View

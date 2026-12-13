@@ -14,7 +14,7 @@ const TABS: HomeTab[] = [
   { activeIcon: 'photo-camera', icon: 'photo-camera', key: 'camera', label: 'Camera' },
   { activeIcon: 'account-balance-wallet', icon: 'account-balance-wallet', key: 'wallet', label: 'Wallet' },
   { activeIcon: 'bookmark', icon: 'bookmark', key: 'saved', label: 'Saved' },
-  { activeIcon: 'add-circle', icon: 'add-circle', key: 'create', label: 'Map' },
+  { activeIcon: 'map', icon: 'map', key: 'create', label: 'Map' },
 ]
 
 export function HomeFeatureShell() {

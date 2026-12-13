@@ -17,6 +17,14 @@ function savedAgoSuffix(item: DiscoverableItem): string {
 /** Coin/glyph avatar — only token-flavoured items (GeoDrops, token discoveries) get an icon. */
 function ItemAvatar({ item }: { item: DiscoverableItem }) {
   const tint = DISCOVERY_CATEGORIES[item.category].tint
+  // Seek Points mirror the map marker: yellow star on green.
+  if (item.category === 'seek-points') {
+    return (
+      <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: '#4BCC00' }}>
+        <MaterialIcons color="#FFD60A" name="star" size={22} />
+      </View>
+    )
+  }
   if (item.image) {
     return (
       <Image

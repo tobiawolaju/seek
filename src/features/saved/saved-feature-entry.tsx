@@ -1,6 +1,6 @@
 import type { Address } from '@solana/kit'
 import { useMemo, useState } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, View, type LayoutChangeEvent } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import {
@@ -59,26 +59,56 @@ export function SavedFeatureEntry() {
     [categoryFilter],
   )
 
+  // Scroll fade: items near the top of the viewport stay fully opaque;
+  // items approaching the bottom edge fade down to 0.3 opacity.
+  const [scrollY, setScrollY] = useState(0)
+  const [viewportHeight, setViewportHeight] = useState(0)
+  const [itemLayouts, setItemLayouts] = useState<Record<string, { height: number; y: number }>>({})
+
+  const recordLayout = (key: string) => (event: LayoutChangeEvent) => {
+    const { height, y } = event.nativeEvent.layout
+    setItemLayouts((previous) =>
+      previous[key]?.y === y && previous[key]?.height === height ? previous : { ...previous, [key]: { height, y } },
+    )
+  }
+
+  const opacityFor = (key: string) => {
+    const layout = itemLayouts[key]
+    if (!layout || viewportHeight <= 0) return 1
+    const bottomOnScreen = layout.y + layout.height - scrollY
+    const fadeStart = viewportHeight * 0.5
+    if (bottomOnScreen <= fadeStart) return 1
+    const t = Math.min((bottomOnScreen - fadeStart) / (viewportHeight - fadeStart || 1), 1)
+    return 1 - 0.7 * t
+  }
+
   return (
     <View className="flex-1 bg-black">
-      <HomeUiHeader title="Bookmarks" />
+      <HomeUiHeader title="My Engagements" />
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ gap: 12, paddingBottom: 130 + insets.bottom, paddingHorizontal: 20, paddingTop: 8 }}
+        onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
+        onScroll={(event) => setScrollY(event.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
       >
         {categoryFilter === 'all'
           ? assets.map((item) => (
-              <SavedAssetRow
-                amountText={item.symbol === 'SOL' ? solAmountText : undefined}
-                item={item}
+              <View
                 key={item.symbol}
-              />
+                onLayout={recordLayout(`asset-${item.symbol}`)}
+                style={{ opacity: opacityFor(`asset-${item.symbol}`) }}
+              >
+                <SavedAssetRow amountText={item.symbol === 'SOL' ? solAmountText : undefined} item={item} />
+              </View>
             ))
           : null}
         {/* Mixed chronological feed — newest saves first, categories interleaved. */}
         {visibleBookmarks.map((item) => (
-          <DiscoverableItemRow item={item} key={item.id} />
+          <View key={item.id} onLayout={recordLayout(item.id)} style={{ opacity: opacityFor(item.id) }}>
+            <DiscoverableItemRow item={item} />
+          </View>
         ))}
       </ScrollView>
       {/* Actual filter rail in the floating bottom slot (centered, max-width). */}
