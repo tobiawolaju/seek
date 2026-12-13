@@ -10,7 +10,7 @@ export function HomePageWallet() {
 
   return (
     <View className="flex-1 bg-black">
-      <HomeUiHeader title="Wallet" />
+      <HomeUiHeader title="My Portfolio" />
       <View
         className="flex-1"
         style={{ justifyContent: 'flex-end', paddingBottom: insets.bottom + 82, paddingHorizontal: 12 }}

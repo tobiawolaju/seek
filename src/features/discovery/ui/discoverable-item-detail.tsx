@@ -143,7 +143,7 @@ export function DiscoverableItemDetail({ item }: { item: DiscoverableItem }) {
       {item.category === 'note' ? (
         <View style={{ gap: 8 }}>
           <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>
+            <Text style={{ color: '#9333EA', fontSize: 14, fontWeight: '700' }}>
               {item.author ?? 'Anonymous wallet'}
             </Text>
             {item.savedAgoHours !== undefined ? (

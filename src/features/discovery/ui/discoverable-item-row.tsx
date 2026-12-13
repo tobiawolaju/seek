@@ -107,7 +107,9 @@ function TweetRow({ item }: { item: DiscoverableItem }) {
   return (
     <View className="flex-1 gap-1">
       <View className="flex-row items-baseline gap-1.5">
-        <Text className="text-sm font-bold text-white">{item.author ?? 'Anonymous wallet'}</Text>
+        <Text className="text-sm font-bold" style={{ color: '#9333EA' }}>
+          {item.author ?? 'Anonymous wallet'}
+        </Text>
         <Text className="text-xs text-white/40">· {headerTime}</Text>
       </View>
       <Text className="text-[15px] leading-5 text-white/90">{item.title}</Text>
