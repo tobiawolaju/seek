@@ -13,8 +13,8 @@ import { SavedFeatureEntry } from '@/features/saved/saved-feature-entry'
 const TABS: HomeTab[] = [
   { activeIcon: 'view-in-ar', icon: 'view-in-ar', key: 'camera', label: 'Camera' },
   { activeIcon: 'credit-card', icon: 'credit-card', key: 'wallet', label: 'Wallet' },
-  { activeIcon: 'star', icon: 'star', key: 'saved', label: 'Saved' },
-  { activeIcon: 'public', icon: 'public', key: 'create', label: 'Map' },
+  { activeIcon: 'star-border', icon: 'star-border', key: 'saved', label: 'Saved' },
+  { activeIcon: 'near-me', icon: 'near-me', key: 'create', label: 'Map' },
 ]
 
 export function HomeFeatureShell() {

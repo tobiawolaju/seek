@@ -147,28 +147,26 @@ export function DiscoverableItemDetail({ item }: { item: DiscoverableItem }) {
               {item.author ?? 'Anonymous wallet'}
             </Text>
             {item.savedAgoHours !== undefined ? (
-              <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 12 }}>
-                {`· ${formatSavedAgo(item.savedAgoHours)}`}
-              </Text>
+              <Text style={{ color: '#A855F7', fontSize: 12 }}>{`· ${formatSavedAgo(item.savedAgoHours)}`}</Text>
             ) : null}
           </View>
-          <Text style={{ color: 'rgba(255,255,255,0.92)', fontSize: 15, lineHeight: 22 }}>{item.title}</Text>
-          <Text style={{ color: FAINT, fontSize: 12 }}>{item.subtitle}</Text>
+          <Text style={{ color: '#C084FC', fontSize: 15, lineHeight: 22 }}>{item.title}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12 }}>{item.subtitle}</Text>
           <View style={{ flexDirection: 'row', gap: 20, paddingTop: 4 }}>
             <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6 }}>
-              <MaterialIcons color={FAINT} name="chat-bubble-outline" size={15} />
-              <Text style={{ color: MUTED, fontSize: 12 }}>{item.amountText}</Text>
+              <MaterialIcons color="rgba(255,255,255,0.7)" name="forum" size={15} />
+              <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12 }}>{item.amountText}</Text>
             </View>
             {item.upvotes ? (
               <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6 }}>
-                <MaterialIcons color={FAINT} name="thumb-up" size={15} />
-                <Text style={{ color: MUTED, fontSize: 12 }}>{item.upvotes}</Text>
+                <MaterialIcons color="rgba(255,255,255,0.7)" name="thumb-up" size={15} />
+                <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12 }}>{item.upvotes}</Text>
               </View>
             ) : null}
             {item.downvotes ? (
               <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6 }}>
-                <MaterialIcons color={FAINT} name="thumb-down" size={15} />
-                <Text style={{ color: MUTED, fontSize: 12 }}>{item.downvotes}</Text>
+                <MaterialIcons color="rgba(255,255,255,0.7)" name="thumb-down" size={15} />
+                <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12 }}>{item.downvotes}</Text>
               </View>
             ) : null}
           </View>

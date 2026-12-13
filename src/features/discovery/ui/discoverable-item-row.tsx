@@ -8,7 +8,7 @@ import {
 } from '@/features/discovery/data/discoverable-items'
 import { PressableScale } from '@/features/shell/ui/pressable-scale'
 
-const ACTION_ICON_COLOR = 'rgba(255,255,255,0.45)'
+const ACTION_ICON_COLOR = 'rgba(255,255,255,0.7)'
 
 function savedAgoSuffix(item: DiscoverableItem): string {
   return item.savedAgoHours !== undefined ? ` · ${formatSavedAgo(item.savedAgoHours)}` : ''
@@ -110,28 +110,34 @@ function TweetRow({ item }: { item: DiscoverableItem }) {
         <Text className="text-sm font-bold" style={{ color: '#9333EA' }}>
           {item.author ?? 'Anonymous wallet'}
         </Text>
-        <Text className="text-xs text-white/40">· {headerTime}</Text>
+        <Text className="text-xs" style={{ color: '#A855F7' }}>
+          · {headerTime}
+        </Text>
       </View>
-      <Text className="text-[15px] leading-5 text-white/90">{item.title}</Text>
-      <Text className="text-xs text-white/45">{item.subtitle}</Text>
+      <Text className="text-[15px] leading-5" style={{ color: '#C084FC' }}>
+        {item.title}
+      </Text>
+      <Text className="text-xs text-white/70">{item.subtitle}</Text>
       <View className="flex-row items-center gap-5 pt-1.5">
         <View className="flex-row items-center gap-1.5">
-          <MaterialIcons color={ACTION_ICON_COLOR} name="chat-bubble-outline" size={14} />
-          <Text className="text-xs text-white/45">{item.amountText}</Text>
+          <MaterialIcons color={ACTION_ICON_COLOR} name="forum" size={14} />
+          <Text className="text-xs text-white/70">{item.amountText}</Text>
         </View>
         {item.upvotes ? (
           <View className="flex-row items-center gap-1.5">
             <MaterialIcons color={ACTION_ICON_COLOR} name="thumb-up" size={14} />
-            <Text className="text-xs text-white/45">{item.upvotes}</Text>
+            <Text className="text-xs text-white/70">{item.upvotes}</Text>
           </View>
         ) : null}
         {item.downvotes ? (
           <View className="flex-row items-center gap-1.5">
             <MaterialIcons color={ACTION_ICON_COLOR} name="thumb-down" size={14} />
-            <Text className="text-xs text-white/45">{item.downvotes}</Text>
+            <Text className="text-xs text-white/70">{item.downvotes}</Text>
           </View>
         ) : null}
-        <Text className="ml-auto text-xs text-white/30">{item.valueText}</Text>
+        <Text className="ml-auto text-xs" style={{ color: '#A855F7' }}>
+          {item.valueText}
+        </Text>
       </View>
     </View>
   )
