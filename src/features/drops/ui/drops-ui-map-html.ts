@@ -63,6 +63,23 @@ export function createDropsMapHtml(
       .mk-img { border-radius: 15%; display: block; height: 36px; object-fit: cover; width: 36px; }
       .mk svg { display: block; height: 19px; width: 19px; }
       .mk-sym { color: #ffffff; font-size: 11px; font-weight: 800; letter-spacing: 0.02em; }
+      .mk-badge {
+        align-items: center;
+        background: #9333EA;
+        border-radius: 999px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+        color: #ffffff;
+        display: flex;
+        font-size: 9px;
+        font-weight: 800;
+        height: 17px;
+        justify-content: center;
+        min-width: 17px;
+        padding: 0 4px;
+        position: absolute;
+        right: -5px;
+        top: -5px;
+      }
       .mk-sq { border-radius: 15%; }
       .mk-cluster {
         background: #232a33;
@@ -182,9 +199,14 @@ export function createDropsMapHtml(
           if (group.length === 1) {
             var asset = group[0];
             var selected = asset.id === selectedId;
+            var badgeHtml = '';
+            if (asset.category === 'note') {
+              var countMatch = String(asset.amount).match(/\d+/);
+              if (countMatch) badgeHtml = '<span class="mk-badge">' + countMatch[0] + '</span>';
+            }
             var icon = L.divIcon({
               className: '',
-              html: '<div class="mk' + (selected ? ' mk-selected' : '') + (asset.category === 'seek-points' ? '' : ' mk-sq') + '" style="background:' + markerBg(asset) + '">' + markerInner(asset) + '</div>',
+              html: '<div class="mk' + (selected ? ' mk-selected' : '') + (asset.category === 'seek-points' ? '' : ' mk-sq') + '" style="background:' + markerBg(asset) + '">' + markerInner(asset) + badgeHtml + '</div>',
               iconAnchor: [18, 18],
               iconSize: [36, 36],
             });

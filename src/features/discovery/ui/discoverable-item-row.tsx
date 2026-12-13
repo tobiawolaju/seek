@@ -119,10 +119,16 @@ function TweetRow({ item }: { item: DiscoverableItem }) {
           <MaterialIcons color={ACTION_ICON_COLOR} name="chat-bubble-outline" size={14} />
           <Text className="text-xs text-white/45">{item.amountText}</Text>
         </View>
-        {item.actionText ? (
+        {item.upvotes ? (
           <View className="flex-row items-center gap-1.5">
-            <MaterialIcons color={ACTION_ICON_COLOR} name="thumb-up-off-alt" size={14} />
-            <Text className="text-xs text-white/45">{item.actionText}</Text>
+            <MaterialIcons color={ACTION_ICON_COLOR} name="thumb-up" size={14} />
+            <Text className="text-xs text-white/45">{item.upvotes}</Text>
+          </View>
+        ) : null}
+        {item.downvotes ? (
+          <View className="flex-row items-center gap-1.5">
+            <MaterialIcons color={ACTION_ICON_COLOR} name="thumb-down" size={14} />
+            <Text className="text-xs text-white/45">{item.downvotes}</Text>
           </View>
         ) : null}
         <Text className="ml-auto text-xs text-white/30">{item.valueText}</Text>

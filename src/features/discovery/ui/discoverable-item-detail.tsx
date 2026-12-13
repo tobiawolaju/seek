@@ -159,10 +159,16 @@ export function DiscoverableItemDetail({ item }: { item: DiscoverableItem }) {
               <MaterialIcons color={FAINT} name="chat-bubble-outline" size={15} />
               <Text style={{ color: MUTED, fontSize: 12 }}>{item.amountText}</Text>
             </View>
-            {item.actionText ? (
+            {item.upvotes ? (
               <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6 }}>
-                <MaterialIcons color={FAINT} name="thumb-up-off-alt" size={15} />
-                <Text style={{ color: MUTED, fontSize: 12 }}>{item.actionText}</Text>
+                <MaterialIcons color={FAINT} name="thumb-up" size={15} />
+                <Text style={{ color: MUTED, fontSize: 12 }}>{item.upvotes}</Text>
+              </View>
+            ) : null}
+            {item.downvotes ? (
+              <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6 }}>
+                <MaterialIcons color={FAINT} name="thumb-down" size={15} />
+                <Text style={{ color: MUTED, fontSize: 12 }}>{item.downvotes}</Text>
               </View>
             ) : null}
           </View>

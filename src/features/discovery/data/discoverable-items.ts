@@ -55,8 +55,10 @@ export type DiscoverableItem = {
   savedAgoHours?: number
   /** Note author (truncated wallet) for tweet-style rendering. */
   author?: string
-  /** Secondary note action count, e.g. '19 thanks'. */
-  actionText?: string
+  /** Note upvote count (tweet-style actions). */
+  upvotes?: string
+  /** Note downvote count (tweet-style actions). */
+  downvotes?: string
   /** Seek Points level-progress fraction (0–1) rendered as a progress bar. */
   progress?: number
 }
@@ -201,7 +203,8 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     subtitle: 'Marina waterfront',
     author: '8Hd…3mZk',
     amountText: '12 replies',
-    actionText: '19 thanks',
+    upvotes: '19',
+    downvotes: '2',
     valueText: '7d left',
     glyph: 'NT',
     latOffset: 0.0021,
@@ -216,7 +219,8 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     subtitle: 'On the SOL drop · Lekki Phase 1',
     author: 'QwEr…77Pp',
     amountText: '3 replies',
-    actionText: '6 thanks',
+    upvotes: '6',
+    downvotes: '0',
     valueText: '1d left',
     glyph: 'NT',
     latOffset: -0.0009,
@@ -230,7 +234,8 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     subtitle: 'Lekki Conservation Centre',
     author: '5Rt…9sKd',
     amountText: '4 replies',
-    actionText: '28 thanks',
+    upvotes: '28',
+    downvotes: '1',
     valueText: '5d left',
     glyph: 'NT',
     latOffset: 0.0042,
