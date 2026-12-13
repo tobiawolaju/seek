@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import type { ComponentProps } from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native'
+import { Animated, Easing, Platform, Pressable, View } from 'react-native'
 import type { ViewStyle } from 'react-native'
 
 import { m3Shape } from '@/features/shell/data-access/material3'
@@ -176,20 +176,9 @@ export function HomeUiTabBar({
                 <MaterialIcons
                   color="#FFFFFF"
                   name={active ? tab.activeIcon : tab.icon}
-                  size={20}
+                  size={24}
                   style={{ opacity: active ? 1 : 0.65 }}
                 />
-                <Text
-                  style={{
-                    color: '#FFFFFF',
-                    fontSize: 9,
-                    fontWeight: '600',
-                    marginTop: 1,
-                    opacity: active ? 1 : 0.5,
-                  }}
-                >
-                  {tab.label}
-                </Text>
               </Pressable>
             )
           })}

@@ -154,7 +154,7 @@ const INFO_XML = `<?xml version="1.0" encoding="utf-8"?>
     android:resizeMode="horizontal|vertical"
     android:targetCellHeight="2"
     android:targetCellWidth="4"
-    android:updatePeriodMillis="0" />
+    android:updatePeriodMillis="1800000" />
 `
 
 const STRINGS_XML = `<?xml version="1.0" encoding="utf-8"?>

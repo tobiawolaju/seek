@@ -147,6 +147,11 @@ export function DropsSelectedSheet({
     inputRange: [peek, peek + 140],
     outputRange: [1, 0],
   })
+  const cornerRadius = heightAnim.interpolate({
+    extrapolate: 'clamp',
+    inputRange: [peek, fullHeight()],
+    outputRange: [24, 0],
+  })
   const iconColor = mountedItem.category === 'seek-points' ? '#1C1033' : '#FFFFFF'
 
   return (
@@ -171,8 +176,8 @@ export function DropsSelectedSheet({
         onTouchStart={handleTouchStart}
         style={{
           backgroundColor: '#14171C',
-          borderTopLeftRadius: 24,
-          borderTopRightRadius: 24,
+          borderTopLeftRadius: cornerRadius,
+          borderTopRightRadius: cornerRadius,
           bottom: 0,
           height: heightAnim,
           left: 0,

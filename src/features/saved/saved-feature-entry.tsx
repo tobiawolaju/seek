@@ -136,7 +136,7 @@ export function SavedFeatureEntry() {
                   onPress={() => setCategoryFilter(filter.key)}
                   style={{
                     alignItems: 'center',
-                    backgroundColor: selected ? '#FFFFFF' : 'rgba(10,12,14,0.78)',
+                    backgroundColor: selected ? '#9945FF' : 'rgba(10,12,14,0.78)',
                     borderColor: 'rgba(255,255,255,0.14)',
                     borderRadius: 999,
                     borderWidth: selected ? 0 : 1,
@@ -147,7 +147,7 @@ export function SavedFeatureEntry() {
                 >
                   <Text
                     style={{
-                      color: selected ? '#0B0F0D' : 'rgba(255,255,255,0.88)',
+                      color: selected ? '#FFFFFF' : 'rgba(255,255,255,0.88)',
                       fontSize: 15,
                       fontWeight: '600',
                     }}
