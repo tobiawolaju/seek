@@ -386,3 +386,16 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
 
 /** The bookmarked subset shown on the Bookmarks page. */
 export const BOOKMARKED_ITEMS: DiscoverableItem[] = DISCOVERABLE_ITEMS.filter((item) => item.saved)
+
+/** Category + free-text predicate shared by the Map search/filters UI. */
+export function matchesDiscoverableFilter(
+  item: DiscoverableItem,
+  category: DiscoverableCategory | 'all',
+  query: string,
+): boolean {
+  if (category !== 'all' && item.category !== category) return false
+  const normalized = query.trim().toLowerCase()
+  if (!normalized) return true
+  const haystack = `${item.title} ${item.subtitle} ${item.amountText} ${item.category}`.toLowerCase()
+  return haystack.includes(normalized)
+}

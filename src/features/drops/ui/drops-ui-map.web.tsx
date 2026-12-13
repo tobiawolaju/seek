@@ -1,14 +1,79 @@
-import { createElement } from 'react'
+import { createElement, useCallback, useEffect, useMemo, useRef } from 'react'
 import { View } from 'react-native'
 
 import { createDropsMapHtml, type DropsMapCoords } from '@/features/drops/ui/drops-ui-map-html'
 
-export function DropsUiMap({ coords }: { coords: DropsMapCoords }) {
-  const html = createDropsMapHtml(coords)
+export type DropsUiMapProps = {
+  coords: DropsMapCoords
+  categoryFilter: string
+  searchQuery: string
+  selectedId: string | null
+  onSelectItem: (id: string | null) => void
+}
+
+/**
+ * Web Leaflet map in an iframe. Same bridge contract as native: the page
+ * postMessages selections out; filters/selection are posted in. Initial
+ * filter/selection state is baked into the generated HTML.
+ */
+export function DropsUiMap({ categoryFilter, coords, onSelectItem, searchQuery, selectedId }: DropsUiMapProps) {
+  const iframeRef = useRef<HTMLIFrameElement | null>(null)
+  const latestRef = useRef({ categoryFilter, searchQuery, selectedId })
+
+  useEffect(() => {
+    latestRef.current = { categoryFilter, searchQuery, selectedId }
+  }, [categoryFilter, searchQuery, selectedId])
+
+  const html = useMemo(
+    () => createDropsMapHtml(coords, { category: categoryFilter, query: searchQuery, selectedId }),
+    // Only coords regenerate the document; later state changes go via postMessage.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [coords],
+  )
+
+  const postFilter = useCallback(() => {
+    iframeRef.current?.contentWindow?.postMessage(
+      {
+        category: latestRef.current.categoryFilter,
+        query: latestRef.current.searchQuery,
+        type: 'discovery-filter',
+      },
+      '*',
+    )
+  }, [])
+
+  const postSelection = useCallback(() => {
+    iframeRef.current?.contentWindow?.postMessage({ id: latestRef.current.selectedId, type: 'discovery-select' }, '*')
+  }, [])
+
+  useEffect(() => {
+    const listener = (event: MessageEvent) => {
+      const data = event.data as { id?: string; type?: string } | null
+      if (!data) return
+      if (data.type === 'select' && data.id) onSelectItem(data.id)
+      if (data.type === 'background') onSelectItem(null)
+    }
+    window.addEventListener('message', listener)
+    return () => window.removeEventListener('message', listener)
+  }, [onSelectItem])
+
+  useEffect(() => {
+    postFilter()
+  }, [categoryFilter, searchQuery, postFilter])
+
+  useEffect(() => {
+    postSelection()
+  }, [selectedId, postSelection])
+
+  const setIframeRef = useCallback((node: HTMLIFrameElement | null) => {
+    iframeRef.current = node
+  }, [])
 
   return (
     <View style={{ flex: 1 }}>
+      {/* eslint-disable-next-line react-hooks/refs -- ref callbacks run at commit time, not render */}
       {createElement('iframe', {
+        ref: setIframeRef,
         srcDoc: html,
         style: { border: '0', height: '100%', width: '100%' },
         title: 'OpenStreetMap preview',

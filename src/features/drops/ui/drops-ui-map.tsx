@@ -1,17 +1,82 @@
+import { useEffect, useMemo, useRef, type ComponentRef } from 'react'
 import { View } from 'react-native'
-import { WebView } from 'react-native-webview'
+import { WebView, type WebViewMessageEvent } from 'react-native-webview'
 
 import { createDropsMapHtml, type DropsMapCoords } from '@/features/drops/ui/drops-ui-map-html'
 
-export function DropsUiMap({ coords }: { coords: DropsMapCoords }) {
+export type DropsUiMapProps = {
+  coords: DropsMapCoords
+  /** Active category filter ('all' or a DiscoverableCategory). */
+  categoryFilter: string
+  searchQuery: string
+  /** Selected item id, or null — highlighted on the map. */
+  selectedId: string | null
+  /** Called with the tapped marker id, or null when the map background is tapped. */
+  onSelectItem: (id: string | null) => void
+}
+
+/**
+ * Native Leaflet map in a WebView. Marker taps arrive via postMessage;
+ * filter/selection state is pushed back into the page with injected JS.
+ */
+export function DropsUiMap({ categoryFilter, coords, onSelectItem, searchQuery, selectedId }: DropsUiMapProps) {
+  const webViewRef = useRef<ComponentRef<typeof WebView>>(null)
+  const latestRef = useRef({ categoryFilter, searchQuery, selectedId })
+
+  useEffect(() => {
+    latestRef.current = { categoryFilter, searchQuery, selectedId }
+  }, [categoryFilter, searchQuery, selectedId])
+
+  const applyFilter = () => {
+    const { categoryFilter: category, searchQuery: query } = latestRef.current
+    webViewRef.current?.injectJavaScript(
+      `window.applyDiscoveryFilter && window.applyDiscoveryFilter(${JSON.stringify(category)}, ${JSON.stringify(query)}); true;`,
+    )
+  }
+
+  const applySelection = () => {
+    webViewRef.current?.injectJavaScript(
+      `window.setDiscoverySelection && window.setDiscoverySelection(${JSON.stringify(latestRef.current.selectedId)}); true;`,
+    )
+  }
+
+  useEffect(() => {
+    applyFilter()
+  }, [categoryFilter, searchQuery])
+
+  useEffect(() => {
+    applySelection()
+  }, [selectedId])
+
+  const html = useMemo(
+    () => createDropsMapHtml(coords, { category: categoryFilter, query: searchQuery, selectedId }),
+    // Only coords regenerate the document; later state changes go via injected JS.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [coords],
+  )
+
   return (
     <View style={{ flex: 1 }}>
       <WebView
         domStorageEnabled
         javaScriptEnabled
         mixedContentMode="always"
+        onLoadEnd={() => {
+          applyFilter()
+          applySelection()
+        }}
+        onMessage={(event: WebViewMessageEvent) => {
+          try {
+            const data = JSON.parse(event.nativeEvent.data) as { id?: string; type?: string }
+            if (data.type === 'select' && data.id) onSelectItem(data.id)
+            if (data.type === 'background') onSelectItem(null)
+          } catch {
+            // ignore malformed bridge messages
+          }
+        }}
         originWhitelist={['*']}
-        source={{ html: createDropsMapHtml(coords) }}
+        ref={webViewRef}
+        source={{ html }}
         style={{ backgroundColor: '#0b0f0d', flex: 1 }}
       />
     </View>

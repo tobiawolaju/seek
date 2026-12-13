@@ -14,13 +14,14 @@ const TABS: HomeTab[] = [
   { activeIcon: 'photo-camera', icon: 'photo-camera', key: 'camera', label: 'Camera' },
   { activeIcon: 'account-balance-wallet', icon: 'account-balance-wallet', key: 'wallet', label: 'Wallet' },
   { activeIcon: 'bookmark', icon: 'bookmark', key: 'saved', label: 'Saved' },
-  { activeIcon: 'add-circle', icon: 'add-circle', key: 'create', label: 'Create' },
+  { activeIcon: 'add-circle', icon: 'add-circle', key: 'create', label: 'Map' },
 ]
 
 export function HomeFeatureShell() {
   const insets = useSafeAreaInsets()
   const [activeIndex, setActiveIndex] = useState(0)
   const [navIndex, setNavIndex] = useState(0)
+  const [mapSheetOpen, setMapSheetOpen] = useState(false)
 
   useWelcomeNotification()
 
@@ -33,7 +34,7 @@ export function HomeFeatureShell() {
     <ArFeatureCamera key="camera" active={activeIndex === 0} />,
     <HomePageWallet key="wallet" />,
     <SavedFeatureEntry key="saved" />,
-    <DropsFeatureCreate key="create" />,
+    <DropsFeatureCreate key="create" onSheetOpenChange={setMapSheetOpen} />,
   ]
 
   return (
@@ -45,7 +46,13 @@ export function HomeFeatureShell() {
         pages={pages}
         scrollEnabled={TABS[activeIndex]?.key !== 'create'}
       />
-      <HomeUiTabBar activeIndex={navIndex} bottomInset={insets.bottom} onSelect={setActiveIndex} tabs={TABS} />
+      <HomeUiTabBar
+        activeIndex={navIndex}
+        bottomInset={insets.bottom}
+        hidden={mapSheetOpen && activeIndex === 3}
+        onSelect={setActiveIndex}
+        tabs={TABS}
+      />
     </View>
   )
 }

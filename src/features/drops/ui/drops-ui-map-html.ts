@@ -7,60 +7,34 @@ export type DropsMapCoords = {
 
 const DEFAULT_COORDS: DropsMapCoords = { latitude: 6.5244, longitude: 3.3792 }
 
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-}
-
 /**
- * Heterogeneous pin shapes per category — no fabricated glyph "icons" for
- * items that have none, and no borders anywhere. Real token images sit
- * inside a CoinGecko-green pill with their text; everything else is told
- * apart by container shape: solid diamond (Seek Points), purple speech
- * bubble carrying the note text (Notes), text-only pill (Sponsored),
- * pointed tag (Opportunities), green pointed tag (image-less tokens),
- * colour swatch (text Discoveries). All pin visuals are 20px.
+ * Compact category markers (36px circles, subtle shadow) + screen-space
+ * grid clustering. The map stays the visual hero: markers communicate
+ * category only — all detail lives in the native bottom sheet, opened via
+ * the postMessage bridge ({type:'select', id} / {type:'background'}).
+ * React Native drives this page back through `applyDiscoveryFilter` /
+ * `setDiscoverySelection` (injected JS on native, postMessage on web).
+ * Basemap: CARTO dark matter tiles under the same Leaflet library.
  */
-function pinShapeFor(item: (typeof DISCOVERABLE_ITEMS)[number]): string {
-  switch (item.category) {
-    case 'note':
-      return 'bubble'
-    case 'seek-points':
-      return 'diamond'
-    case 'sponsored':
-      return 'pill'
-    case 'opportunity':
-      return 'tag'
-    case 'discovery':
-      return item.image ? 'coin' : 'bar'
-    case 'geodrop':
-      return item.image ? 'coin' : 'tag-green'
-  }
-}
-
-export function createDropsMapHtml(coords: DropsMapCoords) {
+export function createDropsMapHtml(
+  coords: DropsMapCoords,
+  initialState?: { category?: string; query?: string; selectedId?: string | null },
+) {
   const latitude = coords?.latitude ?? DEFAULT_COORDS!.latitude
   const longitude = coords?.longitude ?? DEFAULT_COORDS!.longitude
   const markers = DISCOVERABLE_ITEMS.map((item) => ({
     amount: item.amountText,
-    badge: item.badge,
-    bubbleText: item.title.length > 46 ? `${item.title.slice(0, 45)}…` : item.title,
-    categoryLabel: DISCOVERY_CATEGORIES[item.category].label,
+    category: item.category,
     glyph: item.glyph,
+    id: item.id,
     image: item.image,
     lat: latitude + item.latOffset,
     lng: longitude + item.lngOffset,
-    shape: pinShapeFor(item),
     subtitle: item.subtitle,
     tint: DISCOVERY_CATEGORIES[item.category].tint,
     title: item.title,
     value: item.valueText,
   }))
-  const legend = Object.values(DISCOVERY_CATEGORIES)
-    .map(
-      (category) =>
-        `<span class="legend-item"><span class="legend-dot" style="background:${category.tint}"></span>${escapeHtml(category.label)}</span>`,
-    )
-    .join('')
 
   return `<!DOCTYPE html>
 <html>
@@ -70,197 +44,208 @@ export function createDropsMapHtml(coords: DropsMapCoords) {
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
       html, body { height: 100%; margin: 0; background: #0b0f0d; }
-      #map { height: 100%; width: 100%; background: #0b0f0d; }
+      #map { height: 100%; width: 100%; background: #0b0f0d; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
       .leaflet-control-attribution { background: rgba(0,0,0,0.55); color: rgba(255,255,255,0.6); font-size: 9px; }
       .leaflet-control-attribution a { color: rgba(255,255,255,0.75); }
-      .asset-marker {
+      .mk {
         align-items: center;
-        background: rgba(8,10,12,0.88);
-        border-radius: 999px;
+        border-radius: 50%;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.45);
         cursor: pointer;
         display: flex;
-        gap: 6px;
-        padding: 5px 10px 5px 6px;
-        transform-origin: 17px 50%;
-        will-change: transform;
-        -webkit-tap-highlight-color: transparent;
-      }
-      .asset-logo {
-        border-radius: 15%;
-        flex: 0 0 20px;
-        height: 20px;
-        object-fit: cover;
-        width: 20px;
-      }
-      .pin-diamond {
-        border-radius: 3px;
-        flex: 0 0 auto;
-        height: 15px;
-        margin: 0 3px;
-        transform: rotate(45deg);
-        width: 15px;
-      }
-      .pin-swatch {
-        border-radius: 15%;
-        flex: 0 0 20px;
-        height: 20px;
-        width: 20px;
-      }
-      .asset-bubble {
-        background: var(--bubble-bg);
-        border-radius: 12px;
-        color: #ffffff;
-        cursor: pointer;
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        font-size: 10.5px;
-        line-height: 1.3;
-        max-width: 168px;
-        padding: 7px 9px;
+        height: 36px;
+        justify-content: center;
+        overflow: visible;
         position: relative;
-        transform-origin: 22px 80%;
-        will-change: transform;
+        width: 36px;
         -webkit-tap-highlight-color: transparent;
       }
-      .asset-bubble::after {
-        background: var(--bubble-bg);
+      .mk-img { border-radius: 15%; display: block; height: 36px; object-fit: cover; width: 36px; }
+      .mk svg { display: block; height: 19px; width: 19px; }
+      .mk-sym { color: #ffffff; font-size: 11px; font-weight: 800; letter-spacing: 0.02em; }
+      .mk-cluster {
+        background: #232a33;
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 800;
+        height: 42px;
+        width: 42px;
+      }
+      .mk-selected { box-shadow: 0 0 0 2.5px #ffffff, 0 6px 18px rgba(0,0,0,0.5); }
+      .mk-selected::after {
+        animation: mk-pulse 1.8s ease-out infinite;
+        border: 2px solid rgba(255,255,255,0.75);
+        border-radius: 50%;
         content: '';
-        height: 9px;
-        left: 13px;
+        inset: -3px;
+        opacity: 0;
         position: absolute;
-        top: calc(100% - 6px);
-        transform: rotate(45deg);
-        width: 9px;
       }
-      .asset-text {
-        display: flex;
-        flex: 0 0 auto;
-        flex-direction: column;
+      @keyframes mk-pulse {
+        0% { opacity: 0.9; transform: scale(0.88); }
+        70% { opacity: 0; transform: scale(1.3); }
+        100% { opacity: 0; transform: scale(1.3); }
       }
-      .asset-amount {
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        font-size: 10px;
-        font-weight: 700;
-        line-height: 1.15;
-        white-space: nowrap;
-      }
-      .asset-price {
-        color: rgba(255,255,255,0.7);
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        font-size: 8.5px;
-        line-height: 1.2;
-        white-space: nowrap;
-      }
-      .leaflet-popup-content-wrapper { background: #151a20; border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,0.5); color: #ffffff; }
-      .leaflet-popup-content { margin: 12px 14px; }
-      .leaflet-popup-tip { background: #151a20; }
-      .leaflet-popup-close-button { color: rgba(255,255,255,0.65) !important; }
-      .asset-popup { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 170px; }
-      .asset-popup-title { color: #ffffff; font-size: 13px; font-weight: 700; line-height: 1.3; }
-      .asset-popup-subtitle { color: rgba(255,255,255,0.55); font-size: 11px; line-height: 1.35; margin-top: 2px; }
-      .asset-popup-meta { font-size: 11px; font-weight: 700; margin-top: 6px; }
-      .asset-popup-badge { border-radius: 999px; display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: 0.06em; margin-top: 6px; padding: 2px 7px; text-transform: uppercase; }
-      .map-legend {
-        background: rgba(0,0,0,0.72);
-        border-radius: 12px;
-        bottom: 30px;
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-        left: 10px;
-        padding: 9px 11px;
-        pointer-events: none;
-        position: fixed;
-        z-index: 1000;
-      }
-      .legend-item { align-items: center; color: rgba(255,255,255,0.85); display: flex; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 10px; font-weight: 600; gap: 7px; }
-      .legend-dot { border-radius: 50%; flex: 0 0 8px; height: 8px; width: 8px; }
     </style>
   </head>
   <body>
     <div id="map"></div>
-    <div class="map-legend">${legend}</div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-      const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([${latitude}, ${longitude}], 16);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      var map = L.map('map', { zoomControl: false, attributionControl: true }).setView([${latitude}, ${longitude}], 16);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
         maxZoom: 19,
-        attribution: '&copy; OpenStreetMap contributors',
+        subdomains: 'abcd',
       }).addTo(map);
 
-      const assets = ${JSON.stringify(markers)};
+      var assets = ${JSON.stringify(markers)};
+
+      var ICONS = {
+        star: '<svg viewBox="0 0 24 24" fill="#1c1033"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.2 5.8 20.9l1.6-7L2 9.2l7.1-.6z"/></svg>',
+        chat: '<svg viewBox="0 0 24 24" fill="#ffffff"><path d="M20 2H4a2 2 0 00-2 2v18l4-4h14a2 2 0 002-2V4a2 2 0 00-2-2z"/></svg>',
+        megaphone: '<svg viewBox="0 0 24 24" fill="#ffffff"><path d="M3 10v4h4l9 4.6V5.4L7 10H3zm14.5-3.2a4.5 4.5 0 010 10.4l-1.2-1.7a2.8 2.8 0 000-7zM19.8 4a8 8 0 010 16l-1.2-1.7a6 6 0 000-12.6L19.8 4z"/></svg>',
+        bolt: '<svg viewBox="0 0 24 24" fill="#ffffff"><path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>',
+        briefcase: '<svg viewBox="0 0 24 24"><rect x="3" y="7.5" width="18" height="12" rx="2" fill="#ffffff"/><rect x="8.5" y="3.5" width="7" height="4.5" rx="1.2" fill="#ffffff"/><rect x="10.2" y="12.2" width="3.6" height="2.1" rx="1" fill="CASEBG"/></svg>',
+      };
 
       function esc(text) {
         return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
 
-      assets.forEach(function (asset) {
-        let html;
-        let iconSize = [150, 40];
-        let iconAnchor = [20, 20];
-        if (asset.shape === 'bubble') {
-          html =
-            '<div class="asset-bubble" style="--bubble-bg:' + asset.tint + '">' +
-            esc(asset.bubbleText) +
-            '</div>';
-          iconSize = [176, 72];
-          iconAnchor = [22, 36];
-        } else {
-          const isGreen = asset.shape === 'coin' || asset.shape === 'tag-green';
-          const avatar =
-            asset.shape === 'coin'
-              ? '<img class="asset-logo" src="' + esc(asset.image) + '" alt="" />'
-              : asset.shape === 'diamond'
-                ? '<div class="pin-diamond" style="background:' + asset.tint + '"></div>'
-                : asset.shape === 'bar'
-                  ? '<div class="pin-swatch" style="background:' + asset.tint + '"></div>'
-                  : '';
-          const containerStyle =
-            asset.shape === 'coin'
-              ? 'background:#8DC63F'
-              : asset.shape === 'tag-green'
-                ? 'background:#8DC63F; clip-path:polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%); padding-left:18px'
-                : asset.shape === 'tag'
-                  ? 'clip-path:polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%); padding-left:18px'
-                  : '';
-          const amountColor = isGreen ? '#13250a' : asset.tint;
-          const valueStyle = isGreen ? ' style="color:rgba(0,0,0,0.62)"' : '';
-          html =
-            '<div class="asset-marker"' + (containerStyle ? ' style="' + containerStyle + '"' : '') + '>' +
-            avatar +
-            '<div class="asset-text">' +
-            '<span class="asset-amount" style="color:' + amountColor + '">' + esc(asset.amount) + '</span>' +
-            '<span class="asset-price"' + valueStyle + '>' + esc(asset.value) + '</span>' +
-            '</div>' +
-            '</div>';
-        }
-        const icon = L.divIcon({
-          className: '',
-          iconAnchor: iconAnchor,
-          iconSize: iconSize,
-          html: html,
-        });
-        const marker = L.marker([asset.lat, asset.lng], { icon: icon }).addTo(map);
-        marker.bindPopup(
-          '<div class="asset-popup">' +
-            '<div class="asset-popup-title">' + esc(asset.title) + '</div>' +
-            '<div class="asset-popup-subtitle">' + esc(asset.subtitle) + '</div>' +
-            '<div class="asset-popup-meta" style="color:' + asset.tint + '">' + esc(asset.amount) + ' · ' + esc(asset.value) + '</div>' +
-            (asset.badge ? '<span class="asset-popup-badge" style="background:' + asset.tint + '26; color:' + asset.tint + '">' + esc(asset.badge) + '</span>' : '') +
-            '<div class="asset-popup-subtitle" style="margin-top:6px">' + esc(asset.categoryLabel) + '</div>' +
-            '</div>'
-        );
-        marker.on('click', function () {
-          const node = marker.getElement() && marker.getElement().querySelector('.asset-marker, .asset-bubble');
-          if (!node || !node.animate) return;
-          if (node.getAnimations) {
-            node.getAnimations().forEach(function (animation) { animation.cancel(); });
+      function postToParent(payload) {
+        try {
+          if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+            window.ReactNativeWebView.postMessage(JSON.stringify(payload));
+            return;
           }
-          node.animate(
-            [{ transform: 'scale(0.7)' }, { transform: 'scale(1)' }],
-            { duration: 250, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
-          );
+        } catch (e) {}
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage(payload, '*');
+          }
+        } catch (e) {}
+      }
+
+      var filterCategory = ${JSON.stringify(initialState?.category ?? 'all')};
+      var filterQuery = ${JSON.stringify((initialState?.query ?? '').trim().toLowerCase())};
+      var selectedId = ${JSON.stringify(initialState?.selectedId ?? null)};
+      var lastMarkerTapAt = 0;
+      var layerGroup = null;
+
+      function isVisible(asset) {
+        if (filterCategory !== 'all' && asset.category !== filterCategory) return false;
+        if (!filterQuery) return true;
+        var haystack = (asset.title + ' ' + asset.subtitle + ' ' + asset.amount + ' ' + asset.category).toLowerCase();
+        return haystack.indexOf(filterQuery) !== -1;
+      }
+
+      function markerInner(asset) {
+        if ((asset.category === 'geodrop' || asset.category === 'discovery') && asset.image) {
+          return '<img class="mk-img" src="' + esc(asset.image) + '" alt="" />';
+        }
+        if (asset.category === 'geodrop') {
+          return '<span class="mk-sym">' + esc(asset.glyph) + '</span>';
+        }
+        if (asset.category === 'seek-points') return ICONS.star;
+        if (asset.category === 'note') return ICONS.chat;
+        if (asset.category === 'sponsored') return ICONS.megaphone;
+        if (asset.category === 'opportunity') return ICONS.briefcase.replace('CASEBG', asset.tint);
+        return ICONS.bolt;
+      }
+
+      function markerBg(asset) {
+        if (asset.category === 'geodrop' || ((asset.category === 'discovery') && asset.image)) return '#8DC63F';
+        return asset.tint;
+      }
+
+      function renderMarkers() {
+        if (layerGroup) map.removeLayer(layerGroup);
+        layerGroup = L.layerGroup();
+        var cell = 56;
+        var grid = {};
+        var order = [];
+        assets.forEach(function (asset) {
+          if (!isVisible(asset)) return;
+          var point = map.latLngToContainerPoint([asset.lat, asset.lng]);
+          var key = Math.floor(point.x / cell) + ':' + Math.floor(point.y / cell);
+          if (!grid[key]) { grid[key] = []; order.push(key); }
+          grid[key].push(asset);
         });
+        order.forEach(function (key) {
+          var group = grid[key];
+          if (group.length === 1) {
+            var asset = group[0];
+            var selected = asset.id === selectedId;
+            var icon = L.divIcon({
+              className: '',
+              html: '<div class="mk' + (selected ? ' mk-selected' : '') + '" style="background:' + markerBg(asset) + '">' + markerInner(asset) + '</div>',
+              iconAnchor: [18, 18],
+              iconSize: [36, 36],
+            });
+            var marker = L.marker([asset.lat, asset.lng], { icon: icon }).addTo(layerGroup);
+            marker.on('click', function () {
+              lastMarkerTapAt = Date.now();
+              selectedId = asset.id;
+              renderMarkers();
+              postToParent({ type: 'select', id: asset.id });
+            });
+          } else {
+            var latSum = 0, lngSum = 0;
+            group.forEach(function (a) { latSum += a.lat; lngSum += a.lng; });
+            var center = [latSum / group.length, lngSum / group.length];
+            var clusterIcon = L.divIcon({
+              className: '',
+              html: '<div class="mk mk-cluster">' + group.length + '</div>',
+              iconAnchor: [21, 21],
+              iconSize: [42, 42],
+            });
+            var clusterMarker = L.marker(center, { icon: clusterIcon }).addTo(layerGroup);
+            clusterMarker.on('click', function () {
+              lastMarkerTapAt = Date.now();
+              map.setView(center, Math.min(map.getZoom() + 2, 19), { animate: true });
+            });
+          }
+        });
+        layerGroup.addTo(map);
+      }
+
+      map.on('click', function () {
+        if (Date.now() - lastMarkerTapAt < 350) return;
+        if (selectedId !== null) {
+          selectedId = null;
+          renderMarkers();
+        }
+        postToParent({ type: 'background' });
       });
+      map.on('moveend zoomend', renderMarkers);
+
+      window.applyDiscoveryFilter = function (category, query) {
+        filterCategory = category || 'all';
+        filterQuery = (query || '').trim().toLowerCase();
+        if (selectedId !== null && !assets.some(function (a) { return a.id === selectedId && isVisible(a); })) {
+          selectedId = null;
+          postToParent({ type: 'background' });
+        }
+        renderMarkers();
+      };
+
+      window.setDiscoverySelection = function (id) {
+        selectedId = id;
+        renderMarkers();
+      };
+
+      window.addEventListener('message', function (event) {
+        var data = event.data;
+        if (!data) return;
+        if (data.type === 'discovery-filter') {
+          window.applyDiscoveryFilter(data.category, data.query);
+        } else if (data.type === 'discovery-select') {
+          window.setDiscoverySelection(data.id);
+        }
+      });
+
+      map.whenReady(renderMarkers);
     </script>
   </body>
 </html>`

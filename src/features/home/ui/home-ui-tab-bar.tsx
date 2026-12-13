@@ -1,10 +1,10 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import type { ComponentProps } from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { Animated, Easing, Platform, Pressable, View } from 'react-native'
+import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native'
 import type { ViewStyle } from 'react-native'
 
-import { m3, m3Shape } from '@/features/shell/data-access/material3'
+import { m3Shape } from '@/features/shell/data-access/material3'
 
 export type HomeTab = {
   activeIcon: ComponentProps<typeof MaterialIcons>['name']
@@ -30,16 +30,28 @@ const glassWebStyle =
 export function HomeUiTabBar({
   activeIndex,
   bottomInset,
+  hidden = false,
   onSelect,
   tabs,
 }: {
   activeIndex: number
   bottomInset: number
+  /** Fades the bar out (e.g. while the map sheet is open) without unmounting it. */
+  hidden?: boolean
   onSelect: (index: number) => void
   tabs: HomeTab[]
 }) {
   const [layouts, setLayouts] = useState<TabLayout[]>([])
   const [translateX] = useState(() => new Animated.Value(0))
+  const [opacity] = useState(() => new Animated.Value(1))
+
+  useEffect(() => {
+    Animated.timing(opacity, {
+      duration: 180,
+      toValue: hidden ? 0 : 1,
+      useNativeDriver: Platform.OS !== 'web',
+    }).start()
+  }, [hidden, opacity])
   const hasPositioned = useRef(false)
   const ready = layouts.filter(Boolean).length === tabs.length
   const layout = layouts[activeIndex]
@@ -64,16 +76,18 @@ export function HomeUiTabBar({
   }, [ready, targetX, translateX])
 
   return (
-    <View
+    <Animated.View
+      pointerEvents={hidden ? 'none' : 'auto'}
       style={{
-        backgroundColor: m3.surfaceContainer,
+        backgroundColor: 'rgba(13,16,20,0.92)',
         borderRadius: m3Shape.cornerExtraLarge,
         bottom: Math.max(bottomInset, 10) + 10,
         elevation: 6,
-        left: 12,
+        left: 16,
+        opacity,
         padding: 6,
         position: 'absolute',
-        right: 12,
+        right: 16,
         shadowColor: '#000000',
         shadowOffset: { height: 6, width: 0 },
         shadowOpacity: 0.4,
@@ -154,13 +168,24 @@ export function HomeUiTabBar({
               <MaterialIcons
                 color="#FFFFFF"
                 name={active ? tab.activeIcon : tab.icon}
-                size={24}
-                style={{ opacity: active ? 1 : 0.7 }}
+                size={20}
+                style={{ opacity: active ? 1 : 0.65 }}
               />
+              <Text
+                style={{
+                  color: '#FFFFFF',
+                  fontSize: 9,
+                  fontWeight: '600',
+                  marginTop: 1,
+                  opacity: active ? 1 : 0.5,
+                }}
+              >
+                {tab.label}
+              </Text>
             </Pressable>
           )
         })}
       </View>
-    </View>
+    </Animated.View>
   )
 }
