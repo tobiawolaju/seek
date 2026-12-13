@@ -14,8 +14,6 @@ export interface QrScanPayload {
   timestampMs: number
 }
 
-let debugScanCounter = 0
-
 /**
  * Bridge between the frame-processor worklet and the JS thread.
  *
@@ -114,8 +112,6 @@ function rotatePointsClockwise(
   }
 }
 
-let lastDebugOrientationKey = ''
-
 export function handleQrMarkerScan(payload: QrScanPayload) {
   const { smoother, viewSize } = markerSession
 
@@ -139,30 +135,7 @@ export function handleQrMarkerScan(payload: QrScanPayload) {
     const uprightWidth = isSideways ? payload.sourceHeight : payload.sourceWidth
     const uprightHeight = isSideways ? payload.sourceWidth : payload.sourceHeight
     const targetDegrees = deviceTargetRotationDegrees(markerSession.deviceOrientation)
-    const rawPoints = payload.points.slice(0, 4)
-    const display = rotatePointsClockwise(rawPoints, uprightWidth, uprightHeight, targetDegrees)
-
-    // Temporary rotation diagnostics: log whenever the orientation state
-    // changes (plus a slow heartbeat) while verifying rolled registration.
-    debugScanCounter += 1
-    const orientationKey = `${payload.orientation}|${markerSession.deviceOrientation}|${targetDegrees}`
-    if (orientationKey !== lastDebugOrientationKey || debugScanCounter % 120 === 0) {
-      lastDebugOrientationKey = orientationKey
-      console.log(
-        '[ARDBG]',
-        JSON.stringify({
-          orientation: payload.orientation,
-          deviceOrientation: markerSession.deviceOrientation,
-          targetDegrees,
-          source: [payload.sourceWidth, payload.sourceHeight],
-          upright: [uprightWidth, uprightHeight],
-          display: [display.width, display.height],
-          view: [viewSize.width, viewSize.height],
-          raw: rawPoints,
-          displayPoints: display.points,
-        }),
-      )
-    }
+    const display = rotatePointsClockwise(payload.points.slice(0, 4), uprightWidth, uprightHeight, targetDegrees)
     const viewPoints = display.points.map((point) =>
       mapCoverPoint(point, display.width, display.height, viewSize.width, viewSize.height),
     )
