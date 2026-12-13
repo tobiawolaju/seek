@@ -96,6 +96,7 @@ export function DropsFeatureCreate({ onSheetOpenChange }: { onSheetOpenChange?: 
                         borderWidth: selected ? 0 : 1,
                         height: SLOT_HEIGHT,
                         justifyContent: 'center',
+                        minWidth: 92,
                         paddingHorizontal: 18,
                       }}
                     >

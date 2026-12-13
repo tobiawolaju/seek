@@ -142,6 +142,7 @@ export function SavedFeatureEntry() {
                     borderWidth: selected ? 0 : 1,
                     height: SLOT_HEIGHT,
                     justifyContent: 'center',
+                    minWidth: 92,
                     paddingHorizontal: 18,
                   }}
                 >
