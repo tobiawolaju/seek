@@ -187,7 +187,7 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     image: SOL_IMAGE,
     latOffset: 0.0016,
     lngOffset: 0.0011,
-    saved: true,
+    saved: false,
     savedAgoHours: 5,
     metadata: {
       kind: 'gps',
@@ -208,7 +208,7 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     image: BONK_IMAGE,
     latOffset: -0.0012,
     lngOffset: 0.0018,
-    saved: true,
+    saved: false,
     savedAgoHours: 26,
     metadata: {
       kind: 'qr-marker',
@@ -246,7 +246,7 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     glyph: 'US',
     latOffset: 0.0028,
     lngOffset: -0.0024,
-    saved: true,
+    saved: false,
     savedAgoHours: 50,
     metadata: {
       kind: 'gps',
@@ -266,7 +266,7 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     glyph: 'SP',
     latOffset: 0.0004,
     lngOffset: -0.0006,
-    saved: true,
+    saved: false,
     savedAgoHours: 120,
     metadata: {
       points: 1240,
@@ -287,7 +287,7 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     glyph: 'SP',
     latOffset: -0.0031,
     lngOffset: 0.0026,
-    saved: true,
+    saved: false,
     savedAgoHours: 3,
     metadata: {
       points: 150,
@@ -327,7 +327,7 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     glyph: 'NT',
     latOffset: 0.0021,
     lngOffset: 0.0029,
-    saved: true,
+    saved: false,
     savedAgoHours: 72,
     metadata: {
       author: '8Hd…3mZk',
@@ -414,7 +414,7 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     glyph: 'NT',
     latOffset: 0.0042,
     lngOffset: -0.0038,
-    saved: true,
+    saved: false,
     savedAgoHours: 240,
     metadata: {
       author: '5Rt…9sKd',
@@ -480,7 +480,7 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     glyph: 'AD',
     latOffset: 0.0051,
     lngOffset: 0.0014,
-    saved: true,
+    saved: false,
     savedAgoHours: 8,
     metadata: {
       sponsor: '6Vb…2nMq',
@@ -524,7 +524,7 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     image: SOL_IMAGE,
     latOffset: 0.0011,
     lngOffset: -0.0021,
-    saved: true,
+    saved: false,
     savedAgoHours: 1,
     metadata: {
       subtype: 'token',
@@ -567,7 +567,7 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     glyph: 'DS',
     latOffset: 0.0039,
     lngOffset: 0.0003,
-    saved: true,
+    saved: false,
     savedAgoHours: 30,
     metadata: {
       subtype: 'info',
@@ -610,7 +610,7 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     glyph: 'OP',
     latOffset: 0.0061,
     lngOffset: -0.0012,
-    saved: true,
+    saved: false,
     savedAgoHours: 168,
     metadata: {
       kind: 'hackathon',
@@ -659,7 +659,7 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     glyph: 'OP',
     latOffset: 0.0007,
     lngOffset: 0.0046,
-    saved: true,
+    saved: false,
     savedAgoHours: 96,
     metadata: {
       kind: 'job',

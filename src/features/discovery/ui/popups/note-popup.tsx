@@ -50,7 +50,7 @@ export function NotePopup({ item }: { item: Extract<DiscoverableItem, { category
   }
 
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ flex: 1, gap: 14 }}>
       {/* Author header */}
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
         <Text style={{ color: NOTE_PURPLE, fontSize: 15, fontWeight: '700' }}>{meta.author}</Text>
@@ -76,7 +76,7 @@ export function NotePopup({ item }: { item: Extract<DiscoverableItem, { category
       </View>
 
       {/* Conversation thread (unique dummy replies per note) */}
-      <View style={{ borderTopColor: 'rgba(255,255,255,0.1)', borderTopWidth: 1, gap: 14, paddingTop: 14 }}>
+      <View style={{ borderTopColor: 'rgba(255,255,255,0.1)', borderTopWidth: 1, flex: 1, gap: 14, paddingTop: 14 }}>
         {meta.replies.map((reply) => (
           <View key={reply.id} style={{ gap: 3 }}>
             <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 6 }}>
@@ -118,7 +118,7 @@ export function NotePopup({ item }: { item: Extract<DiscoverableItem, { category
             onPress={handleSend}
             style={{
               alignItems: 'center',
-              backgroundColor: NOTE_PURPLE,
+              backgroundColor: '#FFFFFF',
               borderRadius: 999,
               height: 42,
               justifyContent: 'center',
@@ -126,12 +126,9 @@ export function NotePopup({ item }: { item: Extract<DiscoverableItem, { category
               width: 42,
             }}
           >
-            <MaterialIcons color="#FFFFFF" name="send" size={18} />
+            <MaterialIcons color="#000000" name="send" size={18} />
           </Pressable>
         </View>
-        <Text style={{ color: 'rgba(255,255,255,0.35)', fontSize: 11, textAlign: 'right' }}>
-          {`${draft.length}/${MAX_COMMENT_LENGTH}`}
-        </Text>
       </View>
     </View>
   )
