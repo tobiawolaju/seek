@@ -19,20 +19,20 @@ function formatUsdValue(solAmount: number, price: number) {
   })}`
 }
 
-/** Seek Points brand mark: green star on yellow, mirroring the map marker. */
+/** Seek Points brand mark: white star on green, mirroring the map marker. */
 function SeekPointIcon({ size }: { size: number }) {
   return (
     <View
       style={{
         alignItems: 'center',
-        backgroundColor: '#FFD60A',
+        backgroundColor: '#4BCC00',
         borderRadius: size / 2,
         height: size,
         justifyContent: 'center',
         width: size,
       }}
     >
-      <MaterialIcons color="#4BCC00" name="star" size={size * 0.62} />
+      <MaterialIcons color="#FFFFFF" name="star" size={size * 0.62} />
     </View>
   )
 }

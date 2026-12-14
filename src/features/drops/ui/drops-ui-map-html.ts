@@ -121,7 +121,7 @@ export function createDropsMapHtml(
       var assets = ${JSON.stringify(markers)};
 
       var ICONS = {
-        star: '<svg viewBox="0 0 24 24" fill="#4BCC00"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.2 5.8 20.9l1.6-7L2 9.2l7.1-.6z"/></svg>',
+        star: '<svg viewBox="0 0 24 24" fill="#ffffff"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.2 5.8 20.9l1.6-7L2 9.2l7.1-.6z"/></svg>',
         chat: '<svg viewBox="0 0 24 24"><path fill="#ffffff" fill-opacity="0.55" d="M9 2h11a2 2 0 012 2v8a2 2 0 01-2 2h-5l-3 3v-3H9a2 2 0 01-2-2V4a2 2 0 012-2z"/><path fill="#ffffff" d="M5 8h11a2 2 0 012 2v8a2 2 0 01-2 2h-5l-3 3v-3H5a2 2 0 01-2-2v-8a2 2 0 012-2z"/></svg>',
         megaphone: '<svg viewBox="0 0 24 24" fill="#ffffff"><path d="M3 10v4h4l9 4.6V5.4L7 10H3zm14.5-3.2a4.5 4.5 0 010 10.4l-1.2-1.7a2.8 2.8 0 000-7zM19.8 4a8 8 0 010 16l-1.2-1.7a6 6 0 000-12.6L19.8 4z"/></svg>',
         bolt: '<svg viewBox="0 0 24 24" fill="#ffffff"><path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>',
@@ -174,10 +174,10 @@ export function createDropsMapHtml(
       }
 
       function markerBg(asset) {
-        // Dark theme background for every marker except Seek Points (yellow);
+        // Dark theme background for every marker except Seek Points (green);
         // chats carry the Notes purple with a dark icon.
         if (asset.category === 'note') return '#9333EA';
-        if (asset.category === 'seek-points') return '#FFD60A';
+        if (asset.category === 'seek-points') return '#4BCC00';
         return '#15181D';
       }
 

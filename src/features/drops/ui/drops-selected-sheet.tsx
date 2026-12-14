@@ -199,14 +199,14 @@ export function DropsSelectedSheet({
                 <View
                   style={{
                     alignItems: 'center',
-                    backgroundColor: '#FFD60A',
+                    backgroundColor: '#4BCC00',
                     borderRadius: 999,
                     height: 40,
                     justifyContent: 'center',
                     width: 40,
                   }}
                 >
-                  <MaterialIcons color="#4BCC00" name="star" size={22} />
+                  <MaterialIcons color="#FFFFFF" name="star" size={22} />
                 </View>
               ) : (
                 <View

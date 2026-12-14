@@ -102,9 +102,9 @@ const MAP_DRAWABLE_XML = `<?xml version="1.0" encoding="utf-8"?>
         <path android:fillColor="#FFFFFF" android:pathData="M-4.5,0a4.5,4.5 0 1,0 9,0a4.5,4.5 0 1,0 -9,0" />
     </group>
     <group android:translateX="198" android:translateY="118">
-        <path android:fillColor="#FFD60A" android:pathData="M-15,0a15,15 0 1,0 30,0a15,15 0 1,0 -30,0" />
+        <path android:fillColor="#4BCC00" android:pathData="M-15,0a15,15 0 1,0 30,0a15,15 0 1,0 -30,0" />
         <group android:scaleX="0.62" android:scaleY="0.62" android:translateX="-12" android:translateY="-12">
-            <path android:fillColor="#4BCC00" android:pathData="M12,2l2.9,6.6 7.1,0.6 -5.4,4.7 1.6,7 -6.2,-3.7 -6.2,3.7 1.6,-7L2,9.2l7.1,-0.6z" />
+            <path android:fillColor="#FFFFFF" android:pathData="M12,2l2.9,6.6 7.1,0.6 -5.4,4.7 1.6,7 -6.2,-3.7 -6.2,3.7 1.6,-7L2,9.2l7.1,-0.6z" />
         </group>
     </group>
     <group android:translateX="128" android:translateY="150">
