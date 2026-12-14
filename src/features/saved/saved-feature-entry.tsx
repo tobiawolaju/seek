@@ -1,4 +1,3 @@
-import type { Address } from '@solana/kit'
 import { useMemo, useState } from 'react'
 import { Pressable, ScrollView, Text, View, type LayoutChangeEvent } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -12,13 +11,6 @@ import { useDiscoverableItems } from '@/features/discovery/data/discoverable-sto
 import { DropsSelectedSheet } from '@/features/drops/ui/drops-selected-sheet'
 import { DiscoverableItemRow } from '@/features/discovery/ui/discoverable-item-row'
 import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
-import { useSavedAssets } from '@/features/saved/data-access/use-saved-assets'
-import { SavedAssetRow } from '@/features/saved/ui/saved-asset-row'
-import { useGetBalance } from '@/features/wallet/data-access/use-get-balance'
-import { useMobileWalletAccount } from '@/features/wallet/data-access/use-mobile-wallet-account'
-import { formatLamports } from '@/features/wallet/wallet-feature-balance'
-
-const NO_WALLET_ADDRESS = '11111111111111111111111111111111' as Address
 
 type CategoryFilter = DiscoverableCategory | 'all'
 
@@ -41,11 +33,6 @@ export function SavedFeatureEntry({
 }) {
   const insets = useSafeAreaInsets()
   const allItems = useDiscoverableItems()
-  const assets = useSavedAssets()
-  const accountAddress = useMobileWalletAccount()
-  const balance = useGetBalance(accountAddress ?? NO_WALLET_ADDRESS)
-  const solAmountText =
-    accountAddress && balance.data?.value !== undefined ? formatLamports(balance.data.value) : undefined
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
@@ -104,17 +91,6 @@ export function SavedFeatureEntry({
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
       >
-        {categoryFilter === 'all'
-          ? assets.map((item) => (
-              <View
-                key={item.symbol}
-                onLayout={recordLayout(`asset-${item.symbol}`)}
-                style={{ opacity: opacityFor(`asset-${item.symbol}`) }}
-              >
-                <SavedAssetRow amountText={item.symbol === 'SOL' ? solAmountText : undefined} item={item} />
-              </View>
-            ))
-          : null}
         {/* Mixed chronological feed — newest saves first, categories interleaved. */}
         {visibleBookmarks.map((item) => (
           <View key={item.id} onLayout={recordLayout(item.id)} style={{ opacity: opacityFor(item.id) }}>

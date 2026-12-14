@@ -4,6 +4,8 @@ import { useEffect } from 'react'
 import { Platform } from 'react-native'
 import { createMMKV } from 'react-native-mmkv'
 
+import { DISCOVERABLE_ITEMS } from '@/features/discovery/data/discoverable-items'
+
 const CHANNEL_ID = 'welcome'
 const PURPLE = '#9945FF'
 const SENT_KEY = 'welcome-sent'
@@ -29,7 +31,7 @@ export function useWelcomeNotification() {
 
       if (Platform.OS === 'android') {
         await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-          importance: AndroidImportance.DEFAULT,
+          importance: AndroidImportance.HIGH,
           lightColor: PURPLE,
           name: 'Welcome',
         })
@@ -37,9 +39,9 @@ export function useWelcomeNotification() {
 
       await Notifications.scheduleNotificationAsync({
         content: {
-          body: 'Your welcome message goes here.',
+          body: `${DISCOVERABLE_ITEMS.length} items nearby`,
           color: PURPLE,
-          title: 'Welcome to SEEK',
+          title: 'SEEK',
         },
         trigger: null,
       })

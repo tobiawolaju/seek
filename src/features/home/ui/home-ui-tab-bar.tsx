@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Animated, Easing, Platform, Pressable, View } from 'react-native'
 import type { ViewStyle } from 'react-native'
 
+import { NavTabIcon } from '@/features/home/ui/nav-tab-icons'
 import { m3Shape } from '@/features/shell/data-access/material3'
 
 export type HomeTab = {
@@ -173,11 +174,19 @@ export function HomeUiTabBar({
                 onPress={() => onSelect(index)}
                 style={{ alignItems: 'center', flex: 1, justifyContent: 'center' }}
               >
-                <MaterialIcons
-                  color="#FFFFFF"
-                  name={active ? tab.activeIcon : tab.icon}
+                <NavTabIcon
+                  filled={active}
+                  iconKey={
+                    tab.key === 'wallet'
+                      ? 'wallet'
+                      : tab.key === 'saved'
+                        ? 'saved'
+                        : tab.key === 'create'
+                          ? 'map'
+                          : 'camera'
+                  }
+                  opacity={active ? 1 : 0.65}
                   size={24}
-                  style={{ opacity: active ? 1 : 0.65 }}
                 />
               </Pressable>
             )

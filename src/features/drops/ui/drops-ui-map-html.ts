@@ -99,6 +99,11 @@ export function createDropsMapHtml(
         height: 42px;
         width: 42px;
       }
+      .mk-token { animation: token-pulse 1.8s ease-in-out infinite; }
+      @keyframes token-pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.15); }
+      }
       .mk-selected { box-shadow: 0 0 0 2.5px #ffffff, 0 6px 18px rgba(0,0,0,0.5); }
       .mk-selected::after {
         animation: mk-pulse 1.8s ease-out infinite;
@@ -215,7 +220,7 @@ export function createDropsMapHtml(
             }
             var icon = L.divIcon({
               className: '',
-              html: '<div class="mk' + (selected ? ' mk-selected' : '') + (asset.category === 'seek-points' ? '' : ' mk-sq') + '" style="background:' + markerBg(asset) + '">' + markerInner(asset) + badgeHtml + '</div>',
+              html: '<div class="mk' + (selected ? ' mk-selected' : '') + (asset.category === 'seek-points' ? '' : ' mk-sq') + (asset.category === 'geodrop' || (asset.category === 'discovery' && asset.image) ? ' mk-token' : '') + '" style="background:' + markerBg(asset) + '">' + markerInner(asset) + badgeHtml + '</div>',
               iconAnchor: [18, 18],
               iconSize: [36, 36],
             });

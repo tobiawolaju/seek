@@ -146,6 +146,8 @@ export function DropsSelectedSheet({
   if (!mountedItem) return null
 
   const tint = DISCOVERY_CATEGORIES[mountedItem.category].tint
+  // Chat popups carry the Notes purple wash (rgba(147,51,234,0.16) composited on the sheet bg).
+  const sheetBg = mountedItem.category === 'note' ? '#281B3D' : '#14171C'
   const peek = Math.max(peekHeight(), 1)
   const backdropOpacity = heightAnim.interpolate({
     extrapolate: 'clamp',
@@ -165,7 +167,13 @@ export function DropsSelectedSheet({
   const isSeekPoints = mountedItem.category === 'seek-points'
 
   return (
-    <View style={{ bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 }} pointerEvents="box-none">
+    <View
+      onTouchEnd={handleTouchEnd}
+      onTouchMove={handleTouchMove}
+      onTouchStart={handleTouchStart}
+      pointerEvents="box-none"
+      style={{ bottom: 0, left: 0, position: 'absolute', right: 0, top: 0, touchAction: 'none' }}
+    >
       <Animated.View
         pointerEvents={item ? 'auto' : 'none'}
         style={{
@@ -181,11 +189,8 @@ export function DropsSelectedSheet({
         <Pressable onPress={onClose} style={{ flex: 1 }} />
       </Animated.View>
       <Animated.View
-        onTouchEnd={handleTouchEnd}
-        onTouchMove={handleTouchMove}
-        onTouchStart={handleTouchStart}
         style={{
-          backgroundColor: '#14171C',
+          backgroundColor: sheetBg,
           borderTopLeftRadius: cornerRadius,
           borderTopRightRadius: cornerRadius,
           bottom: 0,
@@ -286,8 +291,8 @@ export function DropsSelectedSheet({
           <Svg height={120} width="100%">
             <Defs>
               <LinearGradient id={fadeId} x1="0" x2="0" y1="0" y2="1">
-                <Stop offset="0" stopColor="#14171C" stopOpacity="0" />
-                <Stop offset="1" stopColor="#14171C" stopOpacity="1" />
+                <Stop offset="0" stopColor={sheetBg} stopOpacity="0" />
+                <Stop offset="1" stopColor={sheetBg} stopOpacity="1" />
               </LinearGradient>
             </Defs>
             <Rect fill={`url(#${fadeId})`} height="100%" width="100%" />

@@ -1,6 +1,6 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import { useState } from 'react'
-import { Pressable, Text, TextInput, View } from 'react-native'
+import { Pressable, ScrollView, Text, TextInput, View, type LayoutChangeEvent } from 'react-native'
 
 import type { DiscoverableItem } from '@/features/discovery/data/discoverable-items'
 import { addNoteReply, voteOnNote } from '@/features/discovery/data/discoverable-store'
@@ -8,6 +8,17 @@ import { PressableScale } from '@/features/shell/ui/pressable-scale'
 
 const NOTE_PURPLE = '#9333EA'
 const MAX_COMMENT_LENGTH = 280
+
+/** Twitch-style per-user chat colors, chosen deterministically from the wallet string. */
+const USERNAME_COLORS = ['#FF7BAC', '#7EE2A8', '#6EC3FF', '#FFD166', '#C084FC', '#2DD4BF', '#FB923C', '#F472B6']
+
+function colorForAuthor(author: string): string {
+  let hash = 0
+  for (let index = 0; index < author.length; index++) {
+    hash = (hash * 31 + author.charCodeAt(index)) >>> 0
+  }
+  return USERNAME_COLORS[hash % USERNAME_COLORS.length]
+}
 
 /**
  * Notes popup: a lightweight conversation, not an info card.
@@ -24,6 +35,28 @@ export function NotePopup({
 }) {
   const meta = item.metadata
   const [draft, setDraft] = useState('')
+  const [threadScrollY, setThreadScrollY] = useState(0)
+  const [threadViewportHeight, setThreadViewportHeight] = useState(0)
+  const [replyLayouts, setReplyLayouts] = useState<Record<string, { height: number; y: number }>>({})
+
+  const recordReplyLayout = (id: string) => (event: LayoutChangeEvent) => {
+    const { height, y } = event.nativeEvent.layout
+    setReplyLayouts((previous) =>
+      previous[id]?.y === y && previous[id]?.height === height ? previous : { ...previous, [id]: { height, y } },
+    )
+  }
+
+  // Thread fade: replies near the top stay opaque; ones toward the bottom
+  // of the thread viewport fade down to 0.3 (same treatment as Engagements).
+  const replyOpacity = (id: string) => {
+    const layout = replyLayouts[id]
+    if (!layout || threadViewportHeight <= 0) return 1
+    const bottomOnScreen = layout.y + layout.height - threadScrollY
+    const fadeStart = threadViewportHeight * 0.5
+    if (bottomOnScreen <= fadeStart) return 1
+    const t = Math.min((bottomOnScreen - fadeStart) / (threadViewportHeight - fadeStart || 1), 1)
+    return 1 - 0.7 * t
+  }
   const canSend = draft.trim().length > 0
 
   const handleSend = () => {
@@ -44,7 +77,7 @@ export function NotePopup({
           />
           <Text
             style={{
-              color: active ? NOTE_PURPLE : 'rgba(255,255,255,0.75)',
+              color: active ? NOTE_PURPLE : 'rgba(255,255,255,0.7)',
               fontSize: 13,
               fontWeight: active ? '700' : '500',
             }}
@@ -72,22 +105,35 @@ export function NotePopup({
       <View style={{ alignItems: 'center', flexDirection: 'row', gap: 18 }}>
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: 5 }}>
           <MaterialIcons color="rgba(255,255,255,0.7)" name="location-on" size={14} />
-          <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12 }}>{meta.location}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12 }}>{meta.location}</Text>
         </View>
         {voteButton('up', meta.upvotes)}
         {voteButton('down', meta.downvotes)}
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: 5, marginLeft: 'auto' }}>
           <MaterialIcons color="rgba(255,255,255,0.7)" name="forum" size={15} />
-          <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12 }}>{item.amountText}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12 }}>{item.amountText}</Text>
         </View>
       </View>
 
       {/* Conversation thread (unique dummy replies per note) */}
-      <View style={{ borderTopColor: 'rgba(255,255,255,0.1)', borderTopWidth: 1, flex: 1, gap: 14, paddingTop: 14 }}>
+      <ScrollView
+        contentContainerStyle={{ gap: 14, paddingTop: 14 }}
+        onLayout={(event) => setThreadViewportHeight(event.nativeEvent.layout.height)}
+        onScroll={(event) => setThreadScrollY(event.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        style={{ borderTopColor: 'rgba(255,255,255,0.1)', borderTopWidth: 1, flex: 1 }}
+      >
         {meta.replies.map((reply) => (
-          <View key={reply.id} style={{ gap: 3 }}>
+          <View
+            key={reply.id}
+            onLayout={recordReplyLayout(reply.id)}
+            style={{ gap: 3, opacity: replyOpacity(reply.id) }}
+          >
             <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 6 }}>
-              <Text style={{ color: NOTE_PURPLE, fontSize: 13, fontWeight: '700' }}>{reply.author}</Text>
+              <Text style={{ color: colorForAuthor(reply.author), fontSize: 13, fontWeight: '700' }}>
+                {reply.author}
+              </Text>
               <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11 }}>{reply.timestampText}</Text>
               {reply.votes !== undefined ? (
                 <View style={{ alignItems: 'center', flexDirection: 'row', gap: 4, marginLeft: 'auto' }}>
@@ -99,7 +145,9 @@ export function NotePopup({
             <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 14, lineHeight: 20 }}>{reply.message}</Text>
           </View>
         ))}
-      </View>
+        {/* Blank end item so the last reply can scroll clear of the composer. */}
+        <View style={{ height: 72 }} />
+      </ScrollView>
 
       {/* Comment composer (local only) */}
       <View style={{ gap: 6, paddingTop: 4 }}>
@@ -108,11 +156,11 @@ export function NotePopup({
             onChangeText={(text) => setDraft(text.slice(0, MAX_COMMENT_LENGTH))}
             onFocus={() => onRequestExpand?.()}
             placeholder="Write a comment..."
-            placeholderTextColor="rgba(255,255,255,0.35)"
+            placeholderTextColor="#8A93A3"
             style={{
-              backgroundColor: 'rgba(255,255,255,0.06)',
+              backgroundColor: '#FFFFFF',
               borderRadius: 999,
-              color: '#FFFFFF',
+              color: '#000000',
               flex: 1,
               fontSize: 14,
               paddingHorizontal: 16,
