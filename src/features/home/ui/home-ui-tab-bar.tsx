@@ -3,7 +3,6 @@ import type { ComponentProps } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { Animated, Easing, Platform, Pressable, View } from 'react-native'
 import type { ViewStyle } from 'react-native'
-import Svg, { Circle, Path } from 'react-native-svg'
 
 import { m3Shape } from '@/features/shell/data-access/material3'
 
@@ -17,28 +16,6 @@ export type HomeTab = {
 const INDICATOR_WIDTH = 60
 const INDICATOR_HEIGHT = 40
 const ROW_HEIGHT = 44
-
-/**
- * Material "kid_star" glyph (star with a face), drawn inline — it is not
- * part of the bundled MaterialIcons font. Face features use the tab bar's
- * dark background color so they read as cut-outs.
- */
-function KidStarIcon({ color, opacity }: { color: string; opacity: number }) {
-  return (
-    <Svg height={24} style={{ opacity }} viewBox="0 0 24 24" width={24}>
-      <Path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" fill={color} />
-      <Circle cx={9.2} cy={10.6} fill="#0D1014" r={1.25} />
-      <Circle cx={14.8} cy={10.6} fill="#0D1014" r={1.25} />
-      <Path
-        d="M9.4 13.6c.8.9 1.7 1.4 2.6 1.4s1.8-.5 2.6-1.4"
-        fill="none"
-        stroke="#0D1014"
-        strokeLinecap="round"
-        strokeWidth={1.3}
-      />
-    </Svg>
-  )
-}
 
 type TabLayout = { width: number; x: number }
 
@@ -196,16 +173,12 @@ export function HomeUiTabBar({
                 onPress={() => onSelect(index)}
                 style={{ alignItems: 'center', flex: 1, justifyContent: 'center' }}
               >
-                {tab.key === 'saved' ? (
-                  <KidStarIcon color="#FFFFFF" opacity={active ? 1 : 0.65} />
-                ) : (
-                  <MaterialIcons
-                    color="#FFFFFF"
-                    name={active ? tab.activeIcon : tab.icon}
-                    size={24}
-                    style={{ opacity: active ? 1 : 0.65 }}
-                  />
-                )}
+                <MaterialIcons
+                  color="#FFFFFF"
+                  name={active ? tab.activeIcon : tab.icon}
+                  size={24}
+                  style={{ opacity: active ? 1 : 0.65 }}
+                />
               </Pressable>
             )
           })}

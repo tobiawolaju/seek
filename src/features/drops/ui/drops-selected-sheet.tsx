@@ -1,6 +1,6 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Animated, Dimensions, Pressable, Text, View, type GestureResponderEvent } from 'react-native'
+import { Animated, Dimensions, Image, Pressable, Text, View, type GestureResponderEvent } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -152,7 +152,7 @@ export function DropsSelectedSheet({
     inputRange: [peek, fullHeight()],
     outputRange: [24, 0],
   })
-  const iconColor = mountedItem.category === 'seek-points' ? '#4BCC00' : '#FFFFFF'
+  const isSeekPoints = mountedItem.category === 'seek-points'
 
   return (
     <View style={{ bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 }} pointerEvents="box-none">
@@ -194,18 +194,45 @@ export function DropsSelectedSheet({
               <View style={{ backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 999, height: 4, width: 36 }} />
             </View>
             <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12, paddingBottom: 14, paddingTop: 8 }}>
-              <View
-                style={{
-                  alignItems: 'center',
-                  backgroundColor: mountedItem.category === 'seek-points' ? '#FFD60A' : tint,
-                  borderRadius: 999,
-                  height: 40,
-                  justifyContent: 'center',
-                  width: 40,
-                }}
-              >
-                <MaterialIcons color={iconColor} name={DISCOVERY_CATEGORY_ICONS[mountedItem.category]} size={20} />
-              </View>
+              {/* Exact marker artwork: same image/icon, colors, and 15% corners as the tapped pin. */}
+              {isSeekPoints ? (
+                <View
+                  style={{
+                    alignItems: 'center',
+                    backgroundColor: '#FFD60A',
+                    borderRadius: 999,
+                    height: 40,
+                    justifyContent: 'center',
+                    width: 40,
+                  }}
+                >
+                  <MaterialIcons color="#4BCC00" name="star" size={22} />
+                </View>
+              ) : (
+                <View
+                  style={{
+                    alignItems: 'center',
+                    backgroundColor: mountedItem.category === 'note' ? '#9333EA' : '#15181D',
+                    borderRadius: 6,
+                    height: 40,
+                    justifyContent: 'center',
+                    overflow: 'hidden',
+                    width: 40,
+                  }}
+                >
+                  {mountedItem.image ? (
+                    <Image source={{ uri: mountedItem.image }} style={{ height: 40, width: 40 }} />
+                  ) : mountedItem.category === 'geodrop' ? (
+                    <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>{mountedItem.glyph}</Text>
+                  ) : (
+                    <MaterialIcons
+                      color="#FFFFFF"
+                      name={mountedItem.category === 'note' ? 'forum' : DISCOVERY_CATEGORY_ICONS[mountedItem.category]}
+                      size={20}
+                    />
+                  )}
+                </View>
+              )}
               <View style={{ flex: 1 }}>
                 <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }} numberOfLines={1}>
                   {mountedItem.title}
