@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import {
@@ -7,9 +7,10 @@ import {
   DISCOVERY_CATEGORY_ORDER,
   type DiscoverableCategory,
 } from '@/features/discovery/data/discoverable-items'
-import { useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
+import { addItem, useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
 import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
 import { DropsUiMap } from '@/features/drops/ui/drops-ui-map'
+import { DropsCreationSheet } from '@/features/drops/ui/drops-creation-sheet'
 import { DropsSelectedSheet } from '@/features/drops/ui/drops-selected-sheet'
 
 type CategoryFilter = DiscoverableCategory | 'all'
@@ -38,11 +39,16 @@ export function DropsFeatureCreate({
   onSheetOpenChange?: (open: boolean) => void
 }) {
   const insets = useSafeAreaInsets()
+  const { width: windowWidth } = useWindowDimensions()
   const items = useDiscoverableItems()
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [sheetSnap, setSheetSnap] = useState<'peek' | 'full' | null>(null)
+  const [creationVisible, setCreationVisible] = useState(false)
+
+  // Tab bar is capped at 420px wide; the Add item button is half its width.
+  const addItemWidth = Math.min(windowWidth, 420) * 0.5
 
   const filters = useMemo(
     () => [
@@ -78,13 +84,37 @@ export function DropsFeatureCreate({
       {!sheetOpen ? (
         <>
           {/* Category filters in the floating bottom slot. */}
-          {/* (Add item button removed for now — creation sheet kept in drops/ui for later.) */}
           <View
             className="absolute"
             pointerEvents="box-none"
             style={{ alignItems: 'center', bottom: insets.bottom + SLOT_BOTTOM_OFFSET, left: 0, right: 0 }}
           >
             <View style={{ maxWidth: 560, width: '100%' }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'flex-end',
+                  marginBottom: 8,
+                  paddingHorizontal: 12,
+                  width: '100%',
+                }}
+              >
+                <Pressable
+                  onPress={() => setCreationVisible(true)}
+                  style={{
+                    alignItems: 'center',
+                    backgroundColor: 'rgba(10,12,14,0.78)',
+                    borderColor: 'rgba(255,255,255,0.14)',
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    height: SLOT_HEIGHT,
+                    justifyContent: 'center',
+                    width: addItemWidth,
+                  }}
+                >
+                  <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '600' }}>+ Add item</Text>
+                </Pressable>
+              </View>
               <ScrollView
                 contentContainerStyle={{ alignItems: 'center', gap: 8, height: SLOT_HEIGHT, paddingHorizontal: 12 }}
                 horizontal
@@ -133,6 +163,16 @@ export function DropsFeatureCreate({
         onSnapChange={setSheetSnap}
         onVisibilityChange={handleSheetVisibility}
       />
+
+      {creationVisible ? (
+        <DropsCreationSheet
+          onClose={() => setCreationVisible(false)}
+          onPick={(category) => {
+            addItem(category)
+            setCreationVisible(false)
+          }}
+        />
+      ) : null}
     </View>
   )
 }

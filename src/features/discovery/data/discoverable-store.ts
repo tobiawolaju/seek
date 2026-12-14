@@ -1,6 +1,11 @@
 import { useSyncExternalStore } from 'react'
 
-import { DISCOVERABLE_ITEMS, type DiscoverableItem } from '@/features/discovery/data/discoverable-items'
+import {
+  createDiscoverableItem,
+  DISCOVERABLE_ITEMS,
+  type DiscoverableCategory,
+  type DiscoverableItem,
+} from '@/features/discovery/data/discoverable-items'
 
 /**
  * Single mutable source of truth for discoverable items (seeded from the
@@ -44,6 +49,12 @@ function updateItem(id: string, updater: (item: DiscoverableItem) => Discoverabl
     items = next
     emit()
   }
+}
+
+/** Create a fresh item of one category near the map centre (saved, 0h ago). */
+export function addItem(category: DiscoverableCategory) {
+  items = [createDiscoverableItem(category), ...items]
+  emit()
 }
 
 /** Save/unsave an item. Newly saved items jump to the top of the feed (0h ago). */

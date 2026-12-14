@@ -160,6 +160,119 @@ export const DISCOVERY_CATEGORIES: Record<
   opportunity: { glyph: 'OP', icon: 'work-outline', label: 'Opportunities', tint: '#F472B6' },
 }
 
+/** Default titles/figures for a freshly created item of each category. */
+const CREATION_DEFAULTS: Record<
+  DiscoverableCategory,
+  { amountText: string; badge?: string; title: string; valueText: string }
+> = {
+  geodrop: { amountText: '0.01 SOL', badge: 'New', title: 'New GeoDrop drop', valueText: '$1.52' },
+  'seek-points': { amountText: '+25 pts', title: 'Seek Points spot', valueText: 'Level 1' },
+  note: { amountText: '0 replies', title: 'New note', valueText: '7d left' },
+  sponsored: { amountText: 'New offer', badge: 'New', title: 'Sponsored spot', valueText: 'Limited' },
+  discovery: { amountText: 'Just now', badge: 'New', title: 'New discovery', valueText: 'New' },
+  opportunity: { amountText: 'Reward TBD', badge: 'New', title: 'New opportunity', valueText: 'Open' },
+}
+
+/** Build a freshly created (dummy) item near the map centre for one category. */
+export function createDiscoverableItem(category: DiscoverableCategory): DiscoverableItem {
+  const defaults = CREATION_DEFAULTS[category]
+  const base = {
+    amountText: defaults.amountText,
+    badge: defaults.badge,
+    glyph: DISCOVERY_CATEGORIES[category].glyph,
+    id: `custom-${category}-${Date.now()}`,
+    latOffset: (Math.random() - 0.5) * 0.004,
+    lngOffset: (Math.random() - 0.5) * 0.004,
+    saved: true,
+    savedAgoHours: 0,
+    subtitle: 'Near you · just added',
+    title: defaults.title,
+    valueText: defaults.valueText,
+  }
+
+  switch (category) {
+    case 'geodrop':
+      return {
+        ...base,
+        category,
+        metadata: {
+          claimStatus: 'available',
+          creatorWallet: 'You',
+          expiresText: 'Expires in 7d',
+          kind: 'gps',
+          unlockText: 'Open to claim',
+        },
+      }
+    case 'seek-points':
+      return {
+        ...base,
+        category,
+        metadata: {
+          bonusText: '+5 bonus for first discovery',
+          contributions: 0,
+          discoveries: 0,
+          level: 1,
+          points: 25,
+          progress: 0,
+          streakDays: 0,
+        },
+      }
+    case 'note':
+      return {
+        ...base,
+        category,
+        metadata: {
+          author: 'You',
+          downvotes: 0,
+          expiresText: '7d left',
+          location: 'Near you',
+          postedAgoText: 'just now',
+          replies: [],
+          upvotes: 0,
+        },
+      }
+    case 'sponsored':
+      return {
+        ...base,
+        category,
+        metadata: {
+          availability: 'Limited spots',
+          ctaLabel: 'Claim offer',
+          description: 'A new sponsored spot near you.',
+          expiresText: '7d left',
+          offer: 'New offer',
+          sponsor: 'You',
+        },
+      }
+    case 'discovery':
+      return {
+        ...base,
+        category,
+        metadata: {
+          explanation: 'A new discovery near you.',
+          source: 'You',
+          subtype: 'info',
+          timestampText: 'just now',
+        },
+      }
+    case 'opportunity':
+      return {
+        ...base,
+        category,
+        metadata: {
+          actionLabel: 'Apply',
+          deadlineText: 'Open',
+          description: 'A new opportunity near you.',
+          kind: 'bounty',
+          locationText: 'Near you',
+          organizer: 'You',
+          remote: false,
+          rewardText: 'Reward TBD',
+        },
+      }
+  }
+}
+
 /** Human "saved … ago" label for the My Engagements feed. */
 export function formatSavedAgo(savedAgoHours: number): string {
   if (savedAgoHours < 1) return 'just now'

@@ -220,7 +220,7 @@ export function createDropsMapHtml(
             }
             var icon = L.divIcon({
               className: '',
-              html: '<div class="mk' + (selected ? ' mk-selected' : '') + (asset.category === 'seek-points' ? '' : ' mk-sq') + (asset.category === 'geodrop' || (asset.category === 'discovery' && asset.image) ? ' mk-token' : '') + '" style="background:' + markerBg(asset) + '">' + markerInner(asset) + badgeHtml + '</div>',
+              html: '<div class="mk' + (selected ? ' mk-selected' : '') + (asset.category === 'seek-points' ? ' mk-token' : ' mk-sq') + '" style="background:' + markerBg(asset) + '">' + markerInner(asset) + badgeHtml + '</div>',
               iconAnchor: [18, 18],
               iconSize: [36, 36],
             });
