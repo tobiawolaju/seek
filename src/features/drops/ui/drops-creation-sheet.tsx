@@ -35,7 +35,7 @@ export function DropsCreationSheet({
   const insets = useSafeAreaInsets()
 
   return (
-    <View style={{ bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 }}>
+    <View style={{ bottom: 0, left: 0, position: 'absolute', right: 0, top: 0, zIndex: 60 }}>
       <Pressable
         onPress={onClose}
         style={{ backgroundColor: 'rgba(0,0,0,0.6)', bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 }}

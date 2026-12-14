@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -65,8 +65,12 @@ export function DropsFeatureCreate({
 
   const handleSheetVisibility = (open: boolean) => {
     setSheetOpen(open)
-    onSheetOpenChange?.(open)
   }
+
+  // Either popup (detail or Add item) hides the tab bar in the shell.
+  useEffect(() => {
+    onSheetOpenChange?.(sheetOpen || creationVisible)
+  }, [creationVisible, onSheetOpenChange, sheetOpen])
 
   return (
     <View className="flex-1 bg-black">
@@ -78,10 +82,10 @@ export function DropsFeatureCreate({
         searchQuery=""
         selectedId={selectedId}
       />
-      {/* Gradient header shell — shown only while the popup is partially open. */}
-      {sheetSnap === 'peek' ? <HomeUiHeader floating textColor="#000000" title="" /> : null}
+      {/* Gradient header shell — shown while a popup is open or partially open. */}
+      {sheetSnap === 'peek' || creationVisible ? <HomeUiHeader floating textColor="#000000" title="" /> : null}
 
-      {!sheetOpen ? (
+      {!sheetOpen && !creationVisible ? (
         <>
           {/* Category filters in the floating bottom slot. */}
           <View
