@@ -19,6 +19,8 @@ export interface QrScanPayload {
   /** Column-major 3x3 camera intrinsic matrix in upright frame pixels
    * (iOS only; undefined on Android -> adaptive focal fallback). */
   cameraIntrinsicMatrix?: number[] | null
+  /** Mean luma of the frame (0..1) when sampled this frame (~1/sec). */
+  sceneBrightness?: number
   /** Raw frame buffer dimensions the points were detected in. */
   sourceHeight: number
   sourceWidth: number
@@ -52,6 +54,8 @@ export const markerSession = {
   classifier: new MarkerSurfaceClassifier(),
   motionTracker: null as DeviceMotionTracker | null,
   onTrackingChange: null as ((change: MarkerTrackingChange) => void) | null,
+  /** EMA-smoothed mean frame luma (0..1); null until first sample. */
+  sceneBrightness: null as number | null,
   sensorAssistEnabled: true,
   /** Back-compat primary smoother (test marker / first marker seen). */
   smoother: new MarkerPoseSmoother(),
@@ -85,6 +89,26 @@ export function getLastSurfaceClassification(): SurfaceClassification | null {
   return lastSurface
 }
 
+/** Smoothed mean scene luma (0..1), or null before the first sample. */
+export function getSceneBrightness(): number | null {
+  return markerSession.sceneBrightness
+}
+
+/**
+ * Target tone-mapping exposure derived from scene brightness. Phone AE
+ * already normalizes the captured frame, so this is a bounded correction
+ * toward mid-grey (dark frames get a lift, blown-out frames get pulled
+ * down), not a true light estimate (exposure/ISO metadata is unavailable).
+ */
+export function getSceneExposure(): number {
+  const brightness = markerSession.sceneBrightness
+  if (brightness === null) {
+    return 1.0
+  }
+  const exposure = 1.0 + (0.42 - brightness) * 0.9
+  return Math.min(1.35, Math.max(0.72, exposure))
+}
+
 export function getOrCreateMarkerSmoother(target: MarkerTarget): ActiveMarker {
   let active = smoothersByMarkerId.get(target.id)
   if (!active) {
@@ -113,6 +137,7 @@ export function resetMarkerSession() {
   primaryMarkerId = TEST_MARKER_TARGET.id
   markerSession.tracking = false
   markerSession.trackingTitle = undefined
+  markerSession.sceneBrightness = null
   lastSurface = null
 }
 
@@ -237,6 +262,14 @@ function intrinsicsFromCameraMatrix(
 
 export function handleQrMarkerScan(payload: QrScanPayload) {
   const { viewSize } = markerSession
+
+  if (typeof payload.sceneBrightness === 'number' && Number.isFinite(payload.sceneBrightness)) {
+    const clamped = Math.min(1, Math.max(0, payload.sceneBrightness))
+    markerSession.sceneBrightness =
+      markerSession.sceneBrightness === null
+        ? clamped
+        : markerSession.sceneBrightness + 0.25 * (clamped - markerSession.sceneBrightness)
+  }
 
   // Resolve payload JS-side: worklet stays cheap and registry stays here.
   const target = payload.found && payload.points ? resolveMarkerTarget(payload.payloadValue ?? null) : null

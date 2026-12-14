@@ -3,7 +3,13 @@ import { View } from 'react-native'
 import * as THREE from 'three'
 
 import { FOCAL_FACTOR } from '@/features/ar/marker/marker-pose'
-import { applyPose, buildMarkerContent, disposeEntry, type MarkerSceneEntry } from '@/features/ar/marker/marker-scene'
+import {
+  applyPose,
+  buildMarkerContent,
+  createSceneEnvironment,
+  disposeEntry,
+  type MarkerSceneEntry,
+} from '@/features/ar/marker/marker-scene'
 import type { ActiveMarker } from '@/features/ar/marker/marker-session'
 
 /**
@@ -13,17 +19,24 @@ import type { ActiveMarker } from '@/features/ar/marker/marker-session'
  */
 export function MarkerCubeRenderer({
   active = true,
+  getExposure,
   getMarkers,
 }: {
   active?: boolean
+  getExposure?: () => number
   getMarkers: () => ActiveMarker[]
 }) {
   const hostRef = useRef<HTMLElement | null>(null)
   const activeRef = useRef(active)
+  const getExposureRef = useRef(getExposure)
 
   useEffect(() => {
     activeRef.current = active
   }, [active])
+
+  useEffect(() => {
+    getExposureRef.current = getExposure
+  }, [getExposure])
 
   useEffect(() => {
     const host = hostRef.current
@@ -44,12 +57,17 @@ export function MarkerCubeRenderer({
       return
     }
     renderer.setClearColor(0x000000, 0)
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.0
+    renderer.outputColorSpace = THREE.SRGBColorSpace
 
     const scene = new THREE.Scene()
+    const envTexture = createSceneEnvironment(renderer)
+    scene.environment = envTexture
     const camera = new THREE.PerspectiveCamera(60, 1, 0.01, 100)
 
-    scene.add(new THREE.AmbientLight(0xffffff, 1.8))
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.4)
+    scene.add(new THREE.AmbientLight(0xffffff, 0.35))
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.6)
     keyLight.position.set(3, 4, 5)
     scene.add(keyLight)
 
@@ -107,6 +125,8 @@ export function MarkerCubeRenderer({
               entry.group.visible = false
             }
           }
+          const targetExposure = getExposureRef.current?.() ?? 1.0
+          renderer.toneMappingExposure += (targetExposure - renderer.toneMappingExposure) * 0.05
           renderer.render(scene, camera)
         } catch (error) {
           console.error('MarkerCubeRenderer (web): render failed, stopping loop', error)
@@ -123,6 +143,7 @@ export function MarkerCubeRenderer({
         disposeEntry(entry)
       }
       entries.clear()
+      envTexture.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
       host.removeChild(canvas)

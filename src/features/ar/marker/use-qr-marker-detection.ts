@@ -12,6 +12,10 @@ const QR_ONLY_FORMATS: TargetBarcodeFormat[] = ['qr-code']
  * periodic not-found beats to expire/coast poses and update the UI. */
 const EMPTY_CALLBACK_INTERVAL_MS = 120
 
+/** Scene-brightness (mean luma) sampling cadence for lighting/exposure. */
+const LUMA_SAMPLE_INTERVAL_MS = 1000
+const LUMA_SAMPLE_STEP_PX = 24
+
 /**
  * Live QR detection for AR markers (test marker + dynamic SEEK_AR drops).
  *
@@ -49,6 +53,39 @@ export function useQrMarkerDetection() {
         // Android frame timestamps are nanoseconds since epoch.
         const timestampMs = frame.timestamp / 1e6
 
+        // Occasional mean-luma sample of the Y plane for scene lighting /
+        // exposure. Stride-sampled (~1/24px grid, ~1/sec) so cost is negligible;
+        // guarded because plane access may be unavailable on some pipelines.
+        let sceneBrightness: number | undefined
+        const gl = globalThis as { __arLastLumaMs?: number }
+        if (!gl.__arLastLumaMs || timestampMs - gl.__arLastLumaMs >= LUMA_SAMPLE_INTERVAL_MS) {
+          gl.__arLastLumaMs = timestampMs
+          try {
+            const plane = frame.getPlanes()?.[0]
+            if (plane) {
+              const pixels = new Uint8Array(plane.getPixelBuffer())
+              const rowBytes = plane.bytesPerRow || frame.width
+              let sum = 0
+              let count = 0
+              for (let y = 0; y < frame.height; y += LUMA_SAMPLE_STEP_PX) {
+                const rowBase = y * rowBytes
+                for (let x = 0; x < frame.width; x += LUMA_SAMPLE_STEP_PX) {
+                  const value = pixels[rowBase + x]
+                  if (value !== undefined) {
+                    sum += value
+                    count++
+                  }
+                }
+              }
+              if (count > 0) {
+                sceneBrightness = sum / (count * 255)
+              }
+            }
+          } catch {
+            sceneBrightness = undefined
+          }
+        }
+
         let payload: QrScanPayload | null = null
         for (const barcode of barcodes) {
           if (
@@ -64,6 +101,7 @@ export function useQrMarkerDetection() {
               orientation: frame.orientation,
               payloadValue: barcode.rawValue,
               points: barcode.cornerPoints.slice(0, 4).map((point) => ({ x: point.x, y: point.y })),
+              sceneBrightness,
               sourceHeight: frame.height,
               sourceWidth: frame.width,
               timestampMs,
@@ -78,12 +116,15 @@ export function useQrMarkerDetection() {
         } else {
           const g = globalThis as { __arLastEmptyCbMs?: number }
           const lastEmpty = g.__arLastEmptyCbMs ?? 0
-          if (timestampMs - lastEmpty >= EMPTY_CALLBACK_INTERVAL_MS) {
+          // Brightness samples force a callback so exposure updates even
+          // while no marker is in view.
+          if (sceneBrightness !== undefined || timestampMs - lastEmpty >= EMPTY_CALLBACK_INTERVAL_MS) {
             g.__arLastEmptyCbMs = timestampMs
             scheduleOnRN(handleQrMarkerScan, {
               found: false,
               orientation: frame.orientation,
               points: null,
+              sceneBrightness,
               sourceHeight: 0,
               sourceWidth: 0,
               timestampMs,

@@ -4,7 +4,13 @@ import { View } from 'react-native'
 import * as THREE from 'three'
 
 import { FOCAL_FACTOR } from '@/features/ar/marker/marker-pose'
-import { applyPose, buildMarkerContent, disposeEntry, type MarkerSceneEntry } from '@/features/ar/marker/marker-scene'
+import {
+  applyPose,
+  buildMarkerContent,
+  createSceneEnvironment,
+  disposeEntry,
+  type MarkerSceneEntry,
+} from '@/features/ar/marker/marker-scene'
 import type { ActiveMarker } from '@/features/ar/marker/marker-session'
 
 /**
@@ -18,18 +24,26 @@ import type { ActiveMarker } from '@/features/ar/marker/marker-session'
  */
 export function MarkerCubeRenderer({
   active = true,
+  getExposure,
   getMarkers,
 }: {
   active?: boolean
+  /** Target tone-mapping exposure from scene brightness (session-driven). */
+  getExposure?: () => number
   getMarkers: () => ActiveMarker[]
 }) {
   const sizeRef = useRef({ height: 0, width: 0 })
   const cleanupRef = useRef<(() => void) | null>(null)
   const activeRef = useRef(active)
+  const getExposureRef = useRef(getExposure)
 
   useEffect(() => {
     activeRef.current = active
   }, [active])
+
+  useEffect(() => {
+    getExposureRef.current = getExposure
+  }, [getExposure])
 
   useEffect(() => {
     return () => {
@@ -67,12 +81,21 @@ export function MarkerCubeRenderer({
       return
     }
     renderer.setClearColor(0x000000, 0)
+    // Filmic tone mapping keeps PBR highlights from clipping against the
+    // camera preview; exposure is nudged per-frame from scene brightness.
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.0
+    renderer.outputColorSpace = THREE.SRGBColorSpace
 
     const scene = new THREE.Scene()
+    // Image-based lighting for MeshStandardMaterial content.
+    const envTexture = createSceneEnvironment(renderer)
+    scene.environment = envTexture
     const camera = new THREE.PerspectiveCamera(60, 1, 0.01, 100)
 
-    scene.add(new THREE.AmbientLight(0xffffff, 1.8))
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.4)
+    // Environment provides most ambient light now; keep these modest.
+    scene.add(new THREE.AmbientLight(0xffffff, 0.35))
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.6)
     keyLight.position.set(3, 4, 5)
     scene.add(keyLight)
 
@@ -148,6 +171,8 @@ export function MarkerCubeRenderer({
               entry.group.visible = false
             }
           }
+          const targetExposure = getExposureRef.current?.() ?? 1.0
+          renderer.toneMappingExposure += (targetExposure - renderer.toneMappingExposure) * 0.05
           renderer.render(scene, camera)
           // expo-gl batches GL commands; without ending the frame the batch
           // is never flushed/swapped to the surface and nothing is presented.
@@ -167,6 +192,7 @@ export function MarkerCubeRenderer({
         disposeEntry(entry)
       }
       entries.clear()
+      envTexture.dispose()
       renderer.dispose()
     }
   }

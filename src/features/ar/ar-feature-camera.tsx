@@ -9,6 +9,7 @@ import { MarkerDiagnosticsOverlay } from '@/features/ar/marker/marker-diagnostic
 import {
   getActiveMarkers,
   getPrimarySmoother,
+  getSceneExposure,
   markerSession,
   resetMarkerSession,
   type MarkerTrackingChange,
@@ -167,7 +168,7 @@ export function ArFeatureCamera({
         resizeMode="cover"
       />
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <MarkerCubeRenderer active={active} getMarkers={getActiveMarkers} />
+        <MarkerCubeRenderer active={active} getExposure={getSceneExposure} getMarkers={getActiveMarkers} />
       </View>
       {__DEV__ && showDiagnostics ? (
         <MarkerDiagnosticsOverlay
