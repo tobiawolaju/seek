@@ -42,12 +42,15 @@ export function WalletFeatureEntry() {
   }
 
   // Both buttons float in the same bottom slot as the Bookmarks/Map action
-  // buttons: full-width above the tab bar, locked in place.
+  // buttons: centered above the tab bar, locked in place, and capped at the
+  // same maximum width as the filter container (560).
   const barStyle = {
+    alignItems: 'center' as const,
     bottom: insets.bottom + 82,
-    left: 12,
+    left: 0,
+    paddingHorizontal: 12,
     position: 'absolute' as const,
-    right: 12,
+    right: 0,
   }
 
   if (!account) {
@@ -55,9 +58,11 @@ export function WalletFeatureEntry() {
       <View className="flex-1">
         <ShellUiPage>{null}</ShellUiPage>
         <View pointerEvents="box-none" style={barStyle}>
-          <WalletUiConnectButton connect={connect} size="lg">
-            Connect Wallet
-          </WalletUiConnectButton>
+          <View style={{ maxWidth: 560, width: '100%' }}>
+            <WalletUiConnectButton connect={connect} size="lg">
+              Connect Wallet
+            </WalletUiConnectButton>
+          </View>
         </View>
       </View>
     )
@@ -69,14 +74,16 @@ export function WalletFeatureEntry() {
         <WalletFeatureConnected account={account} />
       </ShellUiPage>
       <View pointerEvents="box-none" style={barStyle}>
-        <ShellUiActionButton
-          backgroundColor="#7F1D1D"
-          disabled={isDisconnecting}
-          onPress={() => void handleDisconnect()}
-          textColor="#FFFFFF"
-        >
-          Disconnect wallet
-        </ShellUiActionButton>
+        <View style={{ maxWidth: 560, width: '100%' }}>
+          <ShellUiActionButton
+            backgroundColor="#4A1A1A"
+            disabled={isDisconnecting}
+            onPress={() => void handleDisconnect()}
+            textColor="#FFFFFF"
+          >
+            Disconnect wallet
+          </ShellUiActionButton>
+        </View>
       </View>
     </View>
   )

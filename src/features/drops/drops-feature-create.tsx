@@ -107,7 +107,7 @@ export function DropsFeatureCreate({
                   onPress={() => setCreationVisible(true)}
                   style={{
                     alignItems: 'center',
-                    backgroundColor: 'rgba(10,12,14,0.78)',
+                    backgroundColor: 'rgba(10,12,14,0.95)',
                     borderColor: 'rgba(255,255,255,0.14)',
                     borderRadius: 999,
                     borderWidth: 1,

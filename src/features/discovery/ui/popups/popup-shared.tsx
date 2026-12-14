@@ -46,7 +46,10 @@ export function PopupCTA({
   onPress?: () => void
 }) {
   return (
-    <PressableScale onPress={disabled ? undefined : onPress}>
+    <PressableScale
+      onPress={disabled ? undefined : onPress}
+      style={{ alignSelf: 'center', maxWidth: 560, width: '100%' }}
+    >
       <View
         style={{
           alignItems: 'center',
@@ -54,6 +57,7 @@ export function PopupCTA({
           borderRadius: 999,
           opacity: disabled ? 0.5 : 1,
           paddingVertical: 14,
+          width: '100%',
         }}
       >
         <Text style={{ color: '#000000', fontSize: 14, fontWeight: '700' }}>{label}</Text>

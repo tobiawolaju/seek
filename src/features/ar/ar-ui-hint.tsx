@@ -7,16 +7,19 @@ import { m3Shape } from '@/features/shell/data-access/material3'
 export function ArUiHint({ text }: { text: string }) {
   const insets = useSafeAreaInsets()
 
-  // Styled and positioned like the wallet connect button: full-width dark
-  // surface bar anchored above the bottom tab bar.
+  // Styled and positioned like the wallet connect button: centered bar
+  // anchored above the bottom tab bar, capped at the same maximum width as
+  // the filter container (560).
   return (
     <View
       pointerEvents="none"
       style={{
+        alignItems: 'center',
         bottom: insets.bottom + 82,
-        left: 12,
+        left: 0,
+        paddingHorizontal: 12,
         position: 'absolute',
-        right: 12,
+        right: 0,
       }}
     >
       <View
@@ -25,9 +28,11 @@ export function ArUiHint({ text }: { text: string }) {
           backgroundColor: '#FFFFFF',
           borderRadius: m3Shape.cornerExtraLarge,
           justifyContent: 'center',
+          maxWidth: 560,
           minHeight: 58,
           paddingHorizontal: 20,
           paddingVertical: 18,
+          width: '100%',
         }}
       >
         <Text style={{ color: '#000000', fontSize: 16, fontWeight: '600', textAlign: 'center' }}>{text}</Text>
