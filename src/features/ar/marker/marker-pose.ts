@@ -2,10 +2,18 @@
 //
 // Pipeline: order the four detected corners (TL/TR/BR/BL in image space),
 // compute the homography from the marker plane (unit square, width = 1) to the
-// image points, then decompose the homography with an approximate pinhole
-// camera model (K) into rotation + translation. Temporal smoothing in
-// MarkerPoseSmoother reduces jitter; the pose expires after a short grace
-// period so the cube disappears instead of floating at a stale position.
+// image points, then decompose the homography with a pinhole camera model (K)
+// into rotation + translation. Temporal smoothing in MarkerPoseSmoother
+// reduces jitter; the pose expires after a short grace period so the cube
+// disappears instead of floating at a stale position.
+//
+// Gyro-free by design: this module (and the whole tracker) requires no
+// gyroscope. Intrinsics come from the real camera matrix when the platform
+// provides one (iOS frame delivery), otherwise from a focal length that
+// adapts per device from tilted-marker reprojection error. Short detection
+// losses are bridged by decaying velocity prediction ("coasting"), then the
+// pose expires. Optional accelerometer evidence only tunes smoothing
+// strength; tracking works with no motion sensors at all.
 
 export interface MarkerPoint {
   x: number
@@ -26,6 +34,31 @@ export interface MarkerPose {
   reprojectionErrorPx?: number
   /** Reprojection error relative to mean marker edge length (dimensionless). */
   reprojectionErrorRatio?: number
+  /** Render opacity: 1 while tracking, decaying towards 0 while coasting
+   * (brief loss predicted from velocity), undefined when pose is fresh. */
+  opacity?: number
+  /** Tracking phase this pose was produced in. */
+  mode?: SmootherMode
+}
+
+export type SmootherMode = 'tracking' | 'coasting' | 'lost'
+
+/** Pinhole intrinsics in preview-view pixels (square-pixel assumption fx≈fy
+ * unless a real calibration matrix supplies both). */
+export interface MarkerIntrinsics {
+  fx: number
+  fy: number
+  cx: number
+  cy: number
+}
+
+export function intrinsicsFromFocalFactor(
+  focalFactor: number,
+  viewWidth: number,
+  viewHeight: number,
+): MarkerIntrinsics {
+  const focal = focalFactor * Math.max(viewWidth, viewHeight)
+  return { cx: viewWidth / 2, cy: viewHeight / 2, fx: focal, fy: focal }
 }
 
 /** Optional motion/confidence evidence for adaptive smoothing. */
@@ -35,6 +68,9 @@ export interface PoseUpdateEvidence {
   /** Capture timestamp of the source frame (epoch ms, when trustworthy). */
   frameTimestampMs?: number
   motionState?: 'moving' | 'shaking' | 'stationary'
+  /** Real camera intrinsics in view pixels (platform calibration matrix,
+   * when delivered). Locks focal adaptation while present. */
+  intrinsics?: MarkerIntrinsics
 }
 
 export interface SmootherDiagnostics {
@@ -42,8 +78,12 @@ export interface SmootherDiagnostics {
   alphaPosition: number
   confidence: number
   filteredPosition: MarkerVec3 | null
+  focalFactor: number
   frameProcessingMs: number | null
+  intrinsicsLocked: boolean
+  mode: SmootherMode
   normalCamera: MarkerVec3 | null
+  opacity: number
   predictedPosition: MarkerVec3 | null
   rawPosition: MarkerVec3 | null
   reprojectionErrorPx: number | null
@@ -68,6 +108,11 @@ interface OrderedMarkerCorners {
  */
 export const FOCAL_FACTOR = 0.72
 
+/** Bounds for the per-smoother adaptive focal factor (fraction of the larger
+ * view dimension). Vertical FOV 0.56→~84°, 0.98→~54°. */
+export const MIN_FOCAL_FACTOR = 0.56
+export const MAX_FOCAL_FACTOR = 0.98
+
 /** Cube edge length relative to the marker width (marker width = 1). */
 export const MARKER_CUBE_SIZE = 0.34
 
@@ -76,6 +121,19 @@ export const MARKER_CUBE_LIFT = 0.2
 
 const MIN_MARKER_EDGE_PX = 24
 const DEFAULT_GRACE_MS = 350
+/** Detection-loss coasting: after the grace period the pose keeps being
+ * predicted from decaying velocity and faded out until this age. */
+const DEFAULT_COAST_LIMIT_MS = 1500
+const COAST_DECAY_TAU_MS = 450
+/** Reacquire confirmation: a candidate far from the last known pose must be
+ * seen twice consistently before it replaces the (expired) pose. */
+const REACQUIRE_CONFIRM_DISTANCE = 0.5
+const REACQUIRE_CONFIRM_ANGLE_RAD = 0.7
+const REACQUIRE_PENDING_TTL_MS = 600
+/** Adaptive-focal tuning. */
+const FOCAL_SAMPLE_LIMIT = 16
+const FOCAL_ADAPT_INTERVAL_MS = 1500
+const FOCAL_CANDIDATES = [0.56, 0.64, 0.72, 0.8, 0.88, 0.96] as const
 
 type Vec3 = [number, number, number]
 type Quat = [number, number, number, number]
@@ -317,6 +375,79 @@ function slerp(a: Quat, b: Quat, t: number): Quat {
   ]
 }
 
+/**
+ * One-Euro filter (Casiez et al.): low-pass with a cutoff that rises with
+ * signal speed, so a still marker is heavily smoothed (jitter-free) while a
+ * moving marker tracks with little lag. Frame-rate independent (dt from
+ * timestamps). Pure vision input — no gyro involved.
+ */
+export class OneEuroFilter1D {
+  private filtered: number | null = null
+  private filteredDerivative = 0
+  private lastTimestampS: number | null = null
+  private lastValue: number | null = null
+
+  reset(value: number, timestampS: number) {
+    this.filtered = value
+    this.filteredDerivative = 0
+    this.lastTimestampS = timestampS
+    this.lastValue = value
+  }
+
+  filter(value: number, timestampS: number, minCutoff = 1.2, beta = 4): number {
+    if (this.filtered === null || this.lastTimestampS === null || this.lastValue === null) {
+      this.reset(value, timestampS)
+      return value
+    }
+
+    const dt = timestampS - this.lastTimestampS
+    if (!Number.isFinite(dt) || dt <= 0 || dt > 1) {
+      this.reset(value, timestampS)
+      return value
+    }
+
+    const derivative = (value - this.lastValue) / dt
+    const derivativeAlpha = OneEuroFilter1D.alpha(dt, 1)
+    this.filteredDerivative += derivativeAlpha * (derivative - this.filteredDerivative)
+
+    const cutoff = minCutoff + beta * Math.abs(this.filteredDerivative)
+    const alpha = OneEuroFilter1D.alpha(dt, cutoff)
+    this.filtered += alpha * (value - this.filtered)
+    this.lastTimestampS = timestampS
+    this.lastValue = value
+    return this.filtered
+  }
+
+  private static alpha(dt: number, cutoffHz: number): number {
+    const tau = 1 / (2 * Math.PI * cutoffHz)
+    return dt / (dt + tau)
+  }
+}
+
+export class OneEuroFilterVec3 {
+  private readonly filters = [new OneEuroFilter1D(), new OneEuroFilter1D(), new OneEuroFilter1D()]
+
+  reset(value: MarkerVec3, timestampS: number) {
+    for (let i = 0; i < 3; i++) {
+      this.filters[i].reset(value[i], timestampS)
+    }
+  }
+
+  filter(value: MarkerVec3, timestampS: number, minCutoff = 1.2, beta = 4): MarkerVec3 {
+    return [
+      this.filters[0].filter(value[0], timestampS, minCutoff, beta),
+      this.filters[1].filter(value[1], timestampS, minCutoff, beta),
+      this.filters[2].filter(value[2], timestampS, minCutoff, beta),
+    ]
+  }
+}
+
+/** Smallest rotation angle between two quaternions, radians (0..π). */
+export function quaternionAngle(a: Quat, b: Quat): number {
+  const dotProduct = Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]))
+  return 2 * Math.acos(dotProduct)
+}
+
 function cornersToArray(ordered: OrderedMarkerCorners): MarkerPoint[] {
   return [ordered.topLeft, ordered.topRight, ordered.bottomRight, ordered.bottomLeft]
 }
@@ -411,14 +542,15 @@ function projectPlanePoint(
   translation: Vec3,
   planeX: number,
   planeY: number,
-  focal: number,
-  cx: number,
-  cy: number,
+  intrinsics: MarkerIntrinsics,
 ): MarkerPoint {
   const camX = rotation[0][0] * planeX + rotation[0][1] * planeY + translation[0]
   const camY = rotation[1][0] * planeX + rotation[1][1] * planeY + translation[1]
   const camZ = rotation[2][0] * planeX + rotation[2][1] * planeY + translation[2]
-  return { x: (focal * camX) / camZ + cx, y: (focal * camY) / camZ + cy }
+  return {
+    x: (intrinsics.fx * camX) / camZ + intrinsics.cx,
+    y: (intrinsics.fy * camY) / camZ + intrinsics.cy,
+  }
 }
 
 /**
@@ -436,9 +568,7 @@ function refinePoseWithReprojection(
   translation: Vec3,
   planeCorners: MarkerPoint[],
   imageCorners: MarkerPoint[],
-  focal: number,
-  cx: number,
-  cy: number,
+  intrinsics: MarkerIntrinsics,
 ): { axisX: Vec3; axisY: Vec3; axisZ: Vec3; translation: Vec3 } {
   let rotation: RotationRows = [
     [axisX[0], axisY[0], axisZ[0]],
@@ -450,7 +580,7 @@ function refinePoseWithReprojection(
   const residualsFor = (rot: RotationRows, trans: Vec3): number[] | null => {
     const residuals: number[] = []
     for (let index = 0; index < planeCorners.length; index++) {
-      const projected = projectPlanePoint(rot, trans, planeCorners[index].x, planeCorners[index].y, focal, cx, cy)
+      const projected = projectPlanePoint(rot, trans, planeCorners[index].x, planeCorners[index].y, intrinsics)
       if (!Number.isFinite(projected.x) || !Number.isFinite(projected.y)) {
         return null
       }
@@ -560,19 +690,25 @@ export function estimateCubePose(
   corners: readonly MarkerPoint[],
   viewWidth: number,
   viewHeight: number,
+  intrinsics?: MarkerIntrinsics,
 ): MarkerPose | null {
   const ordered = orderMarkerCorners(corners)
   if (!ordered) {
     return null
   }
-  return estimateCubePoseFromOrdered(ordered, viewWidth, viewHeight)
+  return estimateCubePoseFromOrdered(ordered, viewWidth, viewHeight, intrinsics)
 }
 
-/** Pose from already-labelled corners (used by the continuity-aligned smoother). */
+/** Pose from already-labelled corners (used by the continuity-aligned smoother).
+ * `intrinsics` defaults to the approximate focal-factor model; `refine: false`
+ * skips Gauss-Newton (used to score candidate focals, where the unrefined
+ * reprojection error is the discriminating signal). */
 export function estimateCubePoseFromOrdered(
   ordered: OrderedMarkerCorners,
   viewWidth: number,
   viewHeight: number,
+  intrinsics?: MarkerIntrinsics,
+  options?: { refine?: boolean },
 ): MarkerPose | null {
   if (viewWidth <= 0 || viewHeight <= 0) {
     return null
@@ -601,18 +737,16 @@ export function estimateCubePoseFromOrdered(
   ]
   const imageCorners = [ordered.topLeft, ordered.topRight, ordered.bottomRight, ordered.bottomLeft]
 
-  const focal = FOCAL_FACTOR * Math.max(viewWidth, viewHeight)
-  const cx = viewWidth / 2
-  const cy = viewHeight / 2
+  const { fx, fy, cx, cy } = intrinsics ?? intrinsicsFromFocalFactor(FOCAL_FACTOR, viewWidth, viewHeight)
 
-  // Hn = K^-1 * H, with K = [[f, 0, cx], [0, f, cy], [0, 0, 1]].
+  // Hn = K^-1 * H, with K = [[fx, 0, cx], [0, fy, cy], [0, 0, 1]].
   const hn = [
-    (homography[0] - cx * homography[6]) / focal,
-    (homography[1] - cx * homography[7]) / focal,
-    (homography[2] - cx * homography[8]) / focal,
-    (homography[3] - cy * homography[6]) / focal,
-    (homography[4] - cy * homography[7]) / focal,
-    (homography[5] - cy * homography[8]) / focal,
+    (homography[0] - cx * homography[6]) / fx,
+    (homography[1] - cx * homography[7]) / fx,
+    (homography[2] - cx * homography[8]) / fx,
+    (homography[3] - cy * homography[6]) / fy,
+    (homography[4] - cy * homography[7]) / fy,
+    (homography[5] - cy * homography[8]) / fy,
     homography[6],
     homography[7],
     homography[8],
@@ -653,22 +787,19 @@ export function estimateCubePoseFromOrdered(
   }
   let axisZ = cross(axisX, axisY)
 
-  // PnP-style refinement: adjust (R, t) to minimise reprojection error.
-  const refined = refinePoseWithReprojection(
-    axisX,
-    axisY,
-    axisZ,
-    translation,
-    planeCorners,
-    imageCorners,
-    focal,
-    cx,
-    cy,
-  )
-  axisX = refined.axisX
-  axisY = refined.axisY
-  axisZ = refined.axisZ
-  translation = refined.translation
+  if (options?.refine ?? true) {
+    // PnP-style refinement: adjust (R, t) to minimise reprojection error.
+    const refined = refinePoseWithReprojection(axisX, axisY, axisZ, translation, planeCorners, imageCorners, {
+      cx,
+      cy,
+      fx,
+      fy,
+    })
+    axisX = refined.axisX
+    axisY = refined.axisY
+    axisZ = refined.axisZ
+    translation = refined.translation
+  }
 
   // Reprojection RMS of the *decomposed pose* (K·[R|t]), not of H: H fits any
   // four corners exactly, so H-based error would always be ~0. Pose-based
@@ -683,8 +814,8 @@ export function estimateCubePoseFromOrdered(
     if (camZ < 1e-6) {
       return null
     }
-    const projectedX = (focal * camX) / camZ + cx
-    const projectedY = (focal * camY) / camZ + cy
+    const projectedX = (fx * camX) / camZ + cx
+    const projectedY = (fy * camY) / camZ + cy
     squaredErrorSum += (projectedX - imageCorners[index].x) ** 2 + (projectedY - imageCorners[index].y) ** 2
   }
   const reprojectionErrorPx = Math.sqrt(squaredErrorSum / planeCorners.length)
@@ -741,16 +872,31 @@ const MAX_PREDICTION_DISPLACEMENT = 0.35
 const MAX_PREDICTION_ANGLE_RAD = 0.35
 const VELOCITY_SMOOTHING = 0.35
 
+interface FocalSample {
+  normalCamera: Vec3 | null
+  ordered: OrderedMarkerCorners
+  viewHeight: number
+  viewWidth: number
+}
+
 export class MarkerPoseSmoother {
   private readonly alpha: number
+  private readonly coastLimitMs: number
   private readonly graceMs: number
   private angularVelocity: Vec3 = [0, 0, 0]
+  /** Adaptive focal factor (per-device camera property; survives reset()). */
+  private focalFactor = FOCAL_FACTOR
+  private focalSamples: FocalSample[] = []
+  private lastAdaptAtMs = 0
   private lastAlpha: number
   private lastAlphaPosition: number
   private lastConfidence = 0
   private lastFoundAt = 0
   private lastFrameTimestampMs: number | null = null
+  private lastIntrinsics: MarkerIntrinsics | null = null
+  private lastIntrinsicsLocked = false
   private lastNormalCamera: MarkerVec3 | null = null
+  private lastOpacity = 1
   private lastOrderedCorners: OrderedMarkerCorners | null = null
   private lastProcessingMs: number | null = null
   private lastRawAt = 0
@@ -758,16 +904,52 @@ export class MarkerPoseSmoother {
   private lastRawQuaternion: MarkerQuat | null = null
   private lastRawVelocity: Vec3 = [0, 0, 0]
   private lastReprojectionErrorPx: number | null = null
+  private lastSmoothedCorners: OrderedMarkerCorners | null = null
+  private lastViewHeight = 0
+  private lastViewWidth = 0
+  private pendingReacquire: { atMs: number; position: MarkerVec3; quaternion: MarkerQuat } | null = null
   private position: MarkerVec3 | null = null
+  private positionFilter = new OneEuroFilterVec3()
   private quaternion: MarkerQuat | null = null
   private rawPosition: MarkerVec3 | null = null
   private velocity: Vec3 = [0, 0, 0]
 
-  constructor(options?: { alpha?: number; graceMs?: number }) {
+  constructor(options?: { alpha?: number; coastMs?: number; graceMs?: number }) {
     this.alpha = options?.alpha ?? 0.45
     this.graceMs = options?.graceMs ?? DEFAULT_GRACE_MS
+    this.coastLimitMs = options?.coastMs ?? DEFAULT_COAST_LIMIT_MS
     this.lastAlpha = this.alpha
     this.lastAlphaPosition = this.alpha
+  }
+
+  getFocalFactor(): number {
+    return this.focalFactor
+  }
+
+  /** Intrinsics currently used for pose estimation, in the last seen view
+   * pixels. Renderer uses this so projection matches pose estimation. */
+  getActiveIntrinsics(): MarkerIntrinsics | null {
+    if (this.lastIntrinsicsLocked && this.lastIntrinsics) {
+      return this.lastIntrinsics
+    }
+    if (this.lastViewWidth <= 0 || this.lastViewHeight <= 0) {
+      return null
+    }
+    return intrinsicsFromFocalFactor(this.focalFactor, this.lastViewWidth, this.lastViewHeight)
+  }
+
+  modeAt(now: number = Date.now()): SmootherMode {
+    if (!this.position || this.lastFoundAt <= 0) {
+      return 'lost'
+    }
+    const ageMs = now - this.lastFoundAt
+    if (ageMs <= this.graceMs) {
+      return 'tracking'
+    }
+    if (ageMs <= this.coastLimitMs) {
+      return 'coasting'
+    }
+    return 'lost'
   }
 
   update(
@@ -784,15 +966,37 @@ export class MarkerPoseSmoother {
 
     const currentPosition = this.position
     const currentQuaternion = this.quaternion
-    const isReacquiring = !currentPosition || !currentQuaternion || now - this.lastFoundAt > this.graceMs * 4
+    const hadPose = !!currentPosition && !!currentQuaternion && this.lastFoundAt > 0
+    const ageMs = hadPose ? now - this.lastFoundAt : Number.POSITIVE_INFINITY
+    const isReacquiring = !hadPose || ageMs > this.graceMs * 4
 
     // Keep physical corner labels continuous while tracking (see
     // alignCornersToPrevious); on reacquire, seed fresh from image axes.
-    const ordered =
+    const aligned =
       !isReacquiring && this.lastOrderedCorners
         ? alignCornersToPrevious(seedOrdered, this.lastOrderedCorners)
         : seedOrdered
-    const pose = estimateCubePoseFromOrdered(ordered, viewWidth, viewHeight)
+
+    // Light corner smoothing kills ML Kit integer jitter at the source.
+    // Alpha opens up as corners move fast (frame-rate corrected), and is
+    // skipped entirely on (re)acquisition so lock-on stays immediate.
+    const ordered = this.smoothCorners(aligned, now, isReacquiring)
+
+    // Intrinsics: real calibration when the platform delivers it (locked),
+    // otherwise the adaptive focal factor for this view size.
+    this.lastViewWidth = viewWidth
+    this.lastViewHeight = viewHeight
+    let intrinsics = intrinsicsFromFocalFactor(this.focalFactor, viewWidth, viewHeight)
+    if (evidence?.intrinsics) {
+      intrinsics = evidence.intrinsics
+      this.lastIntrinsics = evidence.intrinsics
+      this.lastIntrinsicsLocked = true
+    } else {
+      this.lastIntrinsicsLocked = false
+      this.lastIntrinsics = intrinsics
+    }
+
+    const pose = estimateCubePoseFromOrdered(ordered, viewWidth, viewHeight, intrinsics)
     if (!pose) {
       return false
     }
@@ -824,19 +1028,49 @@ export class MarkerPoseSmoother {
       return false
     }
 
+    // Reacquire confirmation: after a loss longer than the grace period, a
+    // single far-away detection must be corroborated by the next detection
+    // before we snap to it (guards twisted/one-off corner label flips).
+    // Cold starts (never tracked) lock immediately.
+    let confirmedReacquire = false
+    if (hadPose && ageMs > this.graceMs) {
+      const pending = this.pendingReacquire
+      const pendingFresh = pending !== null && now - pending.atMs <= REACQUIRE_PENDING_TTL_MS
+      const consistent =
+        pendingFresh &&
+        pending !== null &&
+        Math.hypot(
+          pose.position[0] - pending.position[0],
+          pose.position[1] - pending.position[1],
+          pose.position[2] - pending.position[2],
+        ) <= REACQUIRE_CONFIRM_DISTANCE &&
+        quaternionAngle(pose.quaternion, pending.quaternion) <= REACQUIRE_CONFIRM_ANGLE_RAD
+      if (!consistent) {
+        this.pendingReacquire = { atMs: now, position: [...pose.position], quaternion: [...pose.quaternion] }
+        return false
+      }
+      this.pendingReacquire = null
+      confirmedReacquire = true
+    } else {
+      this.pendingReacquire = null
+    }
+
     const quaternionAlpha = Math.min(0.9, Math.max(0.03, evidence?.alpha ?? this.alpha))
+    let quatAlphaUsed = quaternionAlpha
     let positionAlpha = quaternionAlpha
-    if (isReacquiring || !currentPosition || !currentQuaternion) {
+    if (isReacquiring || confirmedReacquire || !currentPosition || !currentQuaternion) {
       this.position = pose.position
       this.quaternion = pose.quaternion
       this.velocity = [0, 0, 0]
       this.angularVelocity = [0, 0, 0]
       this.lastRawVelocity = [0, 0, 0]
+      this.positionFilter.reset(pose.position, now / 1000)
       positionAlpha = 1
     } else {
-      // Velocity-adaptive position filtering (separate from quaternion):
-      // slow/still tracking stays heavily smoothed, translation speed and
-      // direction reversals open the filter up so the cube does not trail.
+      // Velocity estimation from raw poses (for prediction + filter speed),
+      // then One-Euro position filtering: still = heavily smoothed,
+      // fast = cutoff rises so the cube does not trail. Optional
+      // accelerometer evidence only lowers the still cutoff further.
       const dtSeconds = this.lastRawAt > 0 ? Math.min(0.25, Math.max(0.005, (now - this.lastRawAt) / 1000)) : 0.033
       const rawVelocity: Vec3 = this.lastRawPosition
         ? [
@@ -852,17 +1086,13 @@ export class MarkerPoseSmoother {
         this.velocity[2] + velocityBlend * (rawVelocity[2] - this.velocity[2]),
       ]
       const speed = Math.hypot(this.velocity[0], this.velocity[1], this.velocity[2])
-      const speedAlpha = Math.min(0.85, Math.max(0.08, 0.08 + 0.2 * speed))
-      const evidenceAlpha = evidence?.alpha ?? this.alpha
-      positionAlpha = Math.min(0.9, Math.max(0.05, Math.max(speedAlpha, evidenceAlpha * 0.6)))
-      const reversing =
-        rawVelocity[0] * this.lastRawVelocity[0] +
-          rawVelocity[1] * this.lastRawVelocity[1] +
-          rawVelocity[2] * this.lastRawVelocity[2] <
-        0
-      if (reversing) {
-        positionAlpha = Math.min(0.9, positionAlpha * 1.5)
-      }
+      // One-Euro parameters: effective blend reported for diagnostics is the
+      // low-pass alpha at the speed-adapted cutoff.
+      const minCutoff = evidence?.motionState === 'stationary' ? 0.9 : evidence?.motionState === 'shaking' ? 0.7 : 1.4
+      const beta = 5
+      const cutoff = minCutoff + beta * speed
+      const tau = 1 / (2 * Math.PI * cutoff)
+      positionAlpha = Math.min(0.95, Math.max(0.02, dtSeconds / (dtSeconds + tau)))
       this.lastRawVelocity = rawVelocity
 
       if (this.lastRawQuaternion) {
@@ -888,12 +1118,13 @@ export class MarkerPoseSmoother {
         ]
       }
 
-      this.position = [
-        currentPosition[0] + positionAlpha * (pose.position[0] - currentPosition[0]),
-        currentPosition[1] + positionAlpha * (pose.position[1] - currentPosition[1]),
-        currentPosition[2] + positionAlpha * (pose.position[2] - currentPosition[2]),
-      ]
-      this.quaternion = slerp(currentQuaternion, pose.quaternion, quaternionAlpha)
+      this.position = this.positionFilter.filter(pose.position, now / 1000, minCutoff, beta)
+      // Quaternion keeps evidence/speed-adaptive slerp; open it up when the
+      // marker actually rotates fast so orientation does not trail either.
+      const angularSpeed = Math.hypot(this.angularVelocity[0], this.angularVelocity[1], this.angularVelocity[2])
+      const adaptiveQuatAlpha = Math.min(0.9, Math.max(quaternionAlpha, 0.25 + 0.12 * angularSpeed))
+      quatAlphaUsed = adaptiveQuatAlpha
+      this.quaternion = slerp(currentQuaternion, pose.quaternion, adaptiveQuatAlpha)
     }
 
     this.rawPosition = pose.position
@@ -905,14 +1136,106 @@ export class MarkerPoseSmoother {
       const processingMs = now - frameTimestampMs
       this.lastProcessingMs = processingMs >= 0 && processingMs <= 2000 ? processingMs : null
     }
-    this.lastAlpha = quaternionAlpha
+    this.lastAlpha = quatAlphaUsed
     this.lastAlphaPosition = positionAlpha
     this.lastConfidence = Math.min(1, Math.max(0, 1 - reprojectionRatio / MAX_REPROJECTION_RATIO))
     this.lastNormalCamera = pose.normalCamera ?? null
-    this.lastOrderedCorners = ordered
+    this.lastOrderedCorners = aligned
     this.lastReprojectionErrorPx = reprojectionErrorPx
     this.lastFoundAt = now
+    this.lastOpacity = 1
+
+    // Feed adaptive focal estimation with confident tilted samples.
+    if (!this.lastIntrinsicsLocked && reprojectionRatio < 0.2) {
+      this.focalSamples.push({
+        normalCamera: pose.normalCamera ? [...pose.normalCamera] : null,
+        ordered: {
+          bottomLeft: { ...ordered.bottomLeft },
+          bottomRight: { ...ordered.bottomRight },
+          topLeft: { ...ordered.topLeft },
+          topRight: { ...ordered.topRight },
+        },
+        viewHeight,
+        viewWidth,
+      })
+      if (this.focalSamples.length > FOCAL_SAMPLE_LIMIT) {
+        this.focalSamples.splice(0, this.focalSamples.length - FOCAL_SAMPLE_LIMIT)
+      }
+      this.maybeAdaptFocal(now)
+    }
+
     return true
+  }
+
+  private smoothCorners(aligned: OrderedMarkerCorners, now: number, reacquiring: boolean): OrderedMarkerCorners {
+    const previous = this.lastSmoothedCorners
+    if (reacquiring || !previous || this.lastRawAt <= 0) {
+      this.lastSmoothedCorners = {
+        bottomLeft: { ...aligned.bottomLeft },
+        bottomRight: { ...aligned.bottomRight },
+        topLeft: { ...aligned.topLeft },
+        topRight: { ...aligned.topRight },
+      }
+      return aligned
+    }
+    const candidate = cornersToArray(aligned)
+    const prev = cornersToArray(previous)
+    let displacement = 0
+    for (let i = 0; i < 4; i++) {
+      displacement += Math.hypot(candidate[i].x - prev[i].x, candidate[i].y - prev[i].y)
+    }
+    displacement /= 4
+    const dtFrames = Math.min(4, Math.max(0.25, (now - this.lastRawAt) / 33))
+    const baseAlpha = Math.min(0.9, Math.max(0.35, 0.35 + displacement / 120))
+    const alpha = 1 - (1 - baseAlpha) ** dtFrames
+    const smoothed = candidate.map((point, i) => ({
+      x: prev[i].x + alpha * (point.x - prev[i].x),
+      y: prev[i].y + alpha * (point.y - prev[i].y),
+    }))
+    const result = arrayToCorners(smoothed)
+    this.lastSmoothedCorners = result
+    return result
+  }
+
+  private maybeAdaptFocal(now: number) {
+    if (now - this.lastAdaptAtMs < FOCAL_ADAPT_INTERVAL_MS || this.focalSamples.length < 8) {
+      return
+    }
+    // Focal is only observable from tilted views (fronto-parallel markers
+    // fit any focal by rescaling depth), so demand tilted samples.
+    const tilted = this.focalSamples.filter((s) => s.normalCamera !== null && Math.abs(s.normalCamera[2]) < 0.92)
+    if (tilted.length < 3) {
+      return
+    }
+    this.lastAdaptAtMs = now
+    const scoreFor = (factor: number): number => {
+      const scores = tilted.map((sample) => {
+        const pose = estimateCubePoseFromOrdered(
+          sample.ordered,
+          sample.viewWidth,
+          sample.viewHeight,
+          intrinsicsFromFocalFactor(factor, sample.viewWidth, sample.viewHeight),
+          { refine: false },
+        )
+        return pose?.reprojectionErrorRatio ?? 0.5
+      })
+      scores.sort((a, b) => a - b)
+      return scores[Math.floor(scores.length / 2)]
+    }
+    let bestFactor: number = this.focalFactor
+    let bestScore = Number.POSITIVE_INFINITY
+    for (const factor of FOCAL_CANDIDATES) {
+      const score = scoreFor(factor)
+      if (score < bestScore) {
+        bestScore = score
+        bestFactor = factor
+      }
+    }
+    const currentScore = scoreFor(this.focalFactor)
+    if (bestScore < currentScore * 0.85 && bestFactor !== this.focalFactor) {
+      const next = this.focalFactor + 0.35 * (bestFactor - this.focalFactor)
+      this.focalFactor = Math.min(MAX_FOCAL_FACTOR, Math.max(MIN_FOCAL_FACTOR, next))
+    }
   }
 
   getDiagnostics(now: number = Date.now()): SmootherDiagnostics {
@@ -922,8 +1245,12 @@ export class MarkerPoseSmoother {
       alphaPosition: this.lastAlphaPosition,
       confidence: this.lastConfidence,
       filteredPosition: this.position ? [...this.position] : null,
+      focalFactor: this.focalFactor,
       frameProcessingMs: this.lastProcessingMs,
+      intrinsicsLocked: this.lastIntrinsicsLocked,
+      mode: this.modeAt(now),
       normalCamera: this.lastNormalCamera ? [...this.lastNormalCamera] : null,
+      opacity: predicted?.opacity ?? this.lastOpacity,
       predictedPosition: predicted ? [...predicted.position] : null,
       rawPosition: this.rawPosition ? [...this.rawPosition] : null,
       reprojectionErrorPx: this.lastReprojectionErrorPx,
@@ -943,21 +1270,50 @@ export class MarkerPoseSmoother {
    * displacement and rotation caps bound how far it can lead the filter.
    */
   private predictedPose(now: number): MarkerPose | null {
-    if (!this.position || !this.quaternion || now - this.lastFoundAt > this.graceMs) {
+    const mode = this.modeAt(now)
+    if (!this.position || !this.quaternion || mode === 'lost') {
       return null
     }
+    const ageMs = now - this.lastFoundAt
 
     // Predict from capture time when a trustworthy frame timestamp is
     // available, so scan/queue latency is compensated too; otherwise fall
     // back to time since the last pose was received.
     const frameAgeMs =
       this.lastFrameTimestampMs != null && now >= this.lastFrameTimestampMs ? now - this.lastFrameTimestampMs : null
-    const ageForPredictionMs = frameAgeMs ?? now - this.lastFoundAt
+    const ageForPredictionMs = frameAgeMs ?? ageMs
     const horizonSeconds = Math.min(Math.max(0, ageForPredictionMs), PREDICTION_HORIZON_MS) / 1000
     let position: MarkerVec3 = [...this.position]
     let quaternion: MarkerQuat = [...this.quaternion]
+    let opacity = 1
 
-    if (horizonSeconds > 0) {
+    if (mode === 'coasting') {
+      // Gyro-free coasting: velocity decays exponentially instead of
+      // extrapolating linearly forever, and the content fades out.
+      const coastAgeS = Math.max(0, (ageMs - this.graceMs) / 1000)
+      const tauS = COAST_DECAY_TAU_MS / 1000
+      const decayIntegral = tauS * (1 - Math.exp(-coastAgeS / tauS))
+      const graceS = this.graceMs / 1000
+      const travelS = Math.min(graceS, PREDICTION_HORIZON_MS / 1000) + decayIntegral
+      position = [
+        this.position[0] + this.velocity[0] * travelS,
+        this.position[1] + this.velocity[1] * travelS,
+        this.position[2] + this.velocity[2] * travelS,
+      ]
+      const angle = Math.hypot(this.angularVelocity[0], this.angularVelocity[1], this.angularVelocity[2]) * travelS
+      if (angle > 1e-9) {
+        const clamped = Math.min(angle, MAX_PREDICTION_ANGLE_RAD * 2)
+        const delta = quaternionFromRotationVector([
+          this.angularVelocity[0] * travelS * (clamped / angle),
+          this.angularVelocity[1] * travelS * (clamped / angle),
+          this.angularVelocity[2] * travelS * (clamped / angle),
+        ])
+        quaternion = quaternionMultiply(delta, this.quaternion)
+      }
+      const fadeT = Math.min(1, Math.max(0, (ageMs - this.graceMs) / Math.max(1, this.coastLimitMs - this.graceMs)))
+      opacity = Math.max(0.12, 1 - 0.88 * fadeT)
+      this.lastOpacity = opacity
+    } else if (horizonSeconds > 0) {
       const displacement: Vec3 = [
         this.velocity[0] * horizonSeconds,
         this.velocity[1] * horizonSeconds,
@@ -986,15 +1342,20 @@ export class MarkerPoseSmoother {
       }
     }
 
+    this.lastOpacity = opacity
     return {
+      mode,
       normalCamera: this.lastNormalCamera ? [...this.lastNormalCamera] : undefined,
+      opacity,
       position,
       quaternion,
     }
   }
 
+  /** True only inside the hard grace period (coasting poses still render,
+   * faded, but do not count as locked for UI). */
   isTracking(now: number = Date.now()) {
-    return this.getPose(now) !== null
+    return this.modeAt(now) === 'tracking'
   }
 
   reset() {
@@ -1007,7 +1368,10 @@ export class MarkerPoseSmoother {
     this.lastConfidence = 0
     this.lastFoundAt = 0
     this.lastFrameTimestampMs = null
+    this.lastIntrinsics = null
+    this.lastIntrinsicsLocked = false
     this.lastNormalCamera = null
+    this.lastOpacity = 1
     this.lastOrderedCorners = null
     this.lastProcessingMs = null
     this.lastRawAt = 0
@@ -1015,6 +1379,10 @@ export class MarkerPoseSmoother {
     this.lastRawQuaternion = null
     this.lastRawVelocity = [0, 0, 0]
     this.lastReprojectionErrorPx = null
+    this.lastSmoothedCorners = null
+    this.pendingReacquire = null
     this.rawPosition = null
+    // focalFactor intentionally kept: it is a per-device camera property
+    // learned from tilted views, not per-session state.
   }
 }

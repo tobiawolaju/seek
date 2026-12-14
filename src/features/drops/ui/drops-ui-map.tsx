@@ -2,10 +2,13 @@ import { useEffect, useMemo, useRef, type ComponentRef } from 'react'
 import { View } from 'react-native'
 import { WebView, type WebViewMessageEvent } from 'react-native-webview'
 
-import { createDropsMapHtml, type DropsMapCoords } from '@/features/drops/ui/drops-ui-map-html'
+import type { DiscoverableItem } from '@/features/discovery/data/discoverable-items'
+import { createDropsMapHtml, toMapMarkers, type DropsMapCoords } from '@/features/drops/ui/drops-ui-map-html'
 
 export type DropsUiMapProps = {
   coords: DropsMapCoords
+  /** Unified discoverable items driving every marker (JSON-driven). */
+  items: DiscoverableItem[]
   /** Active category filter ('all' or a DiscoverableCategory). */
   categoryFilter: string
   searchQuery: string
@@ -19,7 +22,14 @@ export type DropsUiMapProps = {
  * Native Leaflet map in a WebView. Marker taps arrive via postMessage;
  * filter/selection state is pushed back into the page with injected JS.
  */
-export function DropsUiMap({ categoryFilter, coords, onSelectItem, searchQuery, selectedId }: DropsUiMapProps) {
+export function DropsUiMap({
+  categoryFilter,
+  coords,
+  items,
+  onSelectItem,
+  searchQuery,
+  selectedId,
+}: DropsUiMapProps) {
   const webViewRef = useRef<ComponentRef<typeof WebView>>(null)
   const latestRef = useRef({ categoryFilter, searchQuery, selectedId })
 
@@ -48,8 +58,14 @@ export function DropsUiMap({ categoryFilter, coords, onSelectItem, searchQuery, 
     applySelection()
   }, [selectedId])
 
+  useEffect(() => {
+    webViewRef.current?.injectJavaScript(
+      `window.setDiscoveryItems && window.setDiscoveryItems(${JSON.stringify(toMapMarkers(items, coords))}); true;`,
+    )
+  }, [coords, items])
+
   const html = useMemo(
-    () => createDropsMapHtml(coords, { category: categoryFilter, query: searchQuery, selectedId }),
+    () => createDropsMapHtml(coords, items, { category: categoryFilter, query: searchQuery, selectedId }),
     // Only coords regenerate the document; later state changes go via injected JS.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [coords],

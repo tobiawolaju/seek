@@ -103,12 +103,13 @@ function NewsRow({ item }: { item: DiscoverableItem }) {
 
 /** Tweet-style note: wallet author header, body text, action counts, expiry. */
 function TweetRow({ item }: { item: DiscoverableItem }) {
+  const meta = item.category === 'note' ? item.metadata : null
   const headerTime = item.savedAgoHours !== undefined ? formatSavedAgo(item.savedAgoHours) : item.valueText
   return (
     <View className="flex-1 gap-1">
       <View className="flex-row items-baseline gap-1.5">
         <Text className="text-sm font-bold" style={{ color: '#9333EA' }}>
-          {item.author ?? 'Anonymous wallet'}
+          {meta?.author ?? 'Anonymous wallet'}
         </Text>
         <Text className="text-xs" style={{ color: '#A855F7' }}>
           · {headerTime}
@@ -123,16 +124,16 @@ function TweetRow({ item }: { item: DiscoverableItem }) {
           <MaterialIcons color={ACTION_ICON_COLOR} name="forum" size={14} />
           <Text className="text-xs text-white/70">{item.amountText}</Text>
         </View>
-        {item.upvotes ? (
+        {meta ? (
           <View className="flex-row items-center gap-1.5">
             <MaterialIcons color={ACTION_ICON_COLOR} name="thumb-up" size={14} />
-            <Text className="text-xs text-white/70">{item.upvotes}</Text>
+            <Text className="text-xs text-white/70">{meta.upvotes}</Text>
           </View>
         ) : null}
-        {item.downvotes ? (
+        {meta ? (
           <View className="flex-row items-center gap-1.5">
             <MaterialIcons color={ACTION_ICON_COLOR} name="thumb-down" size={14} />
-            <Text className="text-xs text-white/70">{item.downvotes}</Text>
+            <Text className="text-xs text-white/70">{meta.downvotes}</Text>
           </View>
         ) : null}
         <Text className="ml-auto text-xs" style={{ color: '#A855F7' }}>
@@ -146,6 +147,7 @@ function TweetRow({ item }: { item: DiscoverableItem }) {
 /** Seek Points row: big points figure with level progress. */
 function PointsRow({ item }: { item: DiscoverableItem }) {
   const tint = DISCOVERY_CATEGORIES[item.category].tint
+  const progress = item.category === 'seek-points' ? item.metadata.progress : undefined
   return (
     <View className="flex-row items-center gap-3">
       <ItemAvatar item={item} />
@@ -158,11 +160,11 @@ function PointsRow({ item }: { item: DiscoverableItem }) {
             {`${item.subtitle}${savedAgoSuffix(item)}`}
           </Text>
         </View>
-        {item.progress !== undefined ? (
+        {progress !== undefined ? (
           <View className="h-1.5 overflow-hidden rounded-full bg-white/10">
             <View
               className="h-full rounded-full"
-              style={{ backgroundColor: tint, width: `${Math.round(item.progress * 100)}%` }}
+              style={{ backgroundColor: tint, width: `${Math.round(progress * 100)}%` }}
             />
           </View>
         ) : null}

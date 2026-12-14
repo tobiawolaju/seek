@@ -8,6 +8,8 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ShellUiActionButton } from '@/features/shell/ui/shell-ui-action-button'
+import { useWalletConnect } from '@/features/wallet/data-access/use-wallet-connect'
+import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 
 const GREEN = '#14F195'
 
@@ -32,6 +34,7 @@ export function PermissionsFeatureGate() {
   const [camera, requestCamera] = useCameraPermissions()
   const [location, requestLocation] = Location.useForegroundPermissions()
   const [notificationsGranted, setNotificationsGranted] = useState(false)
+  const connectWallet = useWalletConnect()
 
   const cameraGranted = camera?.granted === true
   const locationGranted = location?.granted === true
@@ -55,10 +58,8 @@ export function PermissionsFeatureGate() {
     }
   }, [])
 
-  useEffect(() => {
-    if (!allGranted || isLoadingPermissions) return
-    router.replace('/home')
-  }, [allGranted, isLoadingPermissions])
+  // No auto-redirect: the user connects their wallet here first, then
+  // taps Enter SEEK — everything is ready before moving to /home.
 
   const requestNotifications = useCallback(async () => {
     try {
@@ -116,6 +117,14 @@ export function PermissionsFeatureGate() {
           in system settings.
         </Text>
       </Animated.View>
+
+      {connectWallet ? (
+        <View style={{ marginBottom: 12 }}>
+          <WalletUiConnectButton connect={connectWallet} size="lg">
+            Connect Wallet
+          </WalletUiConnectButton>
+        </View>
+      ) : null}
 
       <ShellUiActionButton disabled={!allGranted} onPress={() => router.replace('/home')}>
         {allGranted ? 'Enter SEEK' : 'Grant camera + location to continue'}

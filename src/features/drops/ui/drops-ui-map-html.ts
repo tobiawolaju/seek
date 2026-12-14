@@ -1,4 +1,5 @@
-import { DISCOVERABLE_ITEMS, DISCOVERY_CATEGORIES } from '@/features/discovery/data/discoverable-items'
+import type { DiscoverableItem } from '@/features/discovery/data/discoverable-items'
+import { DISCOVERY_CATEGORIES } from '@/features/discovery/data/discoverable-items'
 
 export type DropsMapCoords = {
   latitude: number
@@ -7,22 +8,11 @@ export type DropsMapCoords = {
 
 const DEFAULT_COORDS: DropsMapCoords = { latitude: 6.5244, longitude: 3.3792 }
 
-/**
- * Compact category markers (36px circles, subtle shadow) + screen-space
- * grid clustering. The map stays the visual hero: markers communicate
- * category only — all detail lives in the native bottom sheet, opened via
- * the postMessage bridge ({type:'select', id} / {type:'background'}).
- * React Native drives this page back through `applyDiscoveryFilter` /
- * `setDiscoverySelection` (injected JS on native, postMessage on web).
- * Basemap: OpenStreetMap tiles (no API key) darkened with a CSS filter.
- */
-export function createDropsMapHtml(
-  coords: DropsMapCoords,
-  initialState?: { category?: string; query?: string; selectedId?: string | null },
-) {
+/** Maps unified discoverable items to the marker payload the Leaflet page consumes. */
+export function toMapMarkers(items: DiscoverableItem[], coords: DropsMapCoords) {
   const latitude = coords?.latitude ?? DEFAULT_COORDS!.latitude
   const longitude = coords?.longitude ?? DEFAULT_COORDS!.longitude
-  const markers = DISCOVERABLE_ITEMS.map((item) => ({
+  return items.map((item) => ({
     amount: item.amountText,
     category: item.category,
     glyph: item.glyph,
@@ -35,6 +25,25 @@ export function createDropsMapHtml(
     title: item.title,
     value: item.valueText,
   }))
+}
+
+/**
+ * Compact category markers (36px circles, subtle shadow) + screen-space
+ * grid clustering. The map stays the visual hero: markers communicate
+ * category only — all detail lives in the native bottom sheet, opened via
+ * the postMessage bridge ({type:'select', id} / {type:'background'}).
+ * React Native drives this page back through `applyDiscoveryFilter` /
+ * `setDiscoverySelection` (injected JS on native, postMessage on web).
+ * Basemap: OpenStreetMap tiles (no API key) darkened with a CSS filter.
+ */
+export function createDropsMapHtml(
+  coords: DropsMapCoords,
+  items: DiscoverableItem[],
+  initialState?: { category?: string; query?: string; selectedId?: string | null },
+) {
+  const latitude = coords?.latitude ?? DEFAULT_COORDS!.latitude
+  const longitude = coords?.longitude ?? DEFAULT_COORDS!.longitude
+  const markers = toMapMarkers(items, coords)
 
   return `<!DOCTYPE html>
 <html>
@@ -247,13 +256,23 @@ export function createDropsMapHtml(
       });
       map.on('moveend zoomend', renderMarkers);
 
-      window.applyDiscoveryFilter = function (category, query) {
-        filterCategory = category || 'all';
-        filterQuery = (query || '').trim().toLowerCase();
+      function pruneSelection() {
         if (selectedId !== null && !assets.some(function (a) { return a.id === selectedId && isVisible(a); })) {
           selectedId = null;
           postToParent({ type: 'background' });
         }
+      }
+
+      window.applyDiscoveryFilter = function (category, query) {
+        filterCategory = category || 'all';
+        filterQuery = (query || '').trim().toLowerCase();
+        pruneSelection();
+        renderMarkers();
+      };
+
+      window.setDiscoveryItems = function (nextItems) {
+        assets = nextItems;
+        pruneSelection();
         renderMarkers();
       };
 
@@ -269,6 +288,8 @@ export function createDropsMapHtml(
           window.applyDiscoveryFilter(data.category, data.query);
         } else if (data.type === 'discovery-select') {
           window.setDiscoverySelection(data.id);
+        } else if (data.type === 'discovery-items') {
+          window.setDiscoveryItems(data.items);
         }
       });
 

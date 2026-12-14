@@ -11,9 +11,13 @@ interface DiagnosticsSnapshot {
   alphaPosition: number
   confidence: number
   filteredText: string
+  focalFactor: number
   gravity: [number, number, number]
+  intrinsicsLocked: boolean
   magnitude: number
+  mode: string
   motionState: string
+  opacity: number
   normalText: string
   positionText: string
   predictedText: string
@@ -79,9 +83,13 @@ export function MarkerDiagnosticsOverlay({
         alphaPosition: diagnostics.alphaPosition,
         confidence: diagnostics.confidence,
         filteredText: diagnostics.filteredPosition ? formatVec(diagnostics.filteredPosition) : '—',
+        focalFactor: diagnostics.focalFactor,
         gravity: motion.gravity,
+        intrinsicsLocked: diagnostics.intrinsicsLocked,
         magnitude: motion.magnitude,
+        mode: diagnostics.mode,
         motionState: motion.state,
+        opacity: diagnostics.opacity,
         normalText: diagnostics.normalCamera ? formatVec(diagnostics.normalCamera) : '—',
         positionText: pose ? formatVec(pose.position) : '—',
         predictedText: diagnostics.predictedPosition ? formatVec(diagnostics.predictedPosition) : '—',
@@ -126,6 +134,10 @@ export function MarkerDiagnosticsOverlay({
           <>
             <Text className="text-[11px] text-white/70">Sensors: {snapshot.sensorsText}</Text>
             <Text className="text-[11px] text-white/70">Motion: {snapshot.motionState}</Text>
+            <Text className="text-[11px] text-white/70">
+              Mode: {snapshot.mode} · Opacity: {snapshot.opacity.toFixed(2)} · Focal: {snapshot.focalFactor.toFixed(2)}
+              {snapshot.intrinsicsLocked ? ' (calibrated)' : ' (adaptive)'}
+            </Text>
             <Text className="text-[11px] text-white/70">
               Magnitude: {formatNumber(snapshot.magnitude)} · Variance: {formatNumber(snapshot.variance)}
             </Text>

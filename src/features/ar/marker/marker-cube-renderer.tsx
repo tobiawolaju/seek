@@ -3,20 +3,26 @@ import { useEffect, useRef } from 'react'
 import { View } from 'react-native'
 import * as THREE from 'three'
 
-import { FOCAL_FACTOR, MARKER_CUBE_SIZE, type MarkerPoseSmoother } from '@/features/ar/marker/marker-pose'
-
-// BoxGeometry material order: [+x, -x, +y, -y, +z, -z]
-const FACE_COLORS = ['#e53935', '#43a047', '#1e88e5', '#fdd835', '#8e24aa', '#fb8c00']
+import { FOCAL_FACTOR } from '@/features/ar/marker/marker-pose'
+import { applyPose, buildMarkerContent, disposeEntry, type MarkerSceneEntry } from '@/features/ar/marker/marker-scene'
+import type { ActiveMarker } from '@/features/ar/marker/marker-session'
 
 /**
- * Renders the tracked 3D cube with Three.js on an `expo-gl` surface placed
+ * Renders tracked marker content with Three.js on an `expo-gl` surface placed
  * directly over the camera preview. Each animation frame it reads the latest
- * smoothed pose (which expires after the tracking-loss grace period, hiding
- * the cube) and draws the cube at that pose. The projection FOV is derived
- * from the same focal-length estimate used by pose estimation so the cube
- * stays registered with the marker.
+ * smoothed poses (which coast briefly and fade on detection loss) and draws
+ * each marker's content at its pose. The projection FOV follows the same
+ * intrinsics the pose estimation currently uses (real calibration when the
+ * platform supplies it, otherwise the adaptive focal estimate) so content
+ * stays registered with its marker.
  */
-export function MarkerCubeRenderer({ active = true, smoother }: { active?: boolean; smoother: MarkerPoseSmoother }) {
+export function MarkerCubeRenderer({
+  active = true,
+  getMarkers,
+}: {
+  active?: boolean
+  getMarkers: () => ActiveMarker[]
+}) {
   const sizeRef = useRef({ height: 0, width: 0 })
   const cleanupRef = useRef<(() => void) | null>(null)
   const activeRef = useRef(active)
@@ -70,22 +76,13 @@ export function MarkerCubeRenderer({ active = true, smoother }: { active?: boole
     keyLight.position.set(3, 4, 5)
     scene.add(keyLight)
 
-    const geometry = new THREE.BoxGeometry(MARKER_CUBE_SIZE, MARKER_CUBE_SIZE, MARKER_CUBE_SIZE)
-    const materials = FACE_COLORS.map((color) => new THREE.MeshLambertMaterial({ color }))
-    const cube = new THREE.Mesh(geometry, materials)
-    const edges = new THREE.LineSegments(
-      new THREE.EdgesGeometry(geometry),
-      new THREE.LineBasicMaterial({ color: 0xffffff }),
-    )
-    cube.add(edges)
-    cube.visible = false
-    scene.add(cube)
-
+    const entries = new Map<string, MarkerSceneEntry>()
     let frameId = 0
     let lastBufferWidth = 0
     let lastBufferHeight = 0
     let lastViewWidth = 0
     let lastViewHeight = 0
+    let lastFov = 0
 
     const render = () => {
       frameId = requestAnimationFrame(render)
@@ -95,41 +92,61 @@ export function MarkerCubeRenderer({ active = true, smoother }: { active?: boole
         return
       }
 
+      const markers = getMarkers()
+      const timeS = Date.now() / 1000
+
       // Size the renderer from expo-gl's actual drawing buffer (the TextureView
       // surface in device pixels), not from assumed layout-dp x PixelRatio.
       // A mismatched viewport shifts/scales the whole projection, which made
       // the cube appear displaced from the marker.
       const bufferWidth = gl.drawingBufferWidth
       const bufferHeight = gl.drawingBufferHeight
+      const primaryIntrinsics = markers[0]?.smoother.getActiveIntrinsics()
+      const focalPx = primaryIntrinsics?.fy ?? FOCAL_FACTOR * Math.max(width, height)
+      const fov = (2 * Math.atan(height / (2 * focalPx)) * 180) / Math.PI
       if (
         bufferWidth > 0 &&
         bufferHeight > 0 &&
         (bufferWidth !== lastBufferWidth ||
           bufferHeight !== lastBufferHeight ||
           width !== lastViewWidth ||
-          height !== lastViewHeight)
+          height !== lastViewHeight ||
+          Math.abs(fov - lastFov) > 0.05)
       ) {
         lastBufferWidth = bufferWidth
         lastBufferHeight = bufferHeight
         lastViewWidth = width
         lastViewHeight = height
+        lastFov = fov
         renderer.setPixelRatio(1)
         renderer.setSize(bufferWidth, bufferHeight, false)
-        const focalPx = FOCAL_FACTOR * Math.max(width, height)
-        camera.fov = (2 * Math.atan(height / (2 * focalPx)) * 180) / Math.PI
+        camera.fov = fov
         camera.aspect = bufferWidth / bufferHeight
         camera.updateProjectionMatrix()
       }
 
       if (activeRef.current) {
         try {
-          const pose = smoother.getPose()
-          if (pose) {
-            cube.visible = true
-            cube.position.set(pose.position[0], pose.position[1], pose.position[2])
-            cube.quaternion.set(pose.quaternion[0], pose.quaternion[1], pose.quaternion[2], pose.quaternion[3])
-          } else {
-            cube.visible = false
+          const seen = new Set<string>()
+          for (const marker of markers) {
+            const pose = marker.smoother.getPose()
+            let entry = entries.get(marker.target.id)
+            if (!entry) {
+              entry = buildMarkerContent(marker.target)
+              entries.set(marker.target.id, entry)
+              scene.add(entry.group)
+            }
+            seen.add(marker.target.id)
+            if (pose) {
+              applyPose(entry, pose, timeS)
+            } else {
+              entry.group.visible = false
+            }
+          }
+          for (const [id, entry] of entries) {
+            if (!seen.has(id)) {
+              entry.group.visible = false
+            }
           }
           renderer.render(scene, camera)
           // expo-gl batches GL commands; without ending the frame the batch
@@ -146,9 +163,10 @@ export function MarkerCubeRenderer({ active = true, smoother }: { active?: boole
 
     cleanupRef.current = () => {
       cancelAnimationFrame(frameId)
-      edges.geometry.dispose()
-      geometry.dispose()
-      materials.forEach((material) => material.dispose())
+      for (const entry of entries.values()) {
+        disposeEntry(entry)
+      }
+      entries.clear()
       renderer.dispose()
     }
   }

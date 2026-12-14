@@ -5,6 +5,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { DISCOVERY_CATEGORIES, type DiscoverableItem } from '@/features/discovery/data/discoverable-items'
+import { toggleSaved } from '@/features/discovery/data/discoverable-store'
 import { DISCOVERY_CATEGORY_ICONS, DiscoverableItemDetail } from '@/features/discovery/ui/discoverable-item-detail'
 
 type Snap = 'closed' | 'peek' | 'full'
@@ -23,11 +24,14 @@ const fullHeight = () => Dimensions.get('window').height
 export function DropsSelectedSheet({
   item,
   onClose,
+  onScanGeodrop,
   onSnapChange,
   onVisibilityChange,
 }: {
   item: DiscoverableItem | null
   onClose: () => void
+  /** QR GeoDrops hand off to the scanner tab with their id as context. */
+  onScanGeodrop?: (id: string) => void
   /** Fires with the settled snap state ('peek' | 'full' | null when closed). */
   onSnapChange?: (snap: 'peek' | 'full' | null) => void
   onVisibilityChange?: (open: boolean) => void
@@ -35,7 +39,7 @@ export function DropsSelectedSheet({
   const insets = useSafeAreaInsets()
   const [heightAnim] = useState(() => new Animated.Value(0))
   const [mountedItem, setMountedItem] = useState<DiscoverableItem | null>(null)
-  const [prevItemKey, setPrevItemKey] = useState<string | null>(null)
+  const [prevItem, setPrevItem] = useState<DiscoverableItem | null>(null)
 
   const snapRef = useRef<Snap>('closed')
   const currentHeightRef = useRef(0)
@@ -53,10 +57,10 @@ export function DropsSelectedSheet({
     onSnapRef.current = onSnapChange
   }, [onClose, onSnapChange, onVisibilityChange])
 
-  // Keep the last item mounted while the sheet animates closed.
-  const itemKey = item?.id ?? null
-  if (itemKey !== prevItemKey) {
-    setPrevItemKey(itemKey)
+  // Keep the last item mounted while the sheet animates closed; sync by
+  // object identity so store updates (replies, votes, claims) refresh live.
+  if (item !== prevItem) {
+    setPrevItem(item)
     if (item) setMountedItem(item)
   }
 
@@ -245,11 +249,24 @@ export function DropsSelectedSheet({
                 <Text style={{ color: tint, fontSize: 14, fontWeight: '700' }}>{mountedItem.amountText}</Text>
                 <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12 }}>{mountedItem.valueText}</Text>
               </View>
+              <Pressable
+                accessibilityLabel="Toggle saved"
+                hitSlop={8}
+                onPress={() => toggleSaved(mountedItem.id)}
+                onTouchEnd={(event) => event.stopPropagation()}
+                style={{ marginLeft: 2 }}
+              >
+                <MaterialIcons
+                  color={mountedItem.saved ? '#FFFFFF' : 'rgba(255,255,255,0.55)'}
+                  name={mountedItem.saved ? 'bookmark' : 'bookmark-border'}
+                  size={20}
+                />
+              </Pressable>
             </View>
           </View>
         </View>
         <View style={{ flex: 1, paddingHorizontal: 20 }}>
-          <DiscoverableItemDetail item={mountedItem} />
+          <DiscoverableItemDetail item={mountedItem} onScanGeodrop={onScanGeodrop} />
         </View>
         {/* Bottom-edge fade: detail content dissolves into the sheet bg at peek, gone at full. */}
         <Animated.View

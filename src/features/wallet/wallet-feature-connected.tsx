@@ -2,15 +2,13 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import type { Account } from '@wallet-ui/react-native-kit'
 import { Text, View } from 'react-native'
 
-import { DISCOVERABLE_ITEMS } from '@/features/discovery/data/discoverable-items'
+import { useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
 import { useSavedAssets } from '@/features/saved/data-access/use-saved-assets'
 import { SavedAssetRow } from '@/features/saved/ui/saved-asset-row'
 import { useGetBalance } from '@/features/wallet/data-access/use-get-balance'
 import { formatLamports } from '@/features/wallet/wallet-feature-balance'
 
-/** Dummy Seek Points figure (off-chain for now), sourced from the discovery dummy data. */
-const SEEK_POINTS_ITEM = DISCOVERABLE_ITEMS.find((item) => item.id === 'seek-points-balance')
-const SEEK_POINTS_DISPLAY = SEEK_POINTS_ITEM ? SEEK_POINTS_ITEM.amountText.replace(/\s*pts$/i, '') : '1,240'
+/** Dummy Seek Points figure (off-chain for now), sourced from the live store. */
 
 function formatUsdValue(solAmount: number, price: number) {
   return `$${(solAmount * price).toLocaleString(undefined, {
@@ -40,6 +38,9 @@ function SeekPointIcon({ size }: { size: number }) {
 export function WalletFeatureConnected({ account }: { account: Account }) {
   const balance = useGetBalance(account.address)
   const assets = useSavedAssets()
+  const allItems = useDiscoverableItems()
+  const seekPointsItem = allItems.find((item) => item.id === 'seek-points-balance')
+  const seekPointsDisplay = seekPointsItem ? seekPointsItem.amountText.replace(/\s*pts$/i, '') : '1,240'
   const solAsset = assets.find((asset) => asset.symbol === 'SOL')
   const lamports = balance.data?.value
 
@@ -61,7 +62,7 @@ export function WalletFeatureConnected({ account }: { account: Account }) {
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
           <SeekPointIcon size={20} />
           <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14, fontWeight: '600' }}>
-            {`${SEEK_POINTS_DISPLAY} Seek Points`}
+            {`${seekPointsDisplay} Seek Points`}
           </Text>
         </View>
       </View>
@@ -85,7 +86,7 @@ export function WalletFeatureConnected({ account }: { account: Account }) {
           <Text style={{ color: 'rgba(255,255,255,0.45)', fontSize: 12 }}>SEEK · Rewards</Text>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
-          <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 14, fontWeight: '500' }}>{SEEK_POINTS_DISPLAY}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 14, fontWeight: '500' }}>{seekPointsDisplay}</Text>
           <Text style={{ color: '#14F195', fontSize: 16, fontWeight: '600' }}>pts</Text>
         </View>
       </View>

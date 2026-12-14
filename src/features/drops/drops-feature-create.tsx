@@ -3,11 +3,11 @@ import { Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import {
-  DISCOVERABLE_ITEMS,
   DISCOVERY_CATEGORIES,
   DISCOVERY_CATEGORY_ORDER,
   type DiscoverableCategory,
 } from '@/features/discovery/data/discoverable-items'
+import { useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
 import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
 import { DropsUiMap } from '@/features/drops/ui/drops-ui-map'
 import { DropsSelectedSheet } from '@/features/drops/ui/drops-selected-sheet'
@@ -30,8 +30,15 @@ const SLOT_HEIGHT = 58
  * above the tab bar and hide while the selected-item sheet is open;
  * opening the sheet also hides the tab bar (handled by the shell).
  */
-export function DropsFeatureCreate({ onSheetOpenChange }: { onSheetOpenChange?: (open: boolean) => void }) {
+export function DropsFeatureCreate({
+  onScanGeodrop,
+  onSheetOpenChange,
+}: {
+  onScanGeodrop?: (id: string) => void
+  onSheetOpenChange?: (open: boolean) => void
+}) {
   const insets = useSafeAreaInsets()
+  const items = useDiscoverableItems()
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -48,7 +55,7 @@ export function DropsFeatureCreate({ onSheetOpenChange }: { onSheetOpenChange?: 
     [],
   )
 
-  const selectedItem = selectedId ? (DISCOVERABLE_ITEMS.find((item) => item.id === selectedId) ?? null) : null
+  const selectedItem = selectedId ? (items.find((item) => item.id === selectedId) ?? null) : null
 
   const handleSheetVisibility = (open: boolean) => {
     setSheetOpen(open)
@@ -60,6 +67,7 @@ export function DropsFeatureCreate({ onSheetOpenChange }: { onSheetOpenChange?: 
       <DropsUiMap
         categoryFilter={categoryFilter}
         coords={null}
+        items={items}
         onSelectItem={setSelectedId}
         searchQuery=""
         selectedId={selectedId}
@@ -121,6 +129,7 @@ export function DropsFeatureCreate({ onSheetOpenChange }: { onSheetOpenChange?: 
       <DropsSelectedSheet
         item={selectedItem}
         onClose={() => setSelectedId(null)}
+        onScanGeodrop={onScanGeodrop}
         onSnapChange={setSheetSnap}
         onVisibilityChange={handleSheetVisibility}
       />

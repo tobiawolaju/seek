@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ArFeatureCamera } from '@/features/ar/ar-feature-camera'
+import { claimGeodrop } from '@/features/discovery/data/discoverable-store'
 import { DropsFeatureCreate } from '@/features/drops/drops-feature-create'
 import { HomePageWallet } from '@/features/home/pages/home-page-wallet'
 import { HomeUiPager } from '@/features/home/ui/home-ui-pager'
@@ -22,6 +23,7 @@ export function HomeFeatureShell() {
   const [activeIndex, setActiveIndex] = useState(0)
   const [navIndex, setNavIndex] = useState(0)
   const [mapSheetOpen, setMapSheetOpen] = useState(false)
+  const [pendingGeodropId, setPendingGeodropId] = useState<string | null>(null)
 
   useWelcomeNotification()
 
@@ -31,10 +33,25 @@ export function HomeFeatureShell() {
   }, [activeIndex])
 
   const pages = [
-    <ArFeatureCamera key="camera" active={activeIndex === 0} />,
+    <ArFeatureCamera
+      key="camera"
+      active={activeIndex === 0}
+      onScanComplete={(id) => {
+        claimGeodrop(id)
+        setPendingGeodropId(null)
+      }}
+      targetGeodropId={pendingGeodropId}
+    />,
     <HomePageWallet key="wallet" />,
     <SavedFeatureEntry key="saved" />,
-    <DropsFeatureCreate key="create" onSheetOpenChange={setMapSheetOpen} />,
+    <DropsFeatureCreate
+      key="create"
+      onScanGeodrop={(id) => {
+        setPendingGeodropId(id)
+        setActiveIndex(0)
+      }}
+      onSheetOpenChange={setMapSheetOpen}
+    />,
   ]
 
   return (

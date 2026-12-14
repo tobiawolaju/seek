@@ -1,5 +1,5 @@
 /**
- * Unified discoverable-object model for GeoDrop.
+ * Unified discoverable-object model for GeoDrop — single source of truth.
  *
  * GeoDrop is a location-aware discovery platform for the Solana ecosystem:
  * people open it to discover what is happening around them, what they can
@@ -9,59 +9,132 @@
  * discovery feed are the product.
  *
  * All six content types are different kinds of discoverable objects in one
- * system (one feed, one map), not six separate apps:
- *  1. GeoDrops          — physical token drops (GPS/marker, time-locked)
- *  2. Seek Points        — GeoDrop-native, off-chain reward points
- *  3. Notes              — public location notes and comments (wallet-attributed)
- *  4. Sponsored          — promoted content, always visibly labelled
- *  5. Discoveries        — Solana facts, market info, on-chain activity
- *  6. Opportunities      — jobs, hackathons, bounties, grants, meetups
+ * system (one feed, one map), not six separate apps. Every object shares
+ * the base fields below and carries category-specific `metadata` in a
+ * discriminated union, so adding a new item is adding one JSON object —
+ * its marker, list entry, and popup appear automatically.
  *
- * Rendered layouts are heterogeneous per category (see
- * `DiscoverableItemRow`): tokens get coin-icon rows, notes render like
- * tweets, points show progress, sponsored reads as an ad unit, discoveries
- * as news, opportunities as job cards.
- *
- * The items below are dummy content for the Bookmarks page and the Map tab.
- * `saved` marks the bookmarked subset; `savedAgoHours` orders the mixed,
- * chronological Bookmarks feed. Lat/lng offsets are relative to the map's
- * centre coordinate.
+ * The dataset below is realistic dummy JSON (no backend). Live, mutable
+ * state lives in `discoverable-store.ts`, seeded from this file.
  */
 
 export type DiscoverableCategory = 'geodrop' | 'seek-points' | 'note' | 'sponsored' | 'discovery' | 'opportunity'
 
-export type DiscoverableItem = {
+export type GeodropClaimStatus = 'available' | 'claimed' | 'locked' | 'expired'
+
+export type GeodropMetadata = {
+  kind: 'gps' | 'qr-marker'
+  creatorWallet: string
+  claimStatus: GeodropClaimStatus
+  expiresText?: string
+  unlockText?: string
+}
+
+export type SeekPointsMetadata = {
+  points: number
+  level: number
+  progress: number
+  streakDays?: number
+  discoveries?: number
+  contributions?: number
+  bonusText?: string
+  rewardClaimed?: boolean
+}
+
+export type NoteReply = {
   id: string
-  category: DiscoverableCategory
+  author: string
+  message: string
+  timestampText: string
+  votes?: number
+}
+
+export type NoteMetadata = {
+  author: string
+  location: string
+  postedAgoText: string
+  expiresText: string
+  upvotes: number
+  downvotes: number
+  userVote?: 'up' | 'down'
+  replies: NoteReply[]
+}
+
+export type SponsoredMetadata = {
+  sponsor: string
+  offer: string
+  description: string
+  availability: string
+  expiresText: string
+  ctaLabel: string
+  terms?: string
+  redeemed?: boolean
+}
+
+export type DiscoveryMetadata =
+  | {
+      subtype: 'token'
+      ticker: string
+      priceText: string
+      changeText: string
+      marketInfo: string
+      source: string
+      timestampText: string
+    }
+  | {
+      subtype: 'info'
+      explanation: string
+      source: string
+      timestampText: string
+    }
+
+export type OpportunityMetadata = {
+  kind: 'job' | 'hackathon' | 'bounty' | 'meetup' | 'grant'
+  organizer: string
+  rewardText: string
+  deadlineText: string
+  locationText: string
+  remote: boolean
+  description: string
+  eligibility?: string
+  requirements?: string[]
+  actionLabel: string
+  applied?: boolean
+}
+
+type DiscoverableBase = {
+  id: string
   title: string
   /** Secondary line: location, distance/time, creator wallet, status. */
   subtitle: string
-  /** Short status chip, e.g. 'Expires 2h', 'Claimed', 'Sponsored'. */
+  /** Short status chip, e.g. 'Expires 2h', 'Claimed', 'Fact', 'On-chain'. */
   badge?: string
-  /** Right-side primary text (token amount, points, reward…). */
+  /** Primary figure text: '0.25 SOL' | '1,240 pts' | '12 replies' | '$50K'. */
   amountText: string
-  /** Right-side secondary text (USD value, deadline, expiry…). */
+  /** Secondary figure text: USD value | deadline | expiry | level. */
   valueText: string
-  /** Two-letter glyph shown in the tinted circle when there is no image. */
+  /** Ticker/letters for avatar fallback and image-less token markers. */
   glyph: string
   /** CoinGecko image URL for token-flavoured items, when available. */
   image?: string
-  /** Offset from the map centre, in degrees. */
+  /** Offset from the map centre, in degrees (dummy positioning). */
   latOffset: number
   lngOffset: number
-  /** Whether the item appears on the Bookmarks page. */
+  /** Whether the item appears in My Engagements (bookmarks). */
   saved: boolean
-  /** Hours since the item was bookmarked; drives chronological feed order. */
+  /** Hours since the item was saved; drives the chronological feed order. */
   savedAgoHours?: number
-  /** Note author (truncated wallet) for tweet-style rendering. */
-  author?: string
-  /** Note upvote count (tweet-style actions). */
-  upvotes?: string
-  /** Note downvote count (tweet-style actions). */
-  downvotes?: string
-  /** Seek Points level-progress fraction (0–1) rendered as a progress bar. */
-  progress?: number
 }
+
+export type DiscoverableItem = DiscoverableBase &
+  (
+    | { category: 'geodrop'; metadata: GeodropMetadata }
+    | { category: 'seek-points'; metadata: SeekPointsMetadata }
+    | { category: 'note'; metadata: NoteMetadata }
+    | { category: 'sponsored'; metadata: SponsoredMetadata }
+    | { category: 'discovery'; metadata: DiscoveryMetadata }
+    | { category: 'opportunity'; metadata: OpportunityMetadata }
+  )
 
 export const DISCOVERY_CATEGORY_ORDER: DiscoverableCategory[] = [
   'geodrop',
@@ -72,16 +145,22 @@ export const DISCOVERY_CATEGORY_ORDER: DiscoverableCategory[] = [
   'opportunity',
 ]
 
-export const DISCOVERY_CATEGORIES: Record<DiscoverableCategory, { glyph: string; label: string; tint: string }> = {
-  geodrop: { glyph: 'GD', label: 'GeoDrops', tint: '#14F195' },
-  'seek-points': { glyph: 'SP', label: 'Seek Points', tint: '#AB9FFF' },
-  note: { glyph: 'NT', label: 'Notes', tint: '#9333EA' },
-  sponsored: { glyph: 'AD', label: 'Sponsored', tint: '#FB923C' },
-  discovery: { glyph: 'DS', label: 'Discoveries', tint: '#38BDF8' },
-  opportunity: { glyph: 'OP', label: 'Opportunities', tint: '#F472B6' },
+/** Centralized category configuration: label, tint, glyph, and icon name
+ *  (MaterialIcons glyph for list/sheet avatars; map markers use their own
+ *  inline SVG artwork keyed by the same category). */
+export const DISCOVERY_CATEGORIES: Record<
+  DiscoverableCategory,
+  { glyph: string; icon: string; label: string; tint: string }
+> = {
+  geodrop: { glyph: 'GD', icon: 'monetization-on', label: 'GeoDrops', tint: '#14F195' },
+  'seek-points': { glyph: 'SP', icon: 'star', label: 'Seek Points', tint: '#AB9FFF' },
+  note: { glyph: 'NT', icon: 'forum', label: 'Notes', tint: '#9333EA' },
+  sponsored: { glyph: 'AD', icon: 'campaign', label: 'Sponsored', tint: '#FB923C' },
+  discovery: { glyph: 'DS', icon: 'bolt', label: 'Discoveries', tint: '#38BDF8' },
+  opportunity: { glyph: 'OP', icon: 'work-outline', label: 'Opportunities', tint: '#F472B6' },
 }
 
-/** Human "saved … ago" label for the Bookmarks feed. */
+/** Human "saved … ago" label for the My Engagements feed. */
 export function formatSavedAgo(savedAgoHours: number): string {
   if (savedAgoHours < 1) return 'just now'
   if (savedAgoHours < 24) return `${Math.floor(savedAgoHours)}h ago`
@@ -110,6 +189,12 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     lngOffset: 0.0011,
     saved: true,
     savedAgoHours: 5,
+    metadata: {
+      kind: 'gps',
+      creatorWallet: '7xKz…9fQm',
+      claimStatus: 'available',
+      expiresText: 'Expires in 2h',
+    },
   },
   {
     id: 'geodrop-bonk-marker',
@@ -125,6 +210,11 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     lngOffset: 0.0018,
     saved: true,
     savedAgoHours: 26,
+    metadata: {
+      kind: 'qr-marker',
+      creatorWallet: '3mPq…8xTe',
+      claimStatus: 'available',
+    },
   },
   {
     id: 'geodrop-jup-claimed',
@@ -139,6 +229,11 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     latOffset: -0.0018,
     lngOffset: -0.0011,
     saved: false,
+    metadata: {
+      kind: 'gps',
+      creatorWallet: '4De…77Qa',
+      claimStatus: 'claimed',
+    },
   },
   {
     id: 'geodrop-usdc-locked',
@@ -153,6 +248,12 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     lngOffset: -0.0024,
     saved: true,
     savedAgoHours: 50,
+    metadata: {
+      kind: 'gps',
+      creatorWallet: 'F7aB…2cD9',
+      claimStatus: 'locked',
+      unlockText: 'Unlocks today 18:00',
+    },
   },
   // ── 2. Seek Points — GeoDrop-native, off-chain ────────────────────────
   {
@@ -167,7 +268,14 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     lngOffset: -0.0006,
     saved: true,
     savedAgoHours: 120,
-    progress: 0.62,
+    metadata: {
+      points: 1240,
+      level: 3,
+      progress: 0.62,
+      streakDays: 5,
+      discoveries: 14,
+      contributions: 6,
+    },
   },
   {
     id: 'seek-points-streak',
@@ -181,7 +289,14 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     lngOffset: 0.0026,
     saved: true,
     savedAgoHours: 3,
-    progress: 0.83,
+    metadata: {
+      points: 150,
+      level: 3,
+      progress: 0.83,
+      streakDays: 12,
+      discoveries: 5,
+      bonusText: 'Claim before Sunday midnight',
+    },
   },
   {
     id: 'seek-points-first-drop',
@@ -194,6 +309,12 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     latOffset: 0.0034,
     lngOffset: 0.0031,
     saved: false,
+    metadata: {
+      points: 100,
+      level: 1,
+      progress: 0,
+      bonusText: 'Claim your first GeoDrop in a new district',
+    },
   },
   // ── 3. Notes — location messages & comments (tweet-style) ─────────────
   {
@@ -201,47 +322,131 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     category: 'note',
     title: '“Best suya spot by the bridge — near the marina steps.”',
     subtitle: 'Marina waterfront',
-    author: '8Hd…3mZk',
     amountText: '12 replies',
-    upvotes: '19',
-    downvotes: '2',
     valueText: '7d left',
     glyph: 'NT',
     latOffset: 0.0021,
     lngOffset: 0.0029,
     saved: true,
     savedAgoHours: 72,
+    metadata: {
+      author: '8Hd…3mZk',
+      location: 'Marina waterfront',
+      postedAgoText: '3d ago',
+      expiresText: '7d left',
+      upvotes: 19,
+      downvotes: 2,
+      replies: [
+        {
+          id: 'note-suya-spot-r1',
+          author: 'QwEr…77Pp',
+          message: 'Confirmed — the grill is right by the steps, cash only.',
+          timestampText: '2d ago',
+          votes: 8,
+        },
+        {
+          id: 'note-suya-spot-r2',
+          author: '5Rt…9sKd',
+          message: 'Went yesterday, suya was ready in 10 minutes.',
+          timestampText: '2d ago',
+          votes: 5,
+        },
+        {
+          id: 'note-suya-spot-r3',
+          author: '3mPq…8xTe',
+          message: 'Does he take USDC?',
+          timestampText: '1d ago',
+          votes: 2,
+        },
+        {
+          id: 'note-suya-spot-r4',
+          author: '8Hd…3mZk',
+          message: 'Cash and transfer only.',
+          timestampText: '1d ago',
+          votes: 6,
+        },
+      ],
+    },
   },
   {
     id: 'note-drop-comment',
     category: 'note',
     title: '“Still here as of 09:40 — bring a friend.”',
     subtitle: 'On the SOL drop · Lekki Phase 1',
-    author: 'QwEr…77Pp',
     amountText: '3 replies',
-    upvotes: '6',
-    downvotes: '0',
     valueText: '1d left',
     glyph: 'NT',
     latOffset: -0.0009,
     lngOffset: -0.0016,
     saved: false,
+    metadata: {
+      author: 'QwEr…77Pp',
+      location: 'On the SOL drop · Lekki Phase 1',
+      postedAgoText: '2h ago',
+      expiresText: '1d left',
+      upvotes: 6,
+      downvotes: 0,
+      replies: [
+        {
+          id: 'note-drop-comment-r1',
+          author: '5Rt…9sKd',
+          message: 'On my way, five minutes out.',
+          timestampText: '1h ago',
+          votes: 3,
+        },
+        {
+          id: 'note-drop-comment-r2',
+          author: '8Hd…3mZk',
+          message: 'Grabbed it — next one soon.',
+          timestampText: '44m ago',
+          votes: 4,
+        },
+      ],
+    },
   },
   {
     id: 'note-shaded-bench',
     category: 'note',
     title: '“Shaded bench near gate B — best seat in the shade.”',
     subtitle: 'Lekki Conservation Centre',
-    author: '5Rt…9sKd',
     amountText: '4 replies',
-    upvotes: '28',
-    downvotes: '1',
     valueText: '5d left',
     glyph: 'NT',
     latOffset: 0.0042,
     lngOffset: -0.0038,
     saved: true,
     savedAgoHours: 240,
+    metadata: {
+      author: '5Rt…9sKd',
+      location: 'Lekki Conservation Centre',
+      postedAgoText: '10d ago',
+      expiresText: '5d left',
+      upvotes: 28,
+      downvotes: 1,
+      replies: [
+        {
+          id: 'note-shaded-bench-r1',
+          author: 'QwEr…77Pp',
+          message: 'Gate B bench is elite. Shade all afternoon.',
+          timestampText: '9d ago',
+          votes: 11,
+        },
+        {
+          id: 'note-shaded-bench-r2',
+          author: '3mPq…8xTe',
+          message: 'Spotted it, thanks for this!',
+          timestampText: '8d ago',
+          votes: 4,
+        },
+        {
+          id: 'note-shaded-bench-r3',
+          author: 'F7aB…2cD9',
+          message: 'Came here to charge my phone too. Bench supremacy.',
+          timestampText: '6d ago',
+          votes: 7,
+        },
+      ],
+    },
   },
   // ── 4. Sponsored — always labelled ────────────────────────────────────
   {
@@ -255,6 +460,15 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     latOffset: -0.0044,
     lngOffset: 0.0009,
     saved: false,
+    metadata: {
+      sponsor: 'Helio…9xQw',
+      offer: 'TGE soon',
+      description: 'Claim an airdrop slot before the Helio Protocol token generation event.',
+      availability: 'Limited slots',
+      expiresText: 'Ends Friday',
+      ctaLabel: 'View Campaign',
+      terms: 'One slot per wallet. Not financial advice.',
+    },
   },
   {
     id: 'sponsored-hackathon-booth',
@@ -268,6 +482,14 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     lngOffset: 0.0014,
     saved: true,
     savedAgoHours: 8,
+    metadata: {
+      sponsor: '6Vb…2nMq',
+      offer: '500 spots',
+      description: 'Sponsor merch and a booth giveaway for builders attending the Yaba hackathon.',
+      availability: '500 spots · Yaba tech hub',
+      expiresText: 'Saturday 10:00',
+      ctaLabel: 'Redeem Offer',
+    },
   },
   {
     id: 'sponsored-cafe-offer',
@@ -280,6 +502,15 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     latOffset: -0.0026,
     lngOffset: -0.0033,
     saved: false,
+    metadata: {
+      sponsor: 'Tsunami…4kDe',
+      offer: '-20%',
+      description: 'Show this drop in-store at Surf & Sand Café to get 20% off your order.',
+      availability: 'In-store · Victoria Island',
+      expiresText: 'This week',
+      ctaLabel: 'Redeem Offer',
+      terms: 'Dine-in only. One redemption per wallet per day.',
+    },
   },
   // ── 5. Discoveries — facts, market, on-chain activity ─────────────────
   {
@@ -295,6 +526,15 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     lngOffset: -0.0021,
     saved: true,
     savedAgoHours: 1,
+    metadata: {
+      subtype: 'token',
+      ticker: 'SOL',
+      priceText: '$152.40',
+      changeText: '+2.4%',
+      marketInfo: '24h volume $3.1B · Rank #5',
+      source: 'CoinGecko',
+      timestampText: '1h ago',
+    },
   },
   {
     id: 'discovery-tps-fact',
@@ -308,6 +548,13 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     latOffset: -0.0015,
     lngOffset: 0.0037,
     saved: false,
+    metadata: {
+      subtype: 'info',
+      explanation:
+        'Solana processed a peak of roughly 65,000 transactions per second this month, driven by high-throughput on-chain activity across DeFi venues and memecoin markets.',
+      source: 'Community-verified sources',
+      timestampText: 'Today',
+    },
   },
   {
     id: 'discovery-whale-move',
@@ -322,6 +569,13 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     lngOffset: 0.0003,
     saved: true,
     savedAgoHours: 30,
+    metadata: {
+      subtype: 'info',
+      explanation:
+        'Wallet 9xQ…7wEr moved 120,000 SOL (about $18.3M) into a centralized exchange deposit wallet 24 minutes ago — a move traders often watch for near-term supply pressure.',
+      source: 'On-chain activity',
+      timestampText: '24 min ago',
+    },
   },
   {
     id: 'discovery-popcat-trending',
@@ -335,6 +589,15 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     latOffset: -0.0038,
     lngOffset: -0.0008,
     saved: false,
+    metadata: {
+      subtype: 'token',
+      ticker: 'POPCAT',
+      priceText: '$0.0243',
+      changeText: '-1.8%',
+      marketInfo: 'Trending in Lagos searches · 3h ago',
+      source: 'CoinGecko',
+      timestampText: '3h ago',
+    },
   },
   // ── 6. Opportunities — jobs, hackathons, bounties, meetups ────────────
   {
@@ -349,6 +612,18 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     lngOffset: -0.0012,
     saved: true,
     savedAgoHours: 168,
+    metadata: {
+      kind: 'hackathon',
+      organizer: 'Yaba tech hub',
+      rewardText: '$50K in prizes',
+      deadlineText: 'Feb 14–16',
+      locationText: 'Yaba, Lagos',
+      remote: false,
+      description: 'A 48-hour Solana hackathon for builders in Lagos. Form teams, ship a demo, and pitch on Sunday.',
+      eligibility: 'Open to all builders',
+      requirements: ['Build on Solana', 'Live demo on Sunday'],
+      actionLabel: 'Register',
+    },
   },
   {
     id: 'opportunity-bounty',
@@ -361,6 +636,18 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     latOffset: -0.0054,
     lngOffset: 0.0041,
     saved: false,
+    metadata: {
+      kind: 'bounty',
+      organizer: '2Fd…8HjK',
+      rewardText: '5,000 USDC',
+      deadlineText: 'Open until filled',
+      locationText: 'Remote',
+      remote: true,
+      description: 'Reproduce and fix the Anchor CPI bug, with tests demonstrating the fix.',
+      eligibility: 'Public submissions',
+      requirements: ['Anchor framework experience', 'Passing reproduction test'],
+      actionLabel: 'View Bounty',
+    },
   },
   {
     id: 'opportunity-job',
@@ -374,6 +661,18 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     lngOffset: 0.0046,
     saved: true,
     savedAgoHours: 96,
+    metadata: {
+      kind: 'job',
+      organizer: '7Qm…3vBn',
+      rewardText: 'Full-time role',
+      deadlineText: 'Apply by Friday',
+      locationText: 'Remote',
+      remote: true,
+      description: 'Frontend developer for a Solana wallet team, working on mobile-first wallet experiences.',
+      eligibility: 'Remote · full-time',
+      requirements: ['React Native', 'Solana/web3 experience'],
+      actionLabel: 'Apply Now',
+    },
   },
   {
     id: 'opportunity-meetup',
@@ -386,13 +685,24 @@ export const DISCOVERABLE_ITEMS: DiscoverableItem[] = [
     latOffset: -0.0049,
     lngOffset: -0.0027,
     saved: false,
+    metadata: {
+      kind: 'meetup',
+      organizer: 'Harbour Deck',
+      rewardText: '42 going',
+      deadlineText: 'Thu 18:00',
+      locationText: 'Ikoyi · harbour deck',
+      remote: false,
+      description: 'Monthly Solana builders meetup in Ikoyi — demos, lightning talks, and networking.',
+      eligibility: 'Open to builders and curious newcomers',
+      actionLabel: 'RSVP',
+    },
   },
 ]
 
-/** The bookmarked subset shown on the Bookmarks page. */
+/** The bookmarked subset of the seed dataset (live views use the store). */
 export const BOOKMARKED_ITEMS: DiscoverableItem[] = DISCOVERABLE_ITEMS.filter((item) => item.saved)
 
-/** Category + free-text predicate shared by the Map search/filters UI. */
+/** Category + free-text predicate shared by the Map/Engagements filters. */
 export function matchesDiscoverableFilter(
   item: DiscoverableItem,
   category: DiscoverableCategory | 'all',

@@ -2,17 +2,22 @@ import { useEffect, useRef } from 'react'
 import { View } from 'react-native'
 import * as THREE from 'three'
 
-import { FOCAL_FACTOR, MARKER_CUBE_SIZE, type MarkerPoseSmoother } from '@/features/ar/marker/marker-pose'
-
-// BoxGeometry material order: [+x, -x, +y, -y, +z, -z]
-const FACE_COLORS = ['#e53935', '#43a047', '#1e88e5', '#fdd835', '#8e24aa', '#fb8c00']
+import { FOCAL_FACTOR } from '@/features/ar/marker/marker-pose'
+import { applyPose, buildMarkerContent, disposeEntry, type MarkerSceneEntry } from '@/features/ar/marker/marker-scene'
+import type { ActiveMarker } from '@/features/ar/marker/marker-session'
 
 /**
- * Browser counterpart of the expo-gl cube renderer, for iterating on pose and
- * rendering in the web preview without rebuilding the APK. Uses a plain
- * WebGL canvas with the same scene, focal estimate and pose source.
+ * Browser counterpart of the expo-gl marker renderer, for iterating on pose
+ * and rendering in the web preview without rebuilding the APK. Same scene,
+ * content builders, intrinsics handling and pose source as native.
  */
-export function MarkerCubeRenderer({ active = true, smoother }: { active?: boolean; smoother: MarkerPoseSmoother }) {
+export function MarkerCubeRenderer({
+  active = true,
+  getMarkers,
+}: {
+  active?: boolean
+  getMarkers: () => ActiveMarker[]
+}) {
   const hostRef = useRef<HTMLElement | null>(null)
   const activeRef = useRef(active)
 
@@ -48,46 +53,59 @@ export function MarkerCubeRenderer({ active = true, smoother }: { active?: boole
     keyLight.position.set(3, 4, 5)
     scene.add(keyLight)
 
-    const geometry = new THREE.BoxGeometry(MARKER_CUBE_SIZE, MARKER_CUBE_SIZE, MARKER_CUBE_SIZE)
-    const materials = FACE_COLORS.map((color) => new THREE.MeshLambertMaterial({ color }))
-    const cube = new THREE.Mesh(geometry, materials)
-    const edges = new THREE.LineSegments(
-      new THREE.EdgesGeometry(geometry),
-      new THREE.LineBasicMaterial({ color: 0xffffff }),
-    )
-    cube.add(edges)
-    cube.visible = false
-    scene.add(cube)
-
+    const entries = new Map<string, MarkerSceneEntry>()
     let frameId = 0
     let lastWidth = 0
     let lastHeight = 0
+    let lastFov = 0
 
     const render = () => {
       frameId = requestAnimationFrame(render)
 
       const width = host.clientWidth
       const height = host.clientHeight
-      if (width > 0 && height > 0 && (width !== lastWidth || height !== lastHeight)) {
+      if (width <= 0 || height <= 0) {
+        return
+      }
+
+      const markers = getMarkers()
+      const timeS = Date.now() / 1000
+      const primaryIntrinsics = markers[0]?.smoother.getActiveIntrinsics()
+      const focalPx = primaryIntrinsics?.fy ?? FOCAL_FACTOR * Math.max(width, height)
+      const fov = (2 * Math.atan(height / (2 * focalPx)) * 180) / Math.PI
+      if (width !== lastWidth || height !== lastHeight || Math.abs(fov - lastFov) > 0.05) {
         lastWidth = width
         lastHeight = height
+        lastFov = fov
         renderer.setPixelRatio(window.devicePixelRatio || 1)
         renderer.setSize(width, height, false)
-        const focalPx = FOCAL_FACTOR * Math.max(width, height)
-        camera.fov = (2 * Math.atan(height / (2 * focalPx)) * 180) / Math.PI
+        camera.fov = fov
         camera.aspect = width / height
         camera.updateProjectionMatrix()
       }
 
       if (activeRef.current) {
         try {
-          const pose = smoother.getPose()
-          if (pose) {
-            cube.visible = true
-            cube.position.set(pose.position[0], pose.position[1], pose.position[2])
-            cube.quaternion.set(pose.quaternion[0], pose.quaternion[1], pose.quaternion[2], pose.quaternion[3])
-          } else {
-            cube.visible = false
+          const seen = new Set<string>()
+          for (const marker of markers) {
+            const pose = marker.smoother.getPose()
+            let entry = entries.get(marker.target.id)
+            if (!entry) {
+              entry = buildMarkerContent(marker.target)
+              entries.set(marker.target.id, entry)
+              scene.add(entry.group)
+            }
+            seen.add(marker.target.id)
+            if (pose) {
+              applyPose(entry, pose, timeS)
+            } else {
+              entry.group.visible = false
+            }
+          }
+          for (const [id, entry] of entries) {
+            if (!seen.has(id)) {
+              entry.group.visible = false
+            }
           }
           renderer.render(scene, camera)
         } catch (error) {
@@ -101,14 +119,15 @@ export function MarkerCubeRenderer({ active = true, smoother }: { active?: boole
 
     return () => {
       cancelAnimationFrame(frameId)
-      edges.geometry.dispose()
-      geometry.dispose()
-      materials.forEach((material) => material.dispose())
+      for (const entry of entries.values()) {
+        disposeEntry(entry)
+      }
+      entries.clear()
       renderer.dispose()
       renderer.forceContextLoss()
       host.removeChild(canvas)
     }
-  }, [smoother])
+  }, [getMarkers])
 
   return (
     <View

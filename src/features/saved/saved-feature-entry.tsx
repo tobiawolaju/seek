@@ -4,11 +4,11 @@ import { Pressable, ScrollView, Text, View, type LayoutChangeEvent } from 'react
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import {
-  BOOKMARKED_ITEMS,
   DISCOVERY_CATEGORIES,
   DISCOVERY_CATEGORY_ORDER,
   type DiscoverableCategory,
 } from '@/features/discovery/data/discoverable-items'
+import { useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
 import { DiscoverableItemRow } from '@/features/discovery/ui/discoverable-item-row'
 import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
 import { useSavedAssets } from '@/features/saved/data-access/use-saved-assets'
@@ -33,6 +33,7 @@ const FILTER_MAX_WIDTH = 560
 
 export function SavedFeatureEntry() {
   const insets = useSafeAreaInsets()
+  const allItems = useDiscoverableItems()
   const assets = useSavedAssets()
   const accountAddress = useMobileWalletAccount()
   const balance = useGetBalance(accountAddress ?? NO_WALLET_ADDRESS)
@@ -53,10 +54,10 @@ export function SavedFeatureEntry() {
 
   const visibleBookmarks = useMemo(
     () =>
-      BOOKMARKED_ITEMS.filter((item) => categoryFilter === 'all' || item.category === categoryFilter).sort(
-        (a, b) => (a.savedAgoHours ?? 0) - (b.savedAgoHours ?? 0),
-      ),
-    [categoryFilter],
+      allItems
+        .filter((item) => item.saved && (categoryFilter === 'all' || item.category === categoryFilter))
+        .sort((a, b) => (a.savedAgoHours ?? 0) - (b.savedAgoHours ?? 0)),
+    [allItems, categoryFilter],
   )
 
   // Scroll fade: items near the top of the viewport stay fully opaque;

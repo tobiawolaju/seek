@@ -1,21 +1,40 @@
 import { Camera, useCameraDevice, useCameraPermission, useOrientation } from 'react-native-vision-camera'
-import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { ArUiHint, ArUiScanFrame } from '@/features/ar/ar-ui-hint'
 import { deviceMotion } from '@/features/ar/marker/device-motion'
 import { MarkerCubeRenderer } from '@/features/ar/marker/marker-cube-renderer'
-import { markerSession, resetMarkerSession } from '@/features/ar/marker/marker-session'
+import { MarkerDiagnosticsOverlay } from '@/features/ar/marker/marker-diagnostics-overlay'
+import {
+  getActiveMarkers,
+  getPrimarySmoother,
+  markerSession,
+  resetMarkerSession,
+  type MarkerTrackingChange,
+} from '@/features/ar/marker/marker-session'
 import { useQrMarkerDetection } from '@/features/ar/marker/use-qr-marker-detection'
 import { m3, m3Shape } from '@/features/shell/data-access/material3'
 import { PressableScale } from '@/features/shell/ui/pressable-scale'
 
 const GREEN = '#14F195'
 
-export function ArFeatureCamera({ active = true }: { active?: boolean }) {
+export function ArFeatureCamera({
+  active = true,
+  onScanComplete,
+  targetGeodropId,
+}: {
+  active?: boolean
+  /** Pending QR GeoDrop id handed off from the map popup, when scanning to claim. */
+  targetGeodropId?: string | null
+  onScanComplete?: (geodropId: string) => void
+}) {
   const device = useCameraDevice('back')
   const { canRequestPermission, hasPermission, requestPermission } = useCameraPermission()
   const [tracking, setTracking] = useState(false)
+  const [trackingTitle, setTrackingTitle] = useState<string | undefined>(undefined)
+  const [showDiagnostics, setShowDiagnostics] = useState(false)
+  const [sensorAssist, setSensorAssist] = useState(markerSession.sensorAssistEnabled)
   const frameOutput = useQrMarkerDetection()
   // Physical device orientation — the same source VisionCamera uses to drive
   // camera output targetRotation by default. The marker session needs it to
@@ -28,8 +47,9 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
     }
   }, [deviceOrientation])
 
-  const handleTrackingChange = useCallback((nextTracking: boolean) => {
-    setTracking(nextTracking)
+  const handleTrackingChange = useCallback((change: MarkerTrackingChange) => {
+    setTracking(change.tracking)
+    setTrackingTitle(change.title)
   }, [])
 
   useEffect(() => {
@@ -38,6 +58,16 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
       markerSession.onTrackingChange = null
     }
   }, [handleTrackingChange])
+
+  // Dummy claim validation: a locked marker while a GeoDrop is targeted
+  // completes that GeoDrop's claim exactly once.
+  const scanCompletedRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (targetGeodropId && tracking && scanCompletedRef.current !== targetGeodropId) {
+      scanCompletedRef.current = targetGeodropId
+      onScanComplete?.(targetGeodropId)
+    }
+  }, [onScanComplete, targetGeodropId, tracking])
 
   useEffect(() => {
     if (active) {
@@ -64,6 +94,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
     setWasActive(active)
     if (active) {
       setTracking(false)
+      setTrackingTitle(undefined)
     }
   }
 
@@ -115,7 +146,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
   }
 
   return (
-    <View
+    <Pressable
       className="flex-1 bg-black"
       onLayout={(event) => {
         markerSession.viewSize = {
@@ -136,10 +167,43 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
         resizeMode="cover"
       />
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <MarkerCubeRenderer active={active} smoother={markerSession.smoother} />
+        <MarkerCubeRenderer active={active} getMarkers={getActiveMarkers} />
       </View>
+      {__DEV__ && showDiagnostics ? (
+        <MarkerDiagnosticsOverlay
+          assistEnabled={sensorAssist}
+          classifier={markerSession.classifier}
+          onAssistChange={(enabled) => {
+            markerSession.sensorAssistEnabled = enabled
+            setSensorAssist(enabled)
+          }}
+          smoother={getPrimarySmoother()}
+          tracker={deviceMotion}
+        />
+      ) : null}
+      {/* __DEV__ only: long-press anywhere toggles the diagnostics overlay. */}
+      {__DEV__ ? (
+        <Pressable
+          onLongPress={() => {
+            setShowDiagnostics((value) => !value)
+          }}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
       <ArUiScanFrame visible={!tracking} />
-      <ArUiHint text={tracking ? 'Marker locked' : 'Point at the QR code'} />
-    </View>
+      <ArUiHint
+        text={
+          tracking
+            ? targetGeodropId
+              ? 'Marker locked — claim ready'
+              : trackingTitle
+                ? `Marker locked · ${trackingTitle}`
+                : 'Marker locked'
+            : targetGeodropId
+              ? 'Point at the QR code to claim'
+              : 'Point at the QR code'
+        }
+      />
+    </Pressable>
   )
 }

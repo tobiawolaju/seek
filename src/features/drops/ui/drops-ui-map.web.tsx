@@ -1,10 +1,12 @@
 import { createElement, useCallback, useEffect, useMemo, useRef } from 'react'
 import { View } from 'react-native'
 
-import { createDropsMapHtml, type DropsMapCoords } from '@/features/drops/ui/drops-ui-map-html'
+import type { DiscoverableItem } from '@/features/discovery/data/discoverable-items'
+import { createDropsMapHtml, toMapMarkers, type DropsMapCoords } from '@/features/drops/ui/drops-ui-map-html'
 
 export type DropsUiMapProps = {
   coords: DropsMapCoords
+  items: DiscoverableItem[]
   categoryFilter: string
   searchQuery: string
   selectedId: string | null
@@ -16,7 +18,14 @@ export type DropsUiMapProps = {
  * postMessages selections out; filters/selection are posted in. Initial
  * filter/selection state is baked into the generated HTML.
  */
-export function DropsUiMap({ categoryFilter, coords, onSelectItem, searchQuery, selectedId }: DropsUiMapProps) {
+export function DropsUiMap({
+  categoryFilter,
+  coords,
+  items,
+  onSelectItem,
+  searchQuery,
+  selectedId,
+}: DropsUiMapProps) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null)
   const latestRef = useRef({ categoryFilter, searchQuery, selectedId })
 
@@ -25,7 +34,7 @@ export function DropsUiMap({ categoryFilter, coords, onSelectItem, searchQuery, 
   }, [categoryFilter, searchQuery, selectedId])
 
   const html = useMemo(
-    () => createDropsMapHtml(coords, { category: categoryFilter, query: searchQuery, selectedId }),
+    () => createDropsMapHtml(coords, items, { category: categoryFilter, query: searchQuery, selectedId }),
     // Only coords regenerate the document; later state changes go via postMessage.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [coords],
@@ -64,6 +73,13 @@ export function DropsUiMap({ categoryFilter, coords, onSelectItem, searchQuery, 
   useEffect(() => {
     postSelection()
   }, [selectedId, postSelection])
+
+  useEffect(() => {
+    iframeRef.current?.contentWindow?.postMessage(
+      { items: toMapMarkers(items, coords), type: 'discovery-items' },
+      '*',
+    )
+  }, [coords, items])
 
   const setIframeRef = useCallback((node: HTMLIFrameElement | null) => {
     iframeRef.current = node

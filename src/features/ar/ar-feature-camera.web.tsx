@@ -1,11 +1,11 @@
 import jsQR from 'jsqr'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 
 import { ArUiHint, ArUiScanFrame } from '@/features/ar/ar-ui-hint'
 import { MarkerCubeRenderer } from '@/features/ar/marker/marker-cube-renderer'
 import { MarkerPoseSmoother, type MarkerPoint } from '@/features/ar/marker/marker-pose'
-import { TEST_MARKER_VALUE } from '@/features/ar/marker/marker-target'
+import { TEST_MARKER_TARGET, TEST_MARKER_VALUE } from '@/features/ar/marker/marker-target'
 import { m3, m3Shape } from '@/features/shell/data-access/material3'
 import { PressableScale } from '@/features/shell/ui/pressable-scale'
 
@@ -42,6 +42,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
   const [status, setStatus] = useState<CameraStatus>('loading')
   const [tracking, setTracking] = useState(false)
   const [smoother] = useState(() => new MarkerPoseSmoother())
+  const getMarkers = useCallback(() => [{ smoother, target: TEST_MARKER_TARGET }], [smoother])
 
   useEffect(() => {
     if (!active) {
@@ -196,7 +197,7 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
       }}
     >
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <MarkerCubeRenderer active={active} smoother={smoother} />
+        <MarkerCubeRenderer active={active} getMarkers={getMarkers} />
       </View>
       {status === 'loading' ? (
         <View className="flex-1 items-center justify-center">
