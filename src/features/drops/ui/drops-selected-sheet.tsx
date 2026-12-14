@@ -46,6 +46,7 @@ export function DropsSelectedSheet({
   const startYRef = useRef(0)
   const startHeightRef = useRef(0)
   const startTimeRef = useRef(0)
+  const startInHeaderRef = useRef(false)
   const onCloseRef = useRef(onClose)
   const onVisibilityRef = useRef(onVisibilityChange)
   const onSnapRef = useRef(onSnapChange)
@@ -100,6 +101,11 @@ export function DropsSelectedSheet({
     startYRef.current = touchY(event)
     startHeightRef.current = currentHeightRef.current
     startTimeRef.current = touchTime(event)
+    // Tap-to-toggle only applies to touches starting in the header zone
+    // (top ~132px of the sheet) so taps on inputs/buttons never collapse it.
+    const sheetTop = Dimensions.get('window').height - currentHeightRef.current
+    const y = touchY(event)
+    startInHeaderRef.current = Number.isFinite(y) && y >= sheetTop && y <= sheetTop + 132
   }
 
   const handleTouchMove = (event: GestureResponderEvent) => {
@@ -118,7 +124,7 @@ export function DropsSelectedSheet({
     const duration = Number.isFinite(elapsed) && elapsed > 0 ? elapsed : 0
     const height = currentHeightRef.current
     const isTap = Math.abs(dy) < 8 && (duration === 0 || duration < 300)
-    if (isTap) {
+    if (isTap && startInHeaderRef.current) {
       animateTo(snapRef.current === 'full' ? peekHeight() : fullHeight())
       return
     }
@@ -265,8 +271,12 @@ export function DropsSelectedSheet({
             </View>
           </View>
         </View>
-        <View style={{ flex: 1, paddingHorizontal: 20 }}>
-          <DiscoverableItemDetail item={mountedItem} onScanGeodrop={onScanGeodrop} />
+        <View style={{ flex: 1, paddingHorizontal: 20, zIndex: 1 }}>
+          <DiscoverableItemDetail
+            item={mountedItem}
+            onRequestExpand={() => animateTo(fullHeight())}
+            onScanGeodrop={onScanGeodrop}
+          />
         </View>
         {/* Bottom-edge fade: detail content dissolves into the sheet bg at peek, gone at full. */}
         <Animated.View

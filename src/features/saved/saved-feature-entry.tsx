@@ -9,6 +9,7 @@ import {
   type DiscoverableCategory,
 } from '@/features/discovery/data/discoverable-items'
 import { useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
+import { DropsSelectedSheet } from '@/features/drops/ui/drops-selected-sheet'
 import { DiscoverableItemRow } from '@/features/discovery/ui/discoverable-item-row'
 import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
 import { useSavedAssets } from '@/features/saved/data-access/use-saved-assets'
@@ -31,7 +32,13 @@ const SLOT_BOTTOM_OFFSET = 82
 const SLOT_HEIGHT = 58
 const FILTER_MAX_WIDTH = 560
 
-export function SavedFeatureEntry() {
+export function SavedFeatureEntry({
+  onScanGeodrop,
+  onSheetOpenChange,
+}: {
+  onScanGeodrop?: (id: string) => void
+  onSheetOpenChange?: (open: boolean) => void
+}) {
   const insets = useSafeAreaInsets()
   const allItems = useDiscoverableItems()
   const assets = useSavedAssets()
@@ -40,6 +47,7 @@ export function SavedFeatureEntry() {
   const solAmountText =
     accountAddress && balance.data?.value !== undefined ? formatLamports(balance.data.value) : undefined
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const filters = useMemo(
     () => [
@@ -59,6 +67,8 @@ export function SavedFeatureEntry() {
         .sort((a, b) => (a.savedAgoHours ?? 0) - (b.savedAgoHours ?? 0)),
     [allItems, categoryFilter],
   )
+
+  const selectedItem = selectedId ? (allItems.find((item) => item.id === selectedId) ?? null) : null
 
   // Scroll fade: items near the top of the viewport stay fully opaque;
   // items approaching the bottom edge fade down to 0.3 opacity.
@@ -108,7 +118,7 @@ export function SavedFeatureEntry() {
         {/* Mixed chronological feed — newest saves first, categories interleaved. */}
         {visibleBookmarks.map((item) => (
           <View key={item.id} onLayout={recordLayout(item.id)} style={{ opacity: opacityFor(item.id) }}>
-            <DiscoverableItemRow item={item} />
+            <DiscoverableItemRow item={item} onPress={() => setSelectedId(item.id)} />
           </View>
         ))}
       </ScrollView>
@@ -162,6 +172,12 @@ export function SavedFeatureEntry() {
           </ScrollView>
         </View>
       </View>
+      <DropsSelectedSheet
+        item={selectedItem}
+        onClose={() => setSelectedId(null)}
+        onScanGeodrop={onScanGeodrop}
+        onVisibilityChange={onSheetOpenChange}
+      />
     </View>
   )
 }

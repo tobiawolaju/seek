@@ -25,9 +25,11 @@ export const DISCOVERY_CATEGORY_ICONS = Object.fromEntries(
  */
 export function DiscoverableItemDetail({
   item,
+  onRequestExpand,
   onScanGeodrop,
 }: {
   item: DiscoverableItem
+  onRequestExpand?: () => void
   onScanGeodrop?: (id: string) => void
 }) {
   switch (item.category) {
@@ -36,7 +38,7 @@ export function DiscoverableItemDetail({
     case 'seek-points':
       return <SeekPointsPopup item={item} />
     case 'note':
-      return <NotePopup item={item} />
+      return <NotePopup item={item} onRequestExpand={onRequestExpand} />
     case 'sponsored':
       return <SponsoredPopup item={item} />
     case 'discovery':

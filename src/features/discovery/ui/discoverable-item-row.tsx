@@ -238,7 +238,7 @@ function OpportunityRow({ item }: { item: DiscoverableItem }) {
  * sponsored content reads as an ad unit, discoveries as news, and
  * opportunities as job cards.
  */
-export function DiscoverableItemRow({ item }: { item: DiscoverableItem }) {
+export function DiscoverableItemRow({ item, onPress }: { item: DiscoverableItem; onPress?: () => void }) {
   let content: React.ReactNode
   switch (item.category) {
     case 'geodrop':
@@ -262,7 +262,7 @@ export function DiscoverableItemRow({ item }: { item: DiscoverableItem }) {
   }
 
   return (
-    <PressableScale>
+    <PressableScale onPress={onPress}>
       <View
         className="rounded-2xl p-4"
         style={{

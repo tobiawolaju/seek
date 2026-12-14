@@ -43,7 +43,14 @@ export function HomeFeatureShell() {
       targetGeodropId={pendingGeodropId}
     />,
     <HomePageWallet key="wallet" />,
-    <SavedFeatureEntry key="saved" />,
+    <SavedFeatureEntry
+      key="saved"
+      onScanGeodrop={(id) => {
+        setPendingGeodropId(id)
+        setActiveIndex(0)
+      }}
+      onSheetOpenChange={setMapSheetOpen}
+    />,
     <DropsFeatureCreate
       key="create"
       onScanGeodrop={(id) => {
@@ -66,7 +73,7 @@ export function HomeFeatureShell() {
       <HomeUiTabBar
         activeIndex={navIndex}
         bottomInset={insets.bottom}
-        hidden={mapSheetOpen && activeIndex === 3}
+        hidden={mapSheetOpen && (activeIndex === 3 || activeIndex === 2)}
         onSelect={setActiveIndex}
         tabs={TABS}
       />

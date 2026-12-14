@@ -14,7 +14,14 @@ const MAX_COMMENT_LENGTH = 280
  * Author + message up top, functional up/down voting, the dummy reply
  * thread, and a working local comment composer at the bottom.
  */
-export function NotePopup({ item }: { item: Extract<DiscoverableItem, { category: 'note' }> }) {
+export function NotePopup({
+  item,
+  onRequestExpand,
+}: {
+  item: Extract<DiscoverableItem, { category: 'note' }>
+  /** Expands the sheet to full height when the composer gains focus. */
+  onRequestExpand?: () => void
+}) {
   const meta = item.metadata
   const [draft, setDraft] = useState('')
   const canSend = draft.trim().length > 0
@@ -99,6 +106,7 @@ export function NotePopup({ item }: { item: Extract<DiscoverableItem, { category
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
           <TextInput
             onChangeText={(text) => setDraft(text.slice(0, MAX_COMMENT_LENGTH))}
+            onFocus={() => onRequestExpand?.()}
             placeholder="Write a comment..."
             placeholderTextColor="rgba(255,255,255,0.35)"
             style={{
@@ -122,7 +130,6 @@ export function NotePopup({ item }: { item: Extract<DiscoverableItem, { category
               borderRadius: 999,
               height: 42,
               justifyContent: 'center',
-              opacity: canSend ? 1 : 0.4,
               width: 42,
             }}
           >
