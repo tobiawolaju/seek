@@ -94,24 +94,6 @@ export function buildMarkerContent(target: MarkerTarget): MarkerSceneEntry {
   centerDot.position.set(0, 0, MARKER_CUBE_LIFT)
   group.add(centerDot)
 
-  // Soft blob contact shadow on the marker plane (two stacked discs read as
-  // a soft shadow in perspective; far cheaper than a shadow map on low-end
-  // devices, and fades with the rest of the content while coasting).
-  const blobOuter = new THREE.Mesh(
-    new THREE.CircleGeometry(0.46, 32),
-    track(new THREE.MeshBasicMaterial({ color: 0x000000, depthWrite: false, side: THREE.DoubleSide }), 0.1),
-  )
-  blobOuter.position.set(0, 0, MARKER_CUBE_LIFT - 0.004)
-  blobOuter.renderOrder = 1
-  group.add(blobOuter)
-  const blobInner = new THREE.Mesh(
-    new THREE.CircleGeometry(0.32, 32),
-    track(new THREE.MeshBasicMaterial({ color: 0x000000, depthWrite: false, side: THREE.DoubleSide }), 0.18),
-  )
-  blobInner.position.set(0, 0, MARKER_CUBE_LIFT - 0.006)
-  blobInner.renderOrder = 2
-  group.add(blobInner)
-
   let animated: THREE.Object3D | null = null
 
   // PBR (MeshStandardMaterial) everywhere below: responds to the scene
