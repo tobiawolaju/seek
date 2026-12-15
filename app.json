@@ -7,7 +7,9 @@
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "package": "com.seek.seek",
       "predictiveBackGestureEnabled": false,
       "permissions": [
@@ -84,9 +86,9 @@
         }
       },
       "eas": {
-        "projectId": "3422e504-b714-4787-8e27-62e10581f19f"
+        "projectId": "0479a921-4cf6-4b8a-a502-6fd74c698fea"
       }
     },
-    "owner": "testup547s-team"
+    "owner": "ccc377"
   }
 }
