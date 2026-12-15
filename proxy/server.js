@@ -602,7 +602,8 @@ app.post('/api/map/ensure-radius', rateLimit, async (req, res) => {
     const distanceKm = 0.15 + (((i * 37) % 100) / 100) * (radiusKm - 0.15)
     const dLat = (distanceKm * 1000 * Math.cos(bearing)) / 111_320
     const dLng = (distanceKm * 1000 * Math.sin(bearing)) / (111_320 * Math.cos((latitude * Math.PI) / 180))
-    const id = `gen-${latitude.toFixed(3)}-${longitude.toFixed(3)}-${now.toString(36)}-${i}`
+    // RTDB keys cannot contain '.' — encode coords as scaled integers.
+    const id = `gen-${Math.round(latitude * 1000)}-${Math.round(longitude * 1000)}-${now.toString(36)}-${i}`
     const creatorWallet = pseudoWallet(id)
     const tokenIntel = {
       coingeckoId: token.coingeckoId,

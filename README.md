@@ -97,6 +97,19 @@ server-side and forwards only allow-listed routes:
 - **Camera QR scanning:** ML Kit (native) / jsQR (web) decode QR markers for AR drops (`GEODROP_AR_TEST_001`,
   `SEEK_AR:<dropId>`) and wallet addresses in the Send flow.
 
+## Singapore Showcase & 2 km CoinGecko Auto-Discovery
+
+The live showcase seed targets **Singapore** (Marina Bay, Orchard Road, Bugis/Kampong Glam, Raffles Place, Tiong Bahru):
+**23 records** — 14 spend-spots + 6 GeoDrops enriched with live CoinGecko analytics (prices, ★ ratings, audit scores,
+trending Solana pool tokens), plus 3 spot-chat note threads. Regenerate with `node scripts/generate-singapore-seed.mjs`
+(pulls live data from the deployed proxy) and seed RTDB with `node scripts/seed-firebase-discovery.mjs --apply`.
+
+**2 km radius auto-discovery:** when the map center moves >1.5 km, the app asks the proxy
+(`POST /api/map/ensure-radius`) to top up the area: grid-cell (1.1 km) + Haversine dedup against Firebase
+`/discoverables`, then generates deterministic spend-spot/GeoDrop pins from live canonical + trending Solana tokens
+within 0.15–2 km, persists them to RTDB, and merges them into the map with a “Discovered live CoinGecko token spots
+within 2 km” toast. Analytics (`GET /api/coingecko/solana-analytics`) are cached 60s server-side.
+
 ## Setup & Environment
 
 1. Copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_PROXY_URL=https://<your-proxy>.onrender.com` (this is the

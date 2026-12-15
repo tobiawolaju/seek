@@ -27,8 +27,8 @@ const SOURCE = join(ROOT, 'backups/discoverable-items.firebase.json')
 const apply = process.argv.includes('--apply')
 
 const records = JSON.parse(readFileSync(SOURCE, 'utf8'))
-if (!Array.isArray(records) || records.length < 16 || records.length > 18) {
-  throw new Error(`expected the upgraded backup with 16-18 pivot records at ${SOURCE}`)
+if (!Array.isArray(records) || records.length < 16 || records.length > 30) {
+  throw new Error(`expected the upgraded backup with 16-30 pivot/Singapore records at ${SOURCE}`)
 }
 
 const baseUrl = process.env.FIREBASE_DATABASE_URL?.replace(/\/$/, '')
