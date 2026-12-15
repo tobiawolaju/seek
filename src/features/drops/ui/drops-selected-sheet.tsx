@@ -35,12 +35,20 @@ const fullHeight = () => Dimensions.get('window').height
 export function DropsSelectedSheet({
   item,
   onClose,
+  onPayNowVenue,
   onScanGeodrop,
   onSnapChange,
   onVisibilityChange,
 }: {
   item: DiscoverableItem | null
   onClose: () => void
+  /** Spend-spot "Pay Now" hands off to the Wallet Send sheet. */
+  onPayNowVenue?: (input: {
+    mintAddress?: string | null
+    recipientWallet: string
+    tokenTicker: string
+    venueTitle?: string
+  }) => void
   /** QR GeoDrops hand off to the scanner tab with their id as context. */
   onScanGeodrop?: (id: string) => void
   /** Fires with the settled snap state ('peek' | 'full' | null when closed). */
@@ -321,6 +329,7 @@ export function DropsSelectedSheet({
         <View style={{ flex: 1, paddingHorizontal: 20, zIndex: 1 }}>
           <DiscoverableItemDetail
             item={mountedItem}
+            onPayNowVenue={onPayNowVenue}
             onRequestExpand={() => animateTo(fullHeight())}
             onScanGeodrop={onScanGeodrop}
           />

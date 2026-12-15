@@ -10,6 +10,7 @@ import { HomeUiPager } from '@/features/home/ui/home-ui-pager'
 import { HomeUiTabBar, type HomeTab } from '@/features/home/ui/home-ui-tab-bar'
 import { useWelcomeNotification } from '@/features/notifications/data-access/use-welcome-notification'
 import { SavedFeatureEntry } from '@/features/saved/saved-feature-entry'
+import { openSendSheetWithPrefill, type SendPrefillInput } from '@/features/wallet/data-access/send-prefill-store'
 
 const TABS: HomeTab[] = [
   { activeIcon: 'view-in-ar', icon: 'view-in-ar', key: 'camera', label: 'Camera' },
@@ -29,6 +30,13 @@ export function HomeFeatureShell() {
 
   useWelcomeNotification()
 
+  // SpendSpot "Pay Now" (Map sheet or AR card): store the venue prefill and
+  // jump straight to My Wallet, which opens Send prefilled.
+  const handlePayNowVenue = (input: SendPrefillInput) => {
+    openSendSheetWithPrefill(input)
+    setActiveIndex(1)
+  }
+
   useEffect(() => {
     const timeout = setTimeout(() => setNavIndex(activeIndex), 140)
     return () => clearTimeout(timeout)
@@ -44,6 +52,7 @@ export function HomeFeatureShell() {
         setAddressScanMode(false)
         setActiveIndex(1)
       }}
+      onPayNowVenue={handlePayNowVenue}
       onScanComplete={(id) => {
         claimGeodrop(id)
         setPendingGeodropId(null)
@@ -60,6 +69,7 @@ export function HomeFeatureShell() {
     />,
     <SavedFeatureEntry
       key="saved"
+      onPayNowVenue={handlePayNowVenue}
       onScanGeodrop={(id) => {
         setPendingGeodropId(id)
         setActiveIndex(0)
@@ -68,6 +78,7 @@ export function HomeFeatureShell() {
     />,
     <DropsFeatureCreate
       key="create"
+      onPayNowVenue={handlePayNowVenue}
       onScanGeodrop={(id) => {
         setPendingGeodropId(id)
         setActiveIndex(0)

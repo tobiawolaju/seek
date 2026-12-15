@@ -32,9 +32,16 @@ const SLOT_HEIGHT = 58
  * opening the sheet also hides the tab bar (handled by the shell).
  */
 export function DropsFeatureCreate({
+  onPayNowVenue,
   onScanGeodrop,
   onSheetOpenChange,
 }: {
+  onPayNowVenue?: (input: {
+    mintAddress?: string | null
+    recipientWallet: string
+    tokenTicker: string
+    venueTitle?: string
+  }) => void
   onScanGeodrop?: (id: string) => void
   onSheetOpenChange?: (open: boolean) => void
 }) {
@@ -163,6 +170,7 @@ export function DropsFeatureCreate({
       <DropsSelectedSheet
         item={selectedItem}
         onClose={() => setSelectedId(null)}
+        onPayNowVenue={onPayNowVenue}
         onScanGeodrop={onScanGeodrop}
         onSnapChange={setSheetSnap}
         onVisibilityChange={handleSheetVisibility}

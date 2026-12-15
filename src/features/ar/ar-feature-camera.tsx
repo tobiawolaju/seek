@@ -25,6 +25,7 @@ export function ArFeatureCamera({
   active = true,
   addressScanMode = false,
   onAddressScanned,
+  onPayNowVenue,
   onScanComplete,
   targetGeodropId,
 }: {
@@ -32,6 +33,13 @@ export function ArFeatureCamera({
   /** Wallet Send flow: resolve QR payloads as Solana addresses instead of markers. */
   addressScanMode?: boolean
   onAddressScanned?: (address: string) => void
+  /** Spend-spot AR card "Pay Now" hands off to the Wallet Send sheet. */
+  onPayNowVenue?: (input: {
+    mintAddress?: string | null
+    recipientWallet: string
+    tokenTicker: string
+    venueTitle?: string
+  }) => void
   /** Pending QR GeoDrop id handed off from the map popup, when scanning to claim. */
   targetGeodropId?: string | null
   onScanComplete?: (geodropId: string) => void
@@ -210,7 +218,7 @@ export function ArFeatureCamera({
         />
       ) : null}
       <ArUiScanFrame visible={!tracking} />
-      {addressScanMode ? null : <ArSpotCard />}
+      {addressScanMode ? null : <ArSpotCard onPayNowVenue={onPayNowVenue} />}
       <ArUiHint
         text={
           addressScanMode

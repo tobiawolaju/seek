@@ -81,9 +81,7 @@ export function expandWallet(truncated, seedKey) {
 
 /**
  * Deterministic demo token intel (live values refresh via /api/token-intel).
- * SOL/USDC mints are canonical; BONK/JUP/PYUSD mints are valid-shaped demo
- * placeholders — verify against CoinGecko `/coins/{id}` platforms data
- * before live seeding (the intel endpoint tolerates onchain misses).
+ * Mint addresses are the canonical Solana mainnet mints.
  */
 const TOKEN_INTEL = {
   SOL: {
@@ -108,7 +106,7 @@ const TOKEN_INTEL = {
   },
   BONK: {
     coingeckoId: 'bonk',
-    mintAddress: 'DezXAZ8z7Pnrn263n8p8SB6ovHgiBtv8FboXqiJeRq6J',
+    mintAddress: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
     ticker: 'BONK',
     coingeckoSummary: 'Solana memecoin distributed to the community with deep DEX liquidity.',
     starRating: 3.9,
@@ -118,7 +116,7 @@ const TOKEN_INTEL = {
   },
   JUP: {
     coingeckoId: 'jupiter-exchange-solana',
-    mintAddress: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsBM1',
+    mintAddress: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',
     ticker: 'JUP',
     coingeckoSummary: 'Jupiter governance token for the leading Solana DEX aggregator.',
     starRating: 4.2,
@@ -128,7 +126,7 @@ const TOKEN_INTEL = {
   },
   PYUSD: {
     coingeckoId: 'paypal-usd',
-    mintAddress: '2b96EE9HaGyx2ByqqzR2SmeVjc1Cwz9kQVCjrxLPiF8d',
+    mintAddress: '2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo',
     ticker: 'PYUSD',
     coingeckoSummary: 'PayPal-issued USD stablecoin for regulated dollar transfers and payments.',
     starRating: 4.7,

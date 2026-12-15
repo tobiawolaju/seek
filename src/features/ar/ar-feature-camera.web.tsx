@@ -40,11 +40,18 @@ export function ArFeatureCamera({
   active = true,
   addressScanMode = false,
   onAddressScanned,
+  onPayNowVenue,
 }: {
   active?: boolean
   /** Wallet Send flow: resolve QR payloads as Solana addresses instead of markers. */
   addressScanMode?: boolean
   onAddressScanned?: (address: string) => void
+  onPayNowVenue?: (input: {
+    mintAddress?: string | null
+    recipientWallet: string
+    tokenTicker: string
+    venueTitle?: string
+  }) => void
 }) {
   const hostRef = useRef<HTMLElement | null>(null)
   const trackingRef = useRef(false)
@@ -233,7 +240,7 @@ export function ArFeatureCamera({
       ) : (
         <>
           <ArUiScanFrame visible={!tracking} />
-          {addressScanMode ? null : <ArSpotCard />}
+          {addressScanMode ? null : <ArSpotCard onPayNowVenue={onPayNowVenue} />}
           <ArUiHint
             text={addressScanMode ? 'Point at a wallet QR code' : tracking ? 'Marker locked' : 'Point at the QR code'}
           />

@@ -14,7 +14,18 @@ import { useTokenIntel } from '@/features/discovery/data/use-token-intel'
  * (GPS drops claim immediately; QR drops claim on marker lock). A
  * "Drop Token Here" pill places a new GeoDrop at the current spot.
  */
-function ArSpotCardInner({ item }: { item: DiscoverableItem }) {
+function ArSpotCardInner({
+  item,
+  onPayNowVenue,
+}: {
+  item: DiscoverableItem
+  onPayNowVenue?: (input: {
+    mintAddress?: string | null
+    recipientWallet: string
+    tokenTicker: string
+    venueTitle?: string
+  }) => void
+}) {
   const intel = useTokenIntel(item)
   const isSpend = item.category === 'spend-spot'
   const isQrDrop = item.category === 'geodrop' && item.metadata.kind === 'qr-marker'
@@ -55,7 +66,19 @@ function ArSpotCardInner({ item }: { item: DiscoverableItem }) {
       <CoinGeckoAttribution size="sm" />
       <Pressable
         accessibilityRole="button"
-        onPress={isSpend || isQrDrop ? undefined : () => claimGeodrop(item.id)}
+        onPress={
+          isSpend
+            ? () =>
+                onPayNowVenue?.({
+                  mintAddress: intel?.mintAddress ?? null,
+                  recipientWallet: item.creatorWallet,
+                  tokenTicker: intel?.ticker ?? 'SOL',
+                  venueTitle: intel?.buildingName ?? item.title,
+                })
+            : isQrDrop
+              ? undefined
+              : () => claimGeodrop(item.id)
+        }
         style={{
           alignItems: 'center',
           backgroundColor: isSpend ? '#F59E0B' : '#14F195',
@@ -72,7 +95,16 @@ function ArSpotCardInner({ item }: { item: DiscoverableItem }) {
   )
 }
 
-export function ArSpotCard() {
+export function ArSpotCard({
+  onPayNowVenue,
+}: {
+  onPayNowVenue?: (input: {
+    mintAddress?: string | null
+    recipientWallet: string
+    tokenTicker: string
+    venueTitle?: string
+  }) => void
+}) {
   const insets = useSafeAreaInsets()
   const items = useDiscoverableItems()
   const nearest = items
@@ -94,7 +126,7 @@ export function ArSpotCard() {
           }}
         >
           <View style={{ maxWidth: 420, width: '100%' }}>
-            <ArSpotCardInner item={nearest} />
+            <ArSpotCardInner item={nearest} onPayNowVenue={onPayNowVenue} />
           </View>
         </View>
       ) : null}

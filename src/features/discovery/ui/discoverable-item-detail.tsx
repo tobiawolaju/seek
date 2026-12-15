@@ -26,16 +26,23 @@ export const DISCOVERY_CATEGORY_ICONS = Object.fromEntries(
  */
 export function DiscoverableItemDetail({
   item,
+  onPayNowVenue,
   onRequestExpand,
   onScanGeodrop,
 }: {
   item: DiscoverableItem
+  onPayNowVenue?: (input: {
+    mintAddress?: string | null
+    recipientWallet: string
+    tokenTicker: string
+    venueTitle?: string
+  }) => void
   onRequestExpand?: () => void
   onScanGeodrop?: (id: string) => void
 }) {
   switch (item.category) {
     case 'spend-spot':
-      return <SpendSpotPopup item={item} />
+      return <SpendSpotPopup item={item} onPayNow={onPayNowVenue} />
     case 'geodrop':
       return <GeodropPopup item={item} onScanGeodrop={onScanGeodrop} />
     case 'seek-points':

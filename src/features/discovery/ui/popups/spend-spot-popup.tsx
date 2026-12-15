@@ -6,7 +6,19 @@ import { formatDistance, MetaRow, POPUP_MUTED, PopupCTA } from '@/features/disco
 import { ItemTokenIntel } from '@/features/discovery/ui/popups/token-intel-block'
 
 /** Spend-spot popup: a real-world venue that accepts a Solana token. */
-export function SpendSpotPopup({ item }: { item: Extract<DiscoverableItem, { category: 'spend-spot' }> }) {
+export function SpendSpotPopup({
+  item,
+  onPayNow,
+}: {
+  item: Extract<DiscoverableItem, { category: 'spend-spot' }>
+  /** Hands off to the Wallet Send sheet prefilled with this venue. */
+  onPayNow?: (input: {
+    mintAddress?: string | null
+    recipientWallet: string
+    tokenTicker: string
+    venueTitle?: string
+  }) => void
+}) {
   const meta = item.metadata
   const intel = item.tokenIntel
 
@@ -36,7 +48,17 @@ export function SpendSpotPopup({ item }: { item: Extract<DiscoverableItem, { cat
 
       <Text style={{ color: 'rgba(255,255,255,0.88)', fontSize: 14, lineHeight: 20 }}>{meta.description}</Text>
 
-      <PopupCTA label="Pay Now" />
+      <PopupCTA
+        label="Pay Now"
+        onPress={() =>
+          onPayNow?.({
+            mintAddress: intel?.mintAddress ?? null,
+            recipientWallet: item.creatorWallet,
+            tokenTicker: intel?.ticker ?? 'SOL',
+            venueTitle: intel?.buildingName ?? meta.venueType,
+          })
+        }
+      />
     </View>
   )
 }

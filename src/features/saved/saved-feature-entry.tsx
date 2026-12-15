@@ -26,9 +26,16 @@ const SLOT_HEIGHT = 58
 const FILTER_MAX_WIDTH = 560
 
 export function SavedFeatureEntry({
+  onPayNowVenue,
   onScanGeodrop,
   onSheetOpenChange,
 }: {
+  onPayNowVenue?: (input: {
+    mintAddress?: string | null
+    recipientWallet: string
+    tokenTicker: string
+    venueTitle?: string
+  }) => void
   onScanGeodrop?: (id: string) => void
   onSheetOpenChange?: (open: boolean) => void
 }) {
@@ -156,6 +163,7 @@ export function SavedFeatureEntry({
       <DropsSelectedSheet
         item={selectedItem}
         onClose={() => setSelectedId(null)}
+        onPayNowVenue={onPayNowVenue}
         onScanGeodrop={onScanGeodrop}
         onVisibilityChange={onSheetOpenChange}
       />

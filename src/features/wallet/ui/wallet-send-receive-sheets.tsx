@@ -32,21 +32,21 @@ const TOKEN_OPTIONS: TokenOption[] = [
     cgId: 'bonk',
     decimals: 5,
     demoPriceUsd: 0.0000231,
-    mint: 'DezXAZ8z7Pnrn263n8p8SB6ovHgiBtv8FboXqiJeRq6J',
+    mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
     symbol: 'BONK',
   },
   {
     cgId: 'paypal-usd',
     decimals: 6,
     demoPriceUsd: 1,
-    mint: '2b96EE9HaGyx2ByqqzR2SmeVjc1Cwz9kQVCjrxLPiF8d',
+    mint: '2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo',
     symbol: 'PYUSD',
   },
   {
     cgId: 'jupiter-exchange-solana',
     decimals: 6,
     demoPriceUsd: 0.78,
-    mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsBM1',
+    mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',
     symbol: 'JUP',
   },
 ]
@@ -163,7 +163,10 @@ export function WalletSendSheet({
   onClose,
   onRecipientChange,
   onScanQr,
+  onTransferComplete,
+  prefillTokenTicker,
   recipient,
+  venueTitle,
   visible,
 }: {
   account: Account
@@ -172,10 +175,22 @@ export function WalletSendSheet({
   onClose: () => void
   onRecipientChange: (value: string) => void
   onScanQr: () => void
+  /** Fires after a successful transfer so the caller can clear any venue prefill. */
+  onTransferComplete?: () => void
+  /** Venue token ticker from a SpendSpot "Pay Now" handoff. */
+  prefillTokenTicker?: string | null
   recipient: string
+  /** Venue name for the "Paying <Venue>" banner (SpendSpot handoff). */
+  venueTitle?: string | null
   visible: boolean
 }) {
   const [token, setToken] = useState<TokenOption>(TOKEN_OPTIONS[0])
+  const [prevPrefillTicker, setPrevPrefillTicker] = useState<string | null>(null)
+  if (prefillTokenTicker && prefillTokenTicker !== prevPrefillTicker) {
+    setPrevPrefillTicker(prefillTokenTicker)
+    const found = TOKEN_OPTIONS.find((option) => option.symbol === prefillTokenTicker)
+    if (found) setToken(found)
+  }
   const [amount, setAmount] = useState('')
   const [nfcEnabled, setNfcEnabled] = useState(false)
   const [nfcStatus, setNfcStatus] = useState<string | null>(null)
@@ -252,6 +267,7 @@ export function WalletSendSheet({
         recipient,
       })
       setSignature(sig)
+      onTransferComplete?.()
     } catch (sendError) {
       setError(formatError(sendError))
     } finally {
@@ -261,6 +277,18 @@ export function WalletSendSheet({
 
   return (
     <SheetShell onClose={onClose} title="Send" visible={visible}>
+      {venueTitle ? (
+        <View
+          style={{
+            alignItems: 'center',
+            backgroundColor: 'rgba(245,158,11,0.18)',
+            borderRadius: 12,
+            paddingVertical: 10,
+          }}
+        >
+          <Text style={{ color: '#F59E0B', fontSize: 14, fontWeight: '700' }}>{`Paying ${venueTitle}`}</Text>
+        </View>
+      ) : null}
       <TextInput
         autoCapitalize="none"
         autoCorrect={false}

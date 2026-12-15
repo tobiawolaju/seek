@@ -1,5 +1,7 @@
 # expo-kit-wallet
 
+> 🎬 **Demo Video:** _TODO — add link_ · 📦 **Downloadable APK Release:** _TODO — add EAS build / GitHub release link_
+
 This is an [Expo](https://expo.dev) development-client app template for Solana Mobile wallets. It uses
 [@solana/kit](https://www.solanakit.com/) and [@wallet-ui/react-native-kit](https://wallet-ui.dev/) to connect to a
 mobile wallet, read account state, and run example wallet actions.
@@ -51,6 +53,60 @@ feature code lives in `src/features`.
   transaction submission requests.
 - The sign-and-send demo creates a Memo Program transaction with the text entered in the app. It checks the wallet
   balance for the estimated fee before submitting.
+
+## Overview & Phone-Native Thesis
+
+SEEK is a **real-world crypto spending map** built phone-native for Solana Mobile/Seeker devices. Instead of generic
+crypto discovery, the map shows three kinds of place-based content:
+
+- **Spend Spots** — physical venues (cafes, coworking, markets, services) that accept specific Solana tokens (SOL,
+  USDC, BONK, JUP, PYUSD) for real goods/services, each with building/floor info, accepted items, and live token intel.
+- **GeoDrops** — AR token drops (GPS and indoor QR-marker) that users physically walk up to and claim.
+- **Notes** — user-generated spot chats/comments pinned to places (the only user-creatable map content).
+
+The phone is the interface: marker-based AR overlays (no ARCore required) float venue/drop cards over the camera view,
+QR scanning resolves both drop markers and wallet addresses, and **NFC tap-to-pay** (NDEF read + receive guide) plus
+Mobile Wallet Adapter payments turn a tap on a venue's **Pay Now** into a wallet-signed SOL/SPL transfer. Discovery
+content is Firebase Realtime Database-driven (`/discoverables`, `/notes`, `/users/{wallet}/…`); see `firebase/README.md`.
+
+## How CoinGecko API is Used
+
+All CoinGecko traffic goes through SEEK's own server-side proxy (`/proxy`, deployable on Render) so **zero API keys
+ship in the APK** — the client only knows `EXPO_PUBLIC_API_PROXY_URL`. The proxy injects the `x-cg-pro-api-key` header
+server-side and forwards only allow-listed routes:
+
+- `/coins/markets` — wallet/feed token prices (USD values in My Portfolio and Engagements).
+- `/coins/{id}`, `/onchain/networks/solana/tokens/{mint}`, `/onchain/networks/solana/tokens/{mint}/top_holders`, and
+  `/simple/price` — via the deterministic `GET /api/token-intel?coingeckoId=<id>&mint=<mint>` endpoint (60s cache):
+  live USD price + 24h change, top-3 categories + first clean description sentence as the summary, a **★ star rating
+  (1.0–5.0)** derived deterministically from 24h USD volume and 24h onchain transaction count (buys + sells), and an
+  **audit score (0–100) + recycling-risk badge** that penalize extreme volume/liquidity ratios (wash/recycling
+  indicator) and high top-10 holder concentration — returning `Low · Organic`, `Moderate · Watch volume`, or
+  `High · Recycled/Thin liquidity`. No LLM is involved.
+
+## How Solana Mobile is Used
+
+- Scaffolded from the Solana Mobile Expo template (`npx solana-mobile@latest create` lineage; `@wallet-ui/react-native-kit`
+  on Mobile Wallet Adapter).
+- **Spend & claim with MWA:** SOL/SPL payments and GeoDrop claims execute through Mobile Wallet Adapter
+  `transact → signAndSendTransactions` (fee-checked via RPC before signing); Send supports SOL + SPL tokens with live
+  CoinGecko conversion, QR-scanned or NFC-read recipients. Wallet-as-identity: the full Solana address is the canonical
+  user id (Firebase custom-token auth verifies wallet signatures server-side; see `firebase/README.md`).
+- **Android NFC:** `react-native-nfc-manager` NDEF reads populate the Send recipient from merchant tags (graceful
+  fallback instructions when NFC is unavailable), and Receive shares a `solana:` payment URI for tap-to-receive.
+- **Camera QR scanning:** ML Kit (native) / jsQR (web) decode QR markers for AR drops (`GEODROP_AR_TEST_001`,
+  `SEEK_AR:<dropId>`) and wallet addresses in the Send flow.
+
+## Setup & Environment
+
+1. Copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_PROXY_URL=https://<your-proxy>.onrender.com` (this is the
+   only client env var the CoinGecko proxy needs; never put an `EXPO_PUBLIC_*` API key in the app).
+2. Deploy `/proxy` on Render (Root Directory `proxy`, Build `npm install`, Start `npm start`, secret env
+   `COINGECKO_API_KEY`) — full steps in `proxy/README.md`. Health check: `GET /health`.
+3. Firebase (optional until configured): follow `firebase/README.md` — project, `google-services.json`, rules deploy,
+   seed via `scripts/seed-firebase-discovery.mjs`. Until `EXPO_PUBLIC_FIREBASE_DATABASE_URL` is set, the app serves the
+   bundled demo seed in explicit dev mode.
+4. `npm install`, then run/build like the template above (dev/preview EAS build required for frame processors).
 
 ## Data Attribution
 

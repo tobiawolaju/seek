@@ -9,6 +9,7 @@ import { ShellUiActionButton } from '@/features/shell/ui/shell-ui-action-button'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 import { WalletFeatureConnected } from '@/features/wallet/wallet-feature-connected'
+import { clearSendPrefill, useSendPrefill } from '@/features/wallet/data-access/send-prefill-store'
 import { WalletReceiveSheet, WalletSendSheet } from '@/features/wallet/ui/wallet-send-receive-sheets'
 import { formatError } from '@/features/wallet/util/format-error'
 
@@ -39,6 +40,16 @@ export function WalletFeatureEntry({
   if (scannedAddress && scannedAddress !== prevScannedAddress) {
     setPrevScannedAddress(scannedAddress)
     setRecipient(scannedAddress)
+    setSendOpen(true)
+  }
+
+  // SpendSpot "Pay Now" handoff: open Send prefilled with the venue wallet.
+  const prefill = useSendPrefill()
+  const [prevPrefillNonce, setPrevPrefillNonce] = useState<number | null>(null)
+  if (prefill && prefill.nonce !== prevPrefillNonce) {
+    setPrevPrefillNonce(prefill.nonce)
+    setRecipient(prefill.recipientWallet)
+    setReceiveOpen(false)
     setSendOpen(true)
   }
 
@@ -122,13 +133,19 @@ export function WalletFeatureEntry({
         account={account}
         client={client}
         getTransactionSigner={wallet.getTransactionSigner}
-        onClose={() => setSendOpen(false)}
+        onClose={() => {
+          setSendOpen(false)
+          clearSendPrefill()
+        }}
         onRecipientChange={setRecipient}
         onScanQr={() => {
           setSendOpen(false)
           onScanAddressRequest?.()
         }}
+        onTransferComplete={clearSendPrefill}
+        prefillTokenTicker={prefill?.tokenTicker ?? null}
         recipient={recipient}
+        venueTitle={prefill?.venueTitle ?? null}
         visible={sendOpen}
       />
       <WalletReceiveSheet
