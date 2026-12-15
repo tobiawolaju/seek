@@ -120,9 +120,24 @@
     "@types/three": "^0.187.0",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~58.0.4",
+    "firebase-admin": "^14.6.0",
     "prettier": "^3.9.6",
     "qrcode": "^1.5.4",
     "typescript": "~6.0.3"
   },
-  "private": true
+  "private": true,
+  "directories": {
+    "doc": "docs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tobiawolaju/seek.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/tobiawolaju/seek/issues"
+  },
+  "homepage": "https://github.com/tobiawolaju/seek#readme"
 }

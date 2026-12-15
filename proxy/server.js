@@ -496,6 +496,38 @@ function resolveFirebaseUrl() {
   }
 }
 
+/** Server-side RTDB secret (legacy database secret or token). Never exposed to clients. */
+function dbSecret() {
+  return process.env.FIREBASE_DATABASE_SECRET || process.env.FIREBASE_TOKEN || ''
+}
+
+function redactAuth(text) {
+  return String(text || '').replace(/auth=[^&\s"']+/g, 'auth=REDACTED')
+}
+
+function withDbAuth(url) {
+  const secret = dbSecret()
+  return secret ? `${url}${url.includes('?') ? '&' : '?'}auth=${encodeURIComponent(secret)}` : url
+}
+
+let adminDbPromise = null
+async function getAdminDb(firebaseUrl) {
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT_JSON) return null
+  adminDbPromise ??= (async () => {
+    try {
+      const { cert, initializeApp } = await import('firebase-admin/app')
+      const { getDatabase } = await import('firebase-admin/database')
+      const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON)
+      const app = initializeApp({ credential: cert(serviceAccount), databaseURL: firebaseUrl })
+      return getDatabase(app)
+    } catch (error) {
+      console.error('firebase-admin init failed:', redactAuth(error?.message || error))
+      return null
+    }
+  })()
+  return adminDbPromise
+}
+
 function haversineKm(lat1, lng1, lat2, lng2) {
   const toRad = (deg) => (deg * Math.PI) / 180
   const dLat = toRad(lat2 - lat1)
@@ -550,12 +582,17 @@ app.post('/api/map/ensure-radius', rateLimit, async (req, res) => {
   }
 
   const firebaseUrl = resolveFirebaseUrl()
+  const adminDb = firebaseUrl ? await getAdminDb(firebaseUrl) : null
   let existingCount = 0
   if (firebaseUrl) {
     try {
-      const response = await fetch(`${firebaseUrl}/discoverables.json`)
-      if (response.ok) {
-        const data = await response.json()
+      const data = adminDb
+        ? (await adminDb.ref('discoverables').get()).val()
+        : await (async () => {
+            const response = await fetch(withDbAuth(`${firebaseUrl}/discoverables.json`))
+            return response.ok ? response.json() : null
+          })()
+      if (data) {
         for (const record of Object.values(data || {})) {
           if (!record || record.status === 'archived') continue
           if (record.category !== 'spend-spot' && record.category !== 'geodrop') continue
@@ -680,15 +717,20 @@ app.post('/api/map/ensure-radius', rateLimit, async (req, res) => {
   if (firebaseUrl) {
     for (const item of items) {
       try {
-        const response = await fetch(`${firebaseUrl}/discoverables/${item.id}.json`, {
-          body: JSON.stringify(item),
-          headers: { 'Content-Type': 'application/json' },
-          method: 'PUT',
-        })
-        if (response.ok) persistedCount++
-        else if (!persistError) persistError = `HTTP ${response.status}`
+        if (adminDb) {
+          await adminDb.ref(`discoverables/${item.id}`).set(item)
+          persistedCount++
+        } else {
+          const response = await fetch(withDbAuth(`${firebaseUrl}/discoverables/${item.id}.json`), {
+            body: JSON.stringify(item),
+            headers: { 'Content-Type': 'application/json' },
+            method: 'PUT',
+          })
+          if (response.ok) persistedCount++
+          else if (!persistError) persistError = `HTTP ${response.status}`
+        }
       } catch (error) {
-        if (!persistError) persistError = String(error?.message || error)
+        if (!persistError) persistError = redactAuth(error?.message || error)
       }
     }
   }
