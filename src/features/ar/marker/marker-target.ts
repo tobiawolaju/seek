@@ -25,6 +25,8 @@ export interface MarkerTarget {
   contentType: MarkerContentType
   /** CSS hex color used for token/beacon content accents. */
   accentColor: string
+  /** Optional in-scene floating label (spot/drop card anchored to the cube). */
+  spotLabel?: { ctaLabel: string; subtitle: string; title: string }
 }
 
 export const TEST_MARKER_TARGET: MarkerTarget = {

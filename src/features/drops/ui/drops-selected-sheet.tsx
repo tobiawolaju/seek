@@ -15,7 +15,6 @@ import {
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import { DISCOVERY_CATEGORIES, type DiscoverableItem } from '@/features/discovery/data/discoverable-items'
 import { toggleSaved } from '@/features/discovery/data/discoverable-store'
 import { DISCOVERY_CATEGORY_ICONS, DiscoverableItemDetail } from '@/features/discovery/ui/discoverable-item-detail'
@@ -61,7 +60,6 @@ export function DropsSelectedSheet({
   const [mountedItem, setMountedItem] = useState<DiscoverableItem | null>(null)
   const [prevItem, setPrevItem] = useState<DiscoverableItem | null>(null)
   const [keyboardHeight, setKeyboardHeight] = useState(0)
-  const [snapState, setSnapState] = useState<Snap>('closed')
   const { height: windowHeight } = useWindowDimensions()
 
   const snapRef = useRef<Snap>('closed')
@@ -98,13 +96,11 @@ export function DropsSelectedSheet({
       currentHeightRef.current = resolved
       if (resolved <= 0) {
         snapRef.current = 'closed'
-        setSnapState('closed')
         setMountedItem(null)
         onSnapRef.current?.(null)
       } else {
         const snap: Snap = target >= fullHeight() - 1 ? 'full' : 'peek'
         snapRef.current = snap
-        setSnapState(snap)
         onSnapRef.current?.(snap)
       }
     })
@@ -354,15 +350,6 @@ export function DropsSelectedSheet({
           </Svg>
         </Animated.View>
       </Animated.View>
-
-      {/* CoinGecko attribution floats centered just above the sheet at its
-          50% peek (~45vh), outside the popup content. */}
-      {snapState === 'peek' &&
-      (mountedItem.category === 'spend-spot' ||
-        mountedItem.category === 'geodrop' ||
-        (mountedItem.category === 'discovery' && mountedItem.metadata.subtype === 'token')) ? (
-        <CoinGeckoAttribution placement="abovePopup" size="sm" />
-      ) : null}
     </View>
   )
 }

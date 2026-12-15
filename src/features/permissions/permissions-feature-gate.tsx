@@ -8,10 +8,11 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ShellUiActionButton } from '@/features/shell/ui/shell-ui-action-button'
+import { useMobileWalletAccount } from '@/features/wallet/data-access/use-mobile-wallet-account'
 import { useWalletConnect } from '@/features/wallet/data-access/use-wallet-connect'
-import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 
 const GREEN = '#14F195'
+const PURPLE = '#8E2DE5'
 
 function PermissionTextItem({ description, granted, title }: { description: string; granted: boolean; title: string }) {
   return (
@@ -35,6 +36,7 @@ export function PermissionsFeatureGate() {
   const [location, requestLocation] = Location.useForegroundPermissions()
   const [notificationsGranted, setNotificationsGranted] = useState(false)
   const connectWallet = useWalletConnect()
+  const walletAddress = useMobileWalletAccount()
 
   const cameraGranted = camera?.granted === true
   const locationGranted = location?.granted === true
@@ -58,8 +60,14 @@ export function PermissionsFeatureGate() {
     }
   }, [])
 
-  // No auto-redirect: the user connects their wallet here first, then
-  // taps Enter SEEK — everything is ready before moving to /home.
+  // Returning users (permissions granted + wallet connected) skip this
+  // screen entirely: after the purple splash they land straight on /home
+  // instead of flashing the permission UI.
+  const walletConnected = connectWallet == null || walletAddress != null
+  useEffect(() => {
+    if (isLoadingPermissions || !allGranted || !walletConnected) return
+    router.replace('/home')
+  }, [allGranted, isLoadingPermissions, walletConnected])
 
   const requestNotifications = useCallback(async () => {
     try {
@@ -83,13 +91,28 @@ export function PermissionsFeatureGate() {
   }, [cameraGranted, locationGranted, notificationsGranted, requestCamera, requestLocation, requestNotifications])
 
   if (isLoadingPermissions) {
-    return <View style={{ backgroundColor: '#050505', flex: 1 }} />
+    return <View style={{ backgroundColor: PURPLE, flex: 1 }} />
   }
+
+  // One button, three states: connect the wallet first, then grant
+  // permissions, then enter SEEK. Always white.
+  const needsWalletConnect = connectWallet != null && walletAddress == null
+  function handleMainButton() {
+    if (needsWalletConnect) {
+      const pending = connectWallet?.()
+      if (pending) void pending.catch(() => undefined)
+    } else if (allGranted) {
+      router.replace('/home')
+    } else {
+      void requestAll()
+    }
+  }
+  const mainButtonLabel = needsWalletConnect ? 'Connect Wallet' : allGranted ? 'Enter SEEK' : 'Grant camera + location'
 
   return (
     <View
-      className="flex-1 bg-[#050505] px-5"
-      style={{ paddingBottom: insets.bottom + 24, paddingTop: insets.top + 24 }}
+      className="flex-1 px-5"
+      style={{ backgroundColor: PURPLE, paddingBottom: insets.bottom + 24, paddingTop: insets.top + 24 }}
     >
       <Animated.View entering={FadeIn.duration(500)} className="flex-1 justify-center gap-8">
         <Text className="text-4xl font-extrabold tracking-tight text-white">Before we explore</Text>
@@ -118,25 +141,9 @@ export function PermissionsFeatureGate() {
         </Text>
       </Animated.View>
 
-      {connectWallet ? (
-        <View style={{ marginBottom: 12 }}>
-          <WalletUiConnectButton connect={connectWallet} size="lg">
-            Connect Wallet
-          </WalletUiConnectButton>
-        </View>
-      ) : null}
-
-      <ShellUiActionButton disabled={!allGranted} onPress={() => router.replace('/home')}>
-        {allGranted ? 'Enter SEEK' : 'Grant camera + location to continue'}
+      <ShellUiActionButton backgroundColor="#FFFFFF" onPress={handleMainButton} textColor="#000000">
+        {mainButtonLabel}
       </ShellUiActionButton>
-
-      {!allGranted ? (
-        <View className="mt-3">
-          <ShellUiActionButton backgroundColor="#FFFFFF" onPress={() => void requestAll()} textColor="#000000">
-            Request permissions
-          </ShellUiActionButton>
-        </View>
-      ) : null}
     </View>
   )
 }

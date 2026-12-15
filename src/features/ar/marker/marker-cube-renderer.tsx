@@ -26,12 +26,16 @@ export function MarkerCubeRenderer({
   active = true,
   getExposure,
   getMarkers,
+  onCardPress,
 }: {
   active?: boolean
   /** Target tone-mapping exposure from scene brightness (session-driven). */
   getExposure?: () => number
   getMarkers: () => ActiveMarker[]
+  /** Web-preview only: clicking the in-scene spot label. Ignored on native. */
+  onCardPress?: () => void
 }) {
+  void onCardPress
   const sizeRef = useRef({ height: 0, width: 0 })
   const cleanupRef = useRef<(() => void) | null>(null)
   const activeRef = useRef(active)

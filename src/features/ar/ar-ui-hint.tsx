@@ -25,7 +25,7 @@ export function ArUiHint({ text }: { text: string }) {
       <View
         style={{
           alignItems: 'center',
-          backgroundColor: '#FFFFFF',
+          backgroundColor: 'rgba(10,12,14,0.95)',
           borderRadius: m3Shape.cornerExtraLarge,
           justifyContent: 'center',
           maxWidth: 560,
@@ -35,7 +35,7 @@ export function ArUiHint({ text }: { text: string }) {
           width: '100%',
         }}
       >
-        <Text style={{ color: '#000000', fontSize: 16, fontWeight: '600', textAlign: 'center' }}>{text}</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600', textAlign: 'center' }}>{text}</Text>
       </View>
     </View>
   )

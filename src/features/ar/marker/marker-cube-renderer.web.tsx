@@ -21,14 +21,18 @@ export function MarkerCubeRenderer({
   active = true,
   getExposure,
   getMarkers,
+  onCardPress,
 }: {
   active?: boolean
   getExposure?: () => number
   getMarkers: () => ActiveMarker[]
+  /** Fired when the in-scene spot label sprite is clicked (web preview). */
+  onCardPress?: () => void
 }) {
   const hostRef = useRef<HTMLElement | null>(null)
   const activeRef = useRef(active)
   const getExposureRef = useRef(getExposure)
+  const onCardPressRef = useRef(onCardPress)
 
   useEffect(() => {
     activeRef.current = active
@@ -37,6 +41,10 @@ export function MarkerCubeRenderer({
   useEffect(() => {
     getExposureRef.current = getExposure
   }, [getExposure])
+
+  useEffect(() => {
+    onCardPressRef.current = onCardPress
+  }, [onCardPress])
 
   useEffect(() => {
     const host = hostRef.current
@@ -65,6 +73,26 @@ export function MarkerCubeRenderer({
     const envTexture = createSceneEnvironment(renderer)
     scene.environment = envTexture
     const camera = new THREE.PerspectiveCamera(60, 1, 0.01, 100)
+
+    // Clicking the in-scene spot label (Pay Now / Pick Up) fires onCardPress.
+    const raycaster = new THREE.Raycaster()
+    const onCanvasClick = (event: MouseEvent) => {
+      const rect = canvas.getBoundingClientRect()
+      if (rect.width <= 0 || rect.height <= 0) return
+      const pointer = new THREE.Vector2(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1,
+      )
+      raycaster.setFromCamera(pointer, camera)
+      const labels: THREE.Object3D[] = []
+      scene.traverse((object) => {
+        if (object.name === 'spotLabel') labels.push(object)
+      })
+      if (raycaster.intersectObjects(labels, false).length > 0) {
+        onCardPressRef.current?.()
+      }
+    }
+    canvas.addEventListener('click', onCanvasClick)
 
     scene.add(new THREE.AmbientLight(0xffffff, 0.35))
     const keyLight = new THREE.DirectionalLight(0xffffff, 1.6)
@@ -138,6 +166,7 @@ export function MarkerCubeRenderer({
     frameId = requestAnimationFrame(render)
 
     return () => {
+      canvas.removeEventListener('click', onCanvasClick)
       cancelAnimationFrame(frameId)
       for (const entry of entries.values()) {
         disposeEntry(entry)
@@ -152,7 +181,6 @@ export function MarkerCubeRenderer({
 
   return (
     <View
-      pointerEvents="none"
       ref={(node) => {
         hostRef.current = node as unknown as HTMLElement | null
       }}

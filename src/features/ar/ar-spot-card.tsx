@@ -93,6 +93,39 @@ function ArSpotCardInner({
   )
 }
 
+/** Nearest spend-spot/GeoDrop to the map centre (dummy "nearby" until GPS lands in the AR view). */
+export function findNearestSpot(items: DiscoverableItem[]): DiscoverableItem | undefined {
+  return items
+    .filter((item) => item.category === 'spend-spot' || item.category === 'geodrop')
+    .sort((a, b) => a.latOffset ** 2 + a.lngOffset ** 2 - (b.latOffset ** 2 + b.lngOffset ** 2))[0]
+}
+
+/** "Drop Token Here" pill: places a new GeoDrop at the current spot. */
+export function ArDropPill() {
+  const insets = useSafeAreaInsets()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => addItem('geodrop')}
+      style={{
+        alignItems: 'center',
+        backgroundColor: 'rgba(10,12,14,0.95)',
+        borderColor: 'rgba(255,255,255,0.14)',
+        borderRadius: 999,
+        borderWidth: 1,
+        bottom: insets.bottom + 176,
+        height: 58,
+        justifyContent: 'center',
+        position: 'absolute',
+        right: 12,
+        width: 210,
+      }}
+    >
+      <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '600' }}>Drop Token Here</Text>
+    </Pressable>
+  )
+}
+
 export function ArSpotCard({
   onPayNowVenue,
 }: {
@@ -105,9 +138,7 @@ export function ArSpotCard({
 }) {
   const insets = useSafeAreaInsets()
   const items = useDiscoverableItems()
-  const nearest = items
-    .filter((item) => item.category === 'spend-spot' || item.category === 'geodrop')
-    .sort((a, b) => a.latOffset ** 2 + a.lngOffset ** 2 - (b.latOffset ** 2 + b.lngOffset ** 2))[0]
+  const nearest = findNearestSpot(items)
 
   return (
     <>
@@ -129,22 +160,7 @@ export function ArSpotCard({
         </View>
       ) : null}
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => addItem('geodrop')}
-        style={{
-          alignItems: 'center',
-          backgroundColor: '#FFFFFF',
-          borderRadius: 999,
-          bottom: insets.bottom + 176,
-          paddingHorizontal: 16,
-          paddingVertical: 10,
-          position: 'absolute',
-          right: 12,
-        }}
-      >
-        <Text style={{ color: '#000000', fontSize: 13, fontWeight: '800' }}>Drop Token Here</Text>
-      </Pressable>
+      <ArDropPill />
     </>
   )
 }

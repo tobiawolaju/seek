@@ -9,8 +9,8 @@ export function PermissionsFeatureGate() {
   }, [])
 
   return (
-    <View style={{ alignItems: 'center', backgroundColor: '#050505', flex: 1, justifyContent: 'center' }}>
-      <ActivityIndicator color="#14F195" />
+    <View style={{ alignItems: 'center', backgroundColor: '#8E2DE5', flex: 1, justifyContent: 'center' }}>
+      <ActivityIndicator color="#FFFFFF" size="large" />
     </View>
   )
 }

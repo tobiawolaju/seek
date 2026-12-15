@@ -7,12 +7,8 @@ import {
   DISCOVERY_CATEGORY_ORDER,
   type DiscoverableCategory,
 } from '@/features/discovery/data/discoverable-items'
-import {
-  addItem,
-  maybeDiscoverAround,
-  useDiscoverableItems,
-  useDiscoveryNotice,
-} from '@/features/discovery/data/discoverable-store'
+import { addItem, maybeDiscoverAround, useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
+import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
 import { DropsUiMap } from '@/features/drops/ui/drops-ui-map'
 import { DropsSelectedSheet } from '@/features/drops/ui/drops-selected-sheet'
@@ -88,18 +84,8 @@ export function DropsFeatureCreate({
     onSheetOpenChange?.(sheetOpen)
   }, [onSheetOpenChange, sheetOpen])
 
-  // Auto-discovery toast: shown briefly when the proxy generates new pins.
-  const discoveryNotice = useDiscoveryNotice()
-  const [noticeVisible, setNoticeVisible] = useState(false)
-  useEffect(() => {
-    if (!discoveryNotice) return
-    const show = setTimeout(() => setNoticeVisible(true), 0)
-    const hide = setTimeout(() => setNoticeVisible(false), 4000)
-    return () => {
-      clearTimeout(show)
-      clearTimeout(hide)
-    }
-  }, [discoveryNotice])
+  // CoinGecko attribution is fixed at the map's top-left (see render) —
+  // no transient discovery toast needed.
 
   return (
     <View className="flex-1 bg-black">
@@ -112,29 +98,8 @@ export function DropsFeatureCreate({
         searchQuery=""
         selectedId={selectedId}
       />
-      {noticeVisible && discoveryNotice ? (
-        <View
-          pointerEvents="none"
-          style={{
-            alignItems: 'center',
-            left: 0,
-            position: 'absolute',
-            right: 0,
-            top: insets.top + 64,
-          }}
-        >
-          <View
-            style={{
-              backgroundColor: 'rgba(10,12,14,0.92)',
-              borderRadius: 999,
-              paddingHorizontal: 14,
-              paddingVertical: 8,
-            }}
-          >
-            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '600' }}>{discoveryNotice.message}</Text>
-          </View>
-        </View>
-      ) : null}
+      {/* Fixed CoinGecko attribution, top-left of the map screen. */}
+      <CoinGeckoAttribution placement="screen" size="sm" />
       {/* Gradient header shell — shown while a popup is open or partially open. */}
       {sheetSnap === 'peek' ? <HomeUiHeader floating textColor="#000000" title="" /> : null}
 

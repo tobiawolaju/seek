@@ -20,7 +20,7 @@ import { useQrMarkerDetection } from '@/features/ar/marker/use-qr-marker-detecti
 import { m3, m3Shape } from '@/features/shell/data-access/material3'
 import { PressableScale } from '@/features/shell/ui/pressable-scale'
 
-const GREEN = '#14F195'
+const LOADER_PURPLE = '#8E2DE5'
 
 export function ArFeatureCamera({
   active = true,
@@ -167,7 +167,7 @@ export function ArFeatureCamera({
     return (
       <View className="flex-1 bg-black">
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={GREEN} />
+          <ActivityIndicator color={LOADER_PURPLE} size="large" />
         </View>
       </View>
     )

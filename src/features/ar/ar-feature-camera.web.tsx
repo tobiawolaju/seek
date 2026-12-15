@@ -1,8 +1,9 @@
 import jsQR from 'jsqr'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 
-import { ArSpotCard } from '@/features/ar/ar-spot-card'
+import { ArDropPill, findNearestSpot } from '@/features/ar/ar-spot-card'
+import { claimGeodrop, useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
 import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import { ArUiHint, ArUiScanFrame } from '@/features/ar/ar-ui-hint'
 import { MarkerCubeRenderer } from '@/features/ar/marker/marker-cube-renderer'
@@ -11,7 +12,7 @@ import { TEST_MARKER_TARGET, TEST_MARKER_VALUE } from '@/features/ar/marker/mark
 import { m3, m3Shape } from '@/features/shell/data-access/material3'
 import { PressableScale } from '@/features/shell/ui/pressable-scale'
 
-const GREEN = '#14F195'
+const LOADER_PURPLE = '#8E2DE5'
 const MAX_DECODE_WIDTH = 960
 
 type CameraStatus = 'denied' | 'loading' | 'ready' | 'unsupported'
@@ -60,6 +61,37 @@ export function ArFeatureCamera({
   const [status, setStatus] = useState<CameraStatus>('loading')
   const [tracking, setTracking] = useState(false)
   const [smoother] = useState(() => new MarkerPoseSmoother())
+  const items = useDiscoverableItems()
+  const nearest = findNearestSpot(items)
+  const nearestIntel = nearest?.tokenIntel
+  const spotLabel = useMemo(() => {
+    if (!nearest) return undefined
+    const isSpend = nearest.category === 'spend-spot'
+    return {
+      ctaLabel: isSpend
+        ? 'Pay Now'
+        : nearest.category === 'geodrop' && nearest.metadata.kind === 'qr-marker'
+          ? 'Point to Claim'
+          : 'Pick Up Drop',
+      subtitle: isSpend
+        ? `★ ${nearestIntel?.starRating ?? '—'} · Audit: ${nearestIntel?.auditScore ?? '—'}/100 · ${nearestIntel?.ticker ?? ''}`
+        : `${nearest.amountText} · ${nearest.valueText}`,
+      title: nearestIntel?.buildingName ?? nearest.title,
+    }
+  }, [nearest, nearestIntel])
+  const handleCardPress = useCallback(() => {
+    if (!nearest) return
+    if (nearest.category === 'spend-spot') {
+      onPayNowVenue?.({
+        mintAddress: nearestIntel?.mintAddress ?? null,
+        recipientWallet: nearest.creatorWallet,
+        tokenTicker: nearestIntel?.ticker ?? 'SOL',
+        venueTitle: nearestIntel?.buildingName ?? nearest.title,
+      })
+    } else if (nearest.category === 'geodrop' && nearest.metadata.kind === 'gps') {
+      claimGeodrop(nearest.id)
+    }
+  }, [nearest, nearestIntel, onPayNowVenue])
   const addressScanRef = useRef(addressScanMode)
   const onAddressScannedRef = useRef(onAddressScanned)
   const lastScannedRef = useRef<string | null>(null)
@@ -69,7 +101,10 @@ export function ArFeatureCamera({
     onAddressScannedRef.current = onAddressScanned
     if (addressScanMode) lastScannedRef.current = null
   }, [addressScanMode, onAddressScanned])
-  const getMarkers = useCallback(() => [{ smoother, target: TEST_MARKER_TARGET }], [smoother])
+  const getMarkers = useCallback(
+    () => [{ smoother, target: { ...TEST_MARKER_TARGET, spotLabel } }],
+    [smoother, spotLabel],
+  )
 
   useEffect(() => {
     if (!active) {
@@ -231,18 +266,18 @@ export function ArFeatureCamera({
         hostRef.current = node as unknown as HTMLElement | null
       }}
     >
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <MarkerCubeRenderer active={active} getMarkers={getMarkers} />
+      <View style={StyleSheet.absoluteFill}>
+        <MarkerCubeRenderer active={active} getMarkers={getMarkers} onCardPress={handleCardPress} />
       </View>
       {status === 'loading' ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={GREEN} />
+          <ActivityIndicator color={LOADER_PURPLE} size="large" />
         </View>
       ) : (
         <>
           <ArUiScanFrame visible={!tracking} />
           <CoinGeckoAttribution placement="screen" size="sm" />
-          {addressScanMode ? null : <ArSpotCard onPayNowVenue={onPayNowVenue} />}
+          {addressScanMode ? null : <ArDropPill />}
           <ArUiHint
             text={addressScanMode ? 'Point at a wallet QR code' : tracking ? 'Marker locked' : 'Point at the QR code'}
           />

@@ -12,11 +12,12 @@ import { useWelcomeNotification } from '@/features/notifications/data-access/use
 import { SavedFeatureEntry } from '@/features/saved/saved-feature-entry'
 import { openSendSheetWithPrefill, type SendPrefillInput } from '@/features/wallet/data-access/send-prefill-store'
 
+// Navigation order: MapView → Bookmarks → Scanner → Wallet (indices 0–3).
 const TABS: HomeTab[] = [
-  { activeIcon: 'view-in-ar', icon: 'view-in-ar', key: 'camera', label: 'Camera' },
-  { activeIcon: 'credit-card', icon: 'credit-card', key: 'wallet', label: 'Wallet' },
-  { activeIcon: 'star-border', icon: 'star-border', key: 'saved', label: 'Saved' },
   { activeIcon: 'near-me', icon: 'near-me', key: 'create', label: 'Map' },
+  { activeIcon: 'star-border', icon: 'star-border', key: 'saved', label: 'Bookmarks' },
+  { activeIcon: 'view-in-ar', icon: 'view-in-ar', key: 'camera', label: 'Scanner' },
+  { activeIcon: 'credit-card', icon: 'credit-card', key: 'wallet', label: 'Wallet' },
 ]
 
 export function HomeFeatureShell() {
@@ -34,7 +35,7 @@ export function HomeFeatureShell() {
   // jump straight to My Wallet, which opens Send prefilled.
   const handlePayNowVenue = (input: SendPrefillInput) => {
     openSendSheetWithPrefill(input)
-    setActiveIndex(1)
+    setActiveIndex(3)
   }
 
   useEffect(() => {
@@ -43,14 +44,32 @@ export function HomeFeatureShell() {
   }, [activeIndex])
 
   const pages = [
+    <DropsFeatureCreate
+      key="create"
+      onPayNowVenue={handlePayNowVenue}
+      onScanGeodrop={(id) => {
+        setPendingGeodropId(id)
+        setActiveIndex(2)
+      }}
+      onSheetOpenChange={setMapSheetOpen}
+    />,
+    <SavedFeatureEntry
+      key="saved"
+      onPayNowVenue={handlePayNowVenue}
+      onScanGeodrop={(id) => {
+        setPendingGeodropId(id)
+        setActiveIndex(2)
+      }}
+      onSheetOpenChange={setMapSheetOpen}
+    />,
     <ArFeatureCamera
       key="camera"
-      active={activeIndex === 0}
+      active={activeIndex === 2}
       addressScanMode={addressScanMode}
       onAddressScanned={(addressValue) => {
         setScannedAddress(addressValue)
         setAddressScanMode(false)
-        setActiveIndex(1)
+        setActiveIndex(3)
       }}
       onPayNowVenue={handlePayNowVenue}
       onScanComplete={(id) => {
@@ -63,27 +82,9 @@ export function HomeFeatureShell() {
       key="wallet"
       onScanAddressRequest={() => {
         setAddressScanMode(true)
-        setActiveIndex(0)
+        setActiveIndex(2)
       }}
       scannedAddress={scannedAddress}
-    />,
-    <SavedFeatureEntry
-      key="saved"
-      onPayNowVenue={handlePayNowVenue}
-      onScanGeodrop={(id) => {
-        setPendingGeodropId(id)
-        setActiveIndex(0)
-      }}
-      onSheetOpenChange={setMapSheetOpen}
-    />,
-    <DropsFeatureCreate
-      key="create"
-      onPayNowVenue={handlePayNowVenue}
-      onScanGeodrop={(id) => {
-        setPendingGeodropId(id)
-        setActiveIndex(0)
-      }}
-      onSheetOpenChange={setMapSheetOpen}
     />,
   ]
 
@@ -99,7 +100,7 @@ export function HomeFeatureShell() {
       <HomeUiTabBar
         activeIndex={navIndex}
         bottomInset={insets.bottom}
-        hidden={mapSheetOpen && (activeIndex === 3 || activeIndex === 2)}
+        hidden={mapSheetOpen && (activeIndex === 0 || activeIndex === 1)}
         onSelect={setActiveIndex}
         tabs={TABS}
       />

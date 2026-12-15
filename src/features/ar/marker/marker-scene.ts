@@ -65,6 +65,80 @@ export interface MarkerSceneEntry {
   target: MarkerTarget
 }
 
+function roundRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath()
+  ctx.moveTo(x + r, y)
+  ctx.lineTo(x + w - r, y)
+  ctx.arcTo(x + w, y, x + w, y + r, r)
+  ctx.lineTo(x + w, y + h - r)
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r)
+  ctx.lineTo(x + r, y + h)
+  ctx.arcTo(x, y + h, x, y + h - r, r)
+  ctx.lineTo(x, y + r)
+  ctx.arcTo(x, y, x + r, y, r)
+  ctx.closePath()
+}
+
+function truncateToWidth(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+  if (ctx.measureText(text).width <= maxWidth) return text
+  let out = text
+  while (out.length > 1 && ctx.measureText(`${out}…`).width > maxWidth) out = out.slice(0, -1)
+  return `${out}…`
+}
+
+/**
+ * In-scene spot label: a canvas-texture sprite floating above the marker
+ * content (venue/drop name, intel line, CTA pill). Web-only (DOM canvas);
+ * on native expo-gl there is no document canvas, so this returns null and
+ * the 2D overlay card remains the native fallback.
+ */
+function buildSpotLabelSprite(
+  label: NonNullable<MarkerTarget['spotLabel']>,
+  track: <T extends THREE.Material>(material: T, baseOpacity?: number) => T,
+): THREE.Sprite | null {
+  if (typeof document === 'undefined') return null
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = 176
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+
+  roundRectPath(ctx, 6, 6, 500, 164, 28)
+  ctx.fillStyle = 'rgba(10, 12, 14, 0.92)'
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)'
+  ctx.lineWidth = 3
+  ctx.stroke()
+
+  ctx.fillStyle = '#FFFFFF'
+  ctx.font = '700 40px system-ui, sans-serif'
+  ctx.fillText(truncateToWidth(ctx, label.title, 452), 30, 58)
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.75)'
+  ctx.font = '500 28px system-ui, sans-serif'
+  ctx.fillText(truncateToWidth(ctx, label.subtitle, 452), 30, 102)
+
+  const isPay = label.ctaLabel === 'Pay Now'
+  ctx.font = '800 27px system-ui, sans-serif'
+  const ctaWidth = ctx.measureText(label.ctaLabel).width + 40
+  roundRectPath(ctx, 30, 120, ctaWidth, 42, 21)
+  ctx.fillStyle = isPay ? '#F59E0B' : '#14F195'
+  ctx.fill()
+  ctx.fillStyle = '#000000'
+  ctx.fillText(label.ctaLabel, 50, 150)
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.anisotropy = 4
+  const material = track(new THREE.SpriteMaterial({ depthTest: false, map: texture, transparent: true }))
+  const sprite = new THREE.Sprite(material)
+  sprite.name = 'spotLabel'
+  sprite.scale.set(1.5, 0.516, 1)
+  sprite.position.set(0, 0.85, 0)
+  sprite.renderOrder = 10
+  return sprite
+}
+
 /** Builds the anchored content for one marker target: a thin white crosshair
  * on the marker plane grounding everything, plus the content mesh
  * (cube / token / beacon). */
@@ -171,6 +245,11 @@ export function buildMarkerContent(target: MarkerTarget): MarkerSceneEntry {
     group.add(mesh)
   }
 
+  if (target.spotLabel) {
+    const sprite = buildSpotLabelSprite(target.spotLabel, track)
+    if (sprite) group.add(sprite)
+  }
+
   group.visible = false
   return { animated, group, materials, target }
 }
@@ -181,6 +260,8 @@ export function disposeEntry(entry: MarkerSceneEntry) {
     if (mesh.geometry) {
       mesh.geometry.dispose()
     }
+    const material = (object as THREE.Sprite).material as THREE.SpriteMaterial | undefined
+    material?.map?.dispose()
   })
   for (const { material } of entry.materials) {
     material.dispose()

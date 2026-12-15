@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native'
 
+import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import type { DiscoverableItem, TokenIntel } from '@/features/discovery/data/discoverable-items'
 import { useTokenIntel } from '@/features/discovery/data/use-token-intel'
 
@@ -47,9 +48,9 @@ export function TokenIntelBlock({ compact = false, intel }: { compact?: boolean;
         ) : null}
       </View>
 
-      {!compact && intel.acceptedFor?.length ? (
+      {!compact ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {intel.acceptedFor.map((accepted) => (
+          {(intel.acceptedFor ?? []).map((accepted) => (
             <View
               key={accepted}
               style={{
@@ -62,6 +63,8 @@ export function TokenIntelBlock({ compact = false, intel }: { compact?: boolean;
               <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '600' }}>{accepted}</Text>
             </View>
           ))}
+          {/* Attribution rides as the last pill in the same wrapping row. */}
+          <CoinGeckoAttribution placement="inline" size="sm" />
         </View>
       ) : null}
 
