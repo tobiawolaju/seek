@@ -93,9 +93,12 @@ export function DropsFeatureCreate({
   const [noticeVisible, setNoticeVisible] = useState(false)
   useEffect(() => {
     if (!discoveryNotice) return
-    setNoticeVisible(true)
-    const timeout = setTimeout(() => setNoticeVisible(false), 4000)
-    return () => clearTimeout(timeout)
+    const show = setTimeout(() => setNoticeVisible(true), 0)
+    const hide = setTimeout(() => setNoticeVisible(false), 4000)
+    return () => {
+      clearTimeout(show)
+      clearTimeout(hide)
+    }
   }, [discoveryNotice])
 
   return (
