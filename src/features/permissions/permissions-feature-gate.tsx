@@ -141,9 +141,13 @@ export function PermissionsFeatureGate() {
         </Text>
       </Animated.View>
 
-      <ShellUiActionButton backgroundColor="#FFFFFF" onPress={handleMainButton} textColor="#000000">
-        {mainButtonLabel}
-      </ShellUiActionButton>
+      <View style={{ alignItems: 'center' }}>
+        <View style={{ maxWidth: 420, width: '100%' }}>
+          <ShellUiActionButton backgroundColor="#FFFFFF" onPress={handleMainButton} textColor="#000000">
+            {mainButtonLabel}
+          </ShellUiActionButton>
+        </View>
+      </View>
     </View>
   )
 }

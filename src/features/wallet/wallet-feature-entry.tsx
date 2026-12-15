@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { ShellUiActionButton } from '@/features/shell/ui/shell-ui-action-button'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
@@ -78,7 +77,7 @@ export function WalletFeatureEntry({
 
   // All buttons float in the same bottom slot as the Bookmarks/Map action
   // buttons: centered above the tab bar, locked in place, capped at the
-  // same maximum width as the filter container (560). Send/Receive sit
+  // same maximum width as the filter container (420). Send/Receive sit
   // directly ABOVE the Connect/Disconnect wallet button.
   const barStyle = {
     alignItems: 'center' as const,
@@ -97,7 +96,7 @@ export function WalletFeatureEntry({
         onPress={() => setSendOpen(true)}
         style={{
           alignItems: 'center',
-          backgroundColor: '#FFFFFF',
+          backgroundColor: 'rgba(10,12,14,0.95)',
           borderRadius: 999,
           flex: 1,
           height: 58,
@@ -105,7 +104,7 @@ export function WalletFeatureEntry({
           opacity: account ? 1 : 0.45,
         }}
       >
-        <Text style={{ color: '#000000', fontSize: 15, fontWeight: '700' }}>Send</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>Send</Text>
       </Pressable>
       <Pressable
         accessibilityLabel="Receive"
@@ -114,9 +113,7 @@ export function WalletFeatureEntry({
         style={{
           alignItems: 'center',
           backgroundColor: 'rgba(10,12,14,0.95)',
-          borderColor: 'rgba(255,255,255,0.14)',
           borderRadius: 999,
-          borderWidth: 1,
           flex: 1,
           height: 58,
           justifyContent: 'center',
@@ -162,9 +159,14 @@ export function WalletFeatureEntry({
       <View className="flex-1">
         <ShellUiPage>{null}</ShellUiPage>
         <View pointerEvents="box-none" style={barStyle}>
-          <View style={{ gap: 10, maxWidth: 560, width: '100%' }}>
+          <View style={{ gap: 10, maxWidth: 420, width: '100%' }}>
             {sendReceiveRow}
-            <WalletUiConnectButton connect={connect} size="lg">
+            <WalletUiConnectButton
+              backgroundColor="rgba(10,12,14,0.95)"
+              connect={connect}
+              size="lg"
+              textColor="#FFFFFF"
+            >
               Connect Wallet
             </WalletUiConnectButton>
           </View>
@@ -176,16 +178,14 @@ export function WalletFeatureEntry({
 
   return (
     <View className="flex-1">
-      {/* USD balance + token prices here are CoinGecko-sourced (fixed top-left). */}
-      <CoinGeckoAttribution placement="screen" size="sm" />
       <ShellUiPage contentContainerClassName="pb-40">
         <WalletFeatureConnected account={account} />
       </ShellUiPage>
       <View pointerEvents="box-none" style={barStyle}>
-        <View style={{ gap: 10, maxWidth: 560, width: '100%' }}>
+        <View style={{ gap: 10, maxWidth: 420, width: '100%' }}>
           {sendReceiveRow}
           <ShellUiActionButton
-            backgroundColor="#4A1A1A"
+            backgroundColor="rgba(13,16,20,0.92)"
             disabled={isDisconnecting}
             onPress={() => void handleDisconnect()}
             textColor="#FFFFFF"

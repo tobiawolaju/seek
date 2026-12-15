@@ -74,7 +74,7 @@ export function createDropsMapHtml(
       .mk-sym { color: #ffffff; font-size: 11px; font-weight: 800; letter-spacing: 0.02em; }
       .mk-badge {
         align-items: center;
-        background: #9333EA;
+        background: #4BCC00;
         border-radius: 999px;
         box-shadow: 0 2px 6px rgba(0,0,0,0.4);
         color: #ffffff;
@@ -91,7 +91,7 @@ export function createDropsMapHtml(
       }
       .mk-sq { border-radius: 15%; }
       .mk-cluster {
-        background: #232a33;
+        background: #4BCC00;
         border-radius: 15%;
         color: #ffffff;
         font-size: 13px;
@@ -119,10 +119,30 @@ export function createDropsMapHtml(
         70% { opacity: 0; transform: scale(1.3); }
         100% { opacity: 0; transform: scale(1.3); }
       }
+      #waypoints { inset: 0; pointer-events: none; position: absolute; z-index: 500; }
+      .wp {
+        align-items: center;
+        appearance: none;
+        background: #4BCC00;
+        border: 0;
+        border-radius: 15%;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+        color: #ffffff;
+        cursor: pointer;
+        display: flex;
+        height: 36px;
+        justify-content: center;
+        padding: 0;
+        pointer-events: auto;
+        position: absolute;
+        width: 36px;
+      }
+      .wp svg { display: block; height: 19px; width: 19px; }
     </style>
   </head>
   <body>
     <div id="map"></div>
+    <div id="waypoints"></div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
       var map = L.map('map', { zoomControl: false, attributionControl: true }).setView([${latitude}, ${longitude}], 16);
@@ -253,6 +273,65 @@ export function createDropsMapHtml(
           }
         });
         layerGroup.addTo(map);
+        updateWaypoints();
+      }
+
+      // Edge waypoints: per-direction (N/NE/E/SE/S/SW/W/NW) counts of
+      // filtered-out-of-view items; tapping pans to the nearest in that side.
+      var WP_DEG = { N: 0, NE: 45, E: 90, SE: 135, S: 180, SW: 225, W: 270, NW: 315 };
+      function wpStyle(dir) {
+        switch (dir) {
+          case 'N': return 'top:10px;left:50%;transform:translateX(-50%);';
+          case 'S': return 'bottom:12px;left:50%;transform:translateX(-50%);';
+          case 'W': return 'left:10px;top:50%;transform:translateY(-50%);';
+          case 'E': return 'right:10px;top:50%;transform:translateY(-50%);';
+          case 'NE': return 'top:10px;right:10px;';
+          case 'NW': return 'top:10px;left:10px;';
+          case 'SE': return 'bottom:12px;right:10px;';
+          default: return 'bottom:12px;left:10px;';
+        }
+      }
+      function updateWaypoints() {
+        var el = document.getElementById('waypoints');
+        if (!el) return;
+        var bounds = map.getBounds();
+        var center = map.getCenter();
+        var counts = {};
+        var nearest = {};
+        var dirs = ['E', 'NE', 'N', 'NW', 'W', 'SW', 'S', 'SE'];
+        assets.forEach(function (asset) {
+          if (!isVisible(asset)) return;
+          if (bounds.contains(L.latLng(asset.lat, asset.lng))) return;
+          var dx = asset.lng - center.lng;
+          var dy = asset.lat - center.lat;
+          var idx = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
+          var dir = dirs[idx];
+          // Bottom-row waypoints (S/SE/SW, lowest ~25% of the screen) sit
+          // under the native filter/FAB/tab-bar controls and can't be
+          // tapped there — hide them.
+          if (dir === 'S' || dir === 'SE' || dir === 'SW') return;
+          counts[dir] = (counts[dir] || 0) + 1;
+          var dist = dx * dx + dy * dy;
+          if (!nearest[dir] || dist < nearest[dir].dist) nearest[dir] = { lat: asset.lat, lng: asset.lng, dist: dist };
+        });
+        var html = '';
+        Object.keys(counts).forEach(function (dir) {
+          html +=
+            '<button class="wp" data-dir="' +
+            dir +
+            '" style="' +
+            wpStyle(dir) +
+            '"><svg viewBox="0 0 24 24" fill="#ffffff" style="transform:rotate(' +
+            WP_DEG[dir] +
+            'deg)"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg></button>';
+        });
+        el.innerHTML = html;
+        el.querySelectorAll('.wp').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var t = nearest[btn.getAttribute('data-dir')];
+            if (t) map.setView([t.lat, t.lng], Math.max(map.getZoom(), 15), { animate: true });
+          });
+        });
       }
 
       map.on('click', function () {

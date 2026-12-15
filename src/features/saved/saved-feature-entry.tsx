@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Pressable, ScrollView, Text, View, type LayoutChangeEvent } from 'react-native'
+import { Pressable, ScrollView, Text, View, type LayoutChangeEvent, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import {
@@ -22,7 +22,12 @@ const ALL_FILTER: { key: CategoryFilter; label: string } = {
 /** Same floating slot + height as the map filter pills (58px). */
 const SLOT_BOTTOM_OFFSET = 82
 const SLOT_HEIGHT = 58
-const FILTER_MAX_WIDTH = 560
+const FILTER_MAX_WIDTH = 420
+
+/** Soft edge fade so pills dissolve at the parent boundary (see map rail). */
+const FILTER_EDGE_FADE_STYLE = {
+  maskImage: 'linear-gradient(to right, transparent 0px, black 24px, black calc(100% - 24px), transparent 100%)',
+} as unknown as ViewStyle
 
 export function SavedFeatureEntry({
   onPayNowVenue,
@@ -118,7 +123,15 @@ export function SavedFeatureEntry({
       >
         <View style={{ maxWidth: FILTER_MAX_WIDTH, width: '100%' }}>
           <ScrollView
-            contentContainerStyle={{ alignItems: 'center', gap: 8, height: SLOT_HEIGHT, paddingHorizontal: 12 }}
+            style={FILTER_EDGE_FADE_STYLE}
+            contentContainerStyle={{
+              alignItems: 'center',
+              flexGrow: 1,
+              gap: 8,
+              height: SLOT_HEIGHT,
+              justifyContent: 'center',
+              paddingHorizontal: 12,
+            }}
             horizontal
             showsHorizontalScrollIndicator={false}
           >

@@ -9,7 +9,7 @@ export function ArUiHint({ text }: { text: string }) {
 
   // Styled and positioned like the wallet connect button: centered bar
   // anchored above the bottom tab bar, capped at the same maximum width as
-  // the filter container (560).
+  // the filter container (420).
   return (
     <View
       pointerEvents="none"
@@ -28,7 +28,7 @@ export function ArUiHint({ text }: { text: string }) {
           backgroundColor: 'rgba(10,12,14,0.95)',
           borderRadius: m3Shape.cornerExtraLarge,
           justifyContent: 'center',
-          maxWidth: 560,
+          maxWidth: 420,
           minHeight: 58,
           paddingHorizontal: 20,
           paddingVertical: 18,

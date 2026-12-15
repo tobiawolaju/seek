@@ -41,10 +41,17 @@ function isWalletConnectionCanceled(error: unknown) {
 }
 
 export function WalletUiConnectButton({
+  backgroundColor = '#FFFFFF',
   children = 'Connect Wallet',
   connect,
   size = 'md',
-}: PropsWithChildren<{ connect: () => Promise<unknown>; size?: 'sm' | 'md' | 'lg' }>) {
+  textColor = '#000000',
+}: PropsWithChildren<{
+  backgroundColor?: string
+  connect: () => Promise<unknown>
+  size?: 'sm' | 'md' | 'lg'
+  textColor?: string
+}>) {
   const { toast } = useToast()
   const isLarge = size === 'lg'
 
@@ -78,7 +85,7 @@ export function WalletUiConnectButton({
       onPress={() => void handleConnect()}
       style={{
         alignItems: 'center',
-        backgroundColor: '#FFFFFF',
+        backgroundColor,
         borderRadius: isLarge ? m3Shape.cornerExtraLarge : m3Shape.cornerMedium,
         justifyContent: 'center',
         minHeight: isLarge ? 58 : 48,
@@ -87,7 +94,7 @@ export function WalletUiConnectButton({
         width: '100%',
       }}
     >
-      <Text style={{ color: '#000000', fontSize: 16, fontWeight: '600' }}>{children}</Text>
+      <Text style={{ color: textColor, fontSize: 16, fontWeight: '600' }}>{children}</Text>
     </PressableScale>
   )
 }

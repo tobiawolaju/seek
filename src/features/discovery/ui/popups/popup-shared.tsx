@@ -48,7 +48,7 @@ export function PopupCTA({
   return (
     <PressableScale
       onPress={disabled ? undefined : onPress}
-      style={{ alignSelf: 'center', maxWidth: 560, width: '100%' }}
+      style={{ alignSelf: 'center', maxWidth: 420, width: '100%' }}
     >
       <View
         style={{

@@ -1,5 +1,6 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import { useEffect, useMemo, useState } from 'react'
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
+import { Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import {
@@ -26,6 +27,15 @@ const SLOT_BOTTOM_OFFSET = 82
 const SLOT_HEIGHT = 58
 
 /**
+ * Soft edge fade for the filter rail: pills dissolve at the parent
+ * (420px max) boundary instead of clipping hard on wider screens.
+ * `maskImage` is not in RN's ViewStyle types (web passes it through to CSS).
+ */
+const FILTER_EDGE_FADE_STYLE = {
+  maskImage: 'linear-gradient(to right, transparent 0px, black 24px, black calc(100% - 24px), transparent 100%)',
+} as unknown as ViewStyle
+
+/**
  * GeoDrop map screen: the Leaflet map is the hero. Edge-to-edge category
  * filter pills (58px tall, white when active) float in the bottom slot
  * above the tab bar and hide while the selected-item sheet is open;
@@ -46,7 +56,6 @@ export function DropsFeatureCreate({
   onSheetOpenChange?: (open: boolean) => void
 }) {
   const insets = useSafeAreaInsets()
-  const { width: windowWidth } = useWindowDimensions()
   const items = useDiscoverableItems()
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -59,8 +68,7 @@ export function DropsFeatureCreate({
     setSelectedId(newNoteId)
   }
 
-  // Tab bar is capped at 420px wide; the Add item button is half its width.
-  const addItemWidth = Math.min(windowWidth, 420) * 0.5
+  // Circular FAB: width matches its 58px height (see button below).
 
   const filters = useMemo(
     () => [
@@ -111,7 +119,7 @@ export function DropsFeatureCreate({
             pointerEvents="box-none"
             style={{ alignItems: 'center', bottom: insets.bottom + SLOT_BOTTOM_OFFSET, left: 0, right: 0 }}
           >
-            <View style={{ maxWidth: 560, width: '100%' }}>
+            <View style={{ maxWidth: 420, width: '100%' }}>
               <View
                 style={{
                   flexDirection: 'row',
@@ -131,14 +139,22 @@ export function DropsFeatureCreate({
                     borderWidth: 1,
                     height: SLOT_HEIGHT,
                     justifyContent: 'center',
-                    width: addItemWidth,
+                    width: SLOT_HEIGHT,
                   }}
                 >
-                  <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '600' }}>Leave a message</Text>
+                  <MaterialIcons color="#FFFFFF" name="add" size={28} />
                 </Pressable>
               </View>
               <ScrollView
-                contentContainerStyle={{ alignItems: 'center', gap: 8, height: SLOT_HEIGHT, paddingHorizontal: 12 }}
+                style={FILTER_EDGE_FADE_STYLE}
+                contentContainerStyle={{
+                  alignItems: 'center',
+                  flexGrow: 1,
+                  gap: 8,
+                  height: SLOT_HEIGHT,
+                  justifyContent: 'center',
+                  paddingHorizontal: 12,
+                }}
                 horizontal
                 showsHorizontalScrollIndicator={false}
               >
