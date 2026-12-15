@@ -1,136 +1,104 @@
-# expo-kit-wallet
+# SEEK — Real-World Crypto Spend Map, AR & NFC Wallet for Solana Mobile
 
-> 🎬 **Demo Video:** _TODO — add link_ · 📦 **Downloadable APK Release:** _TODO — add EAS build / GitHub release link_
+> 🎬 **Demo Video:** _TODO — add link (< 3 min)_ · 📦 **Downloadable APK Release:** _TODO — add GitHub Release / EAS APK link_
 
-This is an [Expo](https://expo.dev) development-client app template for Solana Mobile wallets. It uses
-[@solana/kit](https://www.solanakit.com/) and [@wallet-ui/react-native-kit](https://wallet-ui.dev/) to connect to a
-mobile wallet, read account state, and run example wallet actions.
+**SEEK** turns a Solana Mobile / Seeker phone into a real-world spending companion—showing **where tokens are actually accepted**, **whether a token's trading activity looks organic or recycled**, **what's nearby through the camera**, and **how to pay or claim drops via NFC, QR, and Mobile Wallet Adapter (MWA)**[cite: 1, 2, 3, 4].
 
-## Technologies
+---
 
-- [@solana/kit](https://www.solanakit.com/)
-- [@wallet-ui/react-native-kit](https://wallet-ui.dev/)
-- [Expo](https://expo.dev)
-- [HeroUI Native](https://heroui.com/docs/native)
-- [Uniwind](https://uniwind.dev/) (Tailwind CSS for React Native)
+## Why SEEK Exists (The Problem & Why People Use It)
 
-## Included wallet flows
+Most crypto apps stop at price charts and swaps. When someone actually wants to **spend** crypto or check a token on the go, they face three everyday problems:
 
-- Connect and disconnect a mobile wallet.
-- Read the connected account balance and recent activity for the selected cluster.
-- Show the connected wallet's primary `.skr` domain and a "Seeker verified" badge when it holds a Seeker Genesis Token.
-- Sign a message with the connected account.
-- Sign a memo transaction.
-- Sign a Solana Sign-In payload.
-- Sign and submit a memo transaction after checking the connected account can pay the transaction fee.
+1. **Fragmented "Where Can I Spend This?" Info:** Users hold SOL, USDC, BONK, JUP, PYUSD, or trending Solana tokens, yet have no quick way to see local spend spots, nearby token drops, or real context from people who were just there.
+2. **Thin or Recycled Onchain Activity:** A token can look lively on a quick glance while having weak liquidity, heavy holder concentration, or suspiciously lopsided volume-to-liquidity churn.
+3. **Clunky Mobile Checkout & Discovery:** Switching between maps, block explorers, QR scanners, and wallets slows down real-world payments and discovery.
 
-## Get started
+**Why people use SEEK next week:**
+- **Check before you spend or claim:** See live CoinGecko pricing, a **1–5 ★ activity rating**, and an **Audit / Recycling Risk score** right on the map pin, engagement card, or AR overlay before tapping **Pay Now** or claiming a drop.
+- **Location-anchored context:** Read and post **Spot Notes** tied to real places (the only user-creatable map content) and bookmark coins for quick reference.
+- **Phone-native speed:** Scan QR codes, use Android NFC tap/receive flows, and sign SOL/SPL transfers directly through **Mobile Wallet Adapter (MWA)** without leaving the app.
 
-1. Install dependencies.
+---
 
-   ```bash
-   npm install
-   ```
+## How CoinGecko API Drives the Product
 
-2. Build and run the Android development client.
+CoinGecko market and onchain Solana data sits at the core of SEEK—routed through our server-side proxy (`/proxy` on Render) so **zero API keys ever ship inside the APK** (the client only uses `EXPO_PUBLIC_API_PROXY_URL`):
 
-   ```bash
-   npm run android
-   ```
+- **Live Prices & Market Context (`/simple/price`, `/coins/markets`, `/coins/{id}`):** Powers live USD conversions in **My Wallet** (Send/Receive), **My Engagements**, and spend/drop cards, plus deterministic utility summaries built from CoinGecko metadata (categories + description)—with **no LLM dependency**.
+- **Onchain Solana Analytics (`/onchain/networks/solana/...` & `GET /api/token-intel`):** Computes:
+  - **★ Activity Rating (1.0–5.0):** Derived deterministically from 24h trading volume and 24h onchain transaction activity (`buys + sells`) so users can spot active markets vs. dead tokens.
+  - **Audit Score (0–100) & Recycling Risk Label:** Evaluates volume-to-liquidity ratios and top-holder concentration to flag potential wash/recycling patterns or thin liquidity (`Low · Organic`, `Moderate · Watch volume`, or `High · Recycled/Thin liquidity`).
+- **2 km On-Demand Radius Discovery (`POST /api/map/ensure-radius` + `GET /api/coingecko/solana-analytics`):** When a user or judge opens the map in a new area (> 1.5 km shift with fewer than 4 nearby pins), the proxy checks grid/Haversine deduplication and generates localized spend spots and token drops from live canonical and trending Solana CoinGecko data—making new spots available globally.
 
-This template depends on native modules and `expo-dev-client`, so use a development build instead of Expo Go.
+> **Data Attribution:** All market prices, onchain metrics, and token metadata are powered by the **CoinGecko API** (`Data powered by CoinGecko`) and displayed wherever CoinGecko data appears in the app.
 
-You can start developing by editing the files inside the `src` directory. Expo Router routes live in `src/app`, and
-feature code lives in `src/features`.
+---
 
-## Wallet and network notes
+## How Solana Mobile & Phone Hardware Are Used
 
-- Devnet and Testnet have default RPC URLs. Localhost and Mainnet are disabled until you add an RPC URL in
-  Settings > Cluster.
-- The `.skr` domain and Seeker Genesis Token lookups always read from mainnet through the public
-  `https://api.mainnet-beta.solana.com` RPC, whichever cluster is selected.
-- The app asks the selected mobile wallet to approve connection, message signing, sign-in, transaction signing, and
-  transaction submission requests.
-- The sign-and-send demo creates a Memo Program transaction with the text entered in the app. It checks the wallet
-  balance for the estimated fee before submitting.
+Built as a **native Android Expo app** (starting from the Solana Mobile Expo template—not a PWA or wrapped web app):
 
-## Overview & Phone-Native Thesis
+- **Mobile Wallet Adapter (MWA):** Connects to wallets and signs/sends SOL and SPL token transfers (`signAndSendTransactions`) with balance/fee checks—including a one-tap **Pay Now** handoff from Spend Spot sheets and AR cards straight into the prefilled **Send** sheet.
+- **NFC & QR Payments:** Uses `react-native-nfc-manager` NDEF reading and a **Receive** QR + NFC tap-to-receive guide alongside camera QR scanning (ML Kit on native, `jsQR` on web) for wallet addresses and AR markers.
+- **Camera AR & GeoDrops:** Overlays nearby spend spots (`★` rating, audit score, accepted items, **Pay Now**) and claimable/placeable **GeoDrops** over the live camera view.
+- **Seeker Ecosystem Support:** Includes `.skr` domain and Seeker Genesis Token awareness alongside standard MWA wallet flows.
 
-SEEK is a **real-world crypto spending map** built phone-native for Solana Mobile/Seeker devices. Instead of generic
-crypto discovery, the map shows three kinds of place-based content:
+---
 
-- **Spend Spots** — physical venues (cafes, coworking, markets, services) that accept specific Solana tokens (SOL,
-  USDC, BONK, JUP, PYUSD) for real goods/services, each with building/floor info, accepted items, and live token intel.
-- **GeoDrops** — AR token drops (GPS and indoor QR-marker) that users physically walk up to and claim.
-- **Notes** — user-generated spot chats/comments pinned to places (the only user-creatable map content).
+## Screenshots & Demo Walkthrough
 
-The phone is the interface: marker-based AR overlays (no ARCore required) float venue/drop cards over the camera view,
-QR scanning resolves both drop markers and wallet addresses, and **NFC tap-to-pay** (NDEF read + receive guide) plus
-Mobile Wallet Adapter payments turn a tap on a venue's **Pay Now** into a wallet-signed SOL/SPL transfer. Discovery
-content is Firebase Realtime Database-driven (`/discoverables`, `/notes`, `/users/{wallet}/…`); see `firebase/README.md`.
+_TODO — add 2 to 4 screenshots or GIFs here showing:_
+1. **Map View + CoinGecko Intel Sheet** (`★` rating, audit/recycling score, accepted items, **Pay Now**)
+2. **My Wallet** (Send/Receive buttons above Connect/Disconnect + live USD balance + CoinGecko attribution)
+3. **AR Camera Overlay & GeoDrop** (live camera card + drop/claim flow)
+4. **My Engagement & Spot Notes** (bookmarked tokens + location chat thread)
 
-## How CoinGecko API is Used
+---
 
-All CoinGecko traffic goes through SEEK's own server-side proxy (`/proxy`, deployable on Render) so **zero API keys
-ship in the APK** — the client only knows `EXPO_PUBLIC_API_PROXY_URL`. The proxy injects the `x-cg-pro-api-key` header
-server-side and forwards only allow-listed routes:
+## Quick Start & Environment Setup
 
-- `/coins/markets` — wallet/feed token prices (USD values in My Portfolio and Engagements).
-- `/coins/{id}`, `/onchain/networks/solana/tokens/{mint}`, `/onchain/networks/solana/tokens/{mint}/top_holders`, and
-  `/simple/price` — via the deterministic `GET /api/token-intel?coingeckoId=<id>&mint=<mint>` endpoint (60s cache):
-  live USD price + 24h change, top-3 categories + first clean description sentence as the summary, a **★ star rating
-  (1.0–5.0)** derived deterministically from 24h USD volume and 24h onchain transaction count (buys + sells), and an
-  **audit score (0–100) + recycling-risk badge** that penalize extreme volume/liquidity ratios (wash/recycling
-  indicator) and high top-10 holder concentration — returning `Low · Organic`, `Moderate · Watch volume`, or
-  `High · Recycled/Thin liquidity`. No LLM is involved.
+### 1. Deploy the CoinGecko Proxy (`/proxy`)
+Deploy `/proxy` (e.g., on Render with Root Directory `proxy`, Build Command `npm install`, Start Command `npm start`) and configure server-side environment variables:
+- `COINGECKO_API_KEY` (required — kept server-side only, never in Expo/APK)
+- `FIREBASE_DATABASE_URL` and optional `FIREBASE_DATABASE_SECRET` (for server-side 2 km radius pin persistence)
+- Optional `ALLOWED_ORIGIN`, `RATE_LIMIT_PER_MIN`
 
-## How Solana Mobile is Used
+Verify health at `GET /health`.
 
-- Scaffolded from the Solana Mobile Expo template (`npx solana-mobile@latest create` lineage; `@wallet-ui/react-native-kit`
-  on Mobile Wallet Adapter).
-- **Spend & claim with MWA:** SOL/SPL payments and GeoDrop claims execute through Mobile Wallet Adapter
-  `transact → signAndSendTransactions` (fee-checked via RPC before signing); Send supports SOL + SPL tokens with live
-  CoinGecko conversion, QR-scanned or NFC-read recipients. Wallet-as-identity: the full Solana address is the canonical
-  user id (Firebase custom-token auth verifies wallet signatures server-side; see `firebase/README.md`).
-- **Android NFC:** `react-native-nfc-manager` NDEF reads populate the Send recipient from merchant tags (graceful
-  fallback instructions when NFC is unavailable), and Receive shares a `solana:` payment URI for tap-to-receive.
-- **Camera QR scanning:** ML Kit (native) / jsQR (web) decode QR markers for AR drops (`GEODROP_AR_TEST_001`,
-  `SEEK_AR:<dropId>`) and wallet addresses in the Send flow.
+### 2. Configure the Expo App (`.env`)
+Copy `.env.example` to `.env` (never commit `.env` or real secrets):
 
-## Singapore Showcase & 2 km CoinGecko Auto-Discovery
+```env
+EXPO_PUBLIC_API_PROXY_URL=[https://your-proxy-service.onrender.com](https://your-proxy-service.onrender.com)
+EXPO_PUBLIC_FIREBASE_DATABASE_URL=[https://your-project-default-rtdb.firebaseio.com](https://your-project-default-rtdb.firebaseio.com)
+EXPO_PUBLIC_FIREBASE_PROJECT_ID=your-project-id
 
-The live showcase seed targets **Singapore** (Marina Bay, Orchard Road, Bugis/Kampong Glam, Raffles Place, Tiong Bahru):
-**23 records** — 14 spend-spots + 6 GeoDrops enriched with live CoinGecko analytics (prices, ★ ratings, audit scores,
-trending Solana pool tokens), plus 3 spot-chat note threads. Regenerate with `node scripts/generate-singapore-seed.mjs`
-(pulls live data from the deployed proxy) and seed RTDB with `node scripts/seed-firebase-discovery.mjs --apply`.
+```
 
-**2 km radius auto-discovery:** when the map center moves >1.5 km, the app asks the proxy
-(`POST /api/map/ensure-radius`) to top up the area: grid-cell (1.1 km) + Haversine dedup against Firebase
-`/discoverables`, then generates deterministic spend-spot/GeoDrop pins from live canonical + trending Solana tokens
-within 0.15–2 km, persists them to RTDB, and merges them into the map with a “Discovered live CoinGecko token spots
-within 2 km” toast. Analytics (`GET /api/coingecko/solana-analytics`) are cached 60s server-side.
+See `.env.example` for the full list of client environment variables and `firebase/README.md` for Firebase Realtime Database setup, `google-services.json`, and seeding (`scripts/seed-firebase-discovery.mjs`).
 
-## Setup & Environment
+### 3. Install & Build Native Android APK
 
-1. Copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_PROXY_URL=https://<your-proxy>.onrender.com` (this is the
-   only client env var the CoinGecko proxy needs; never put an `EXPO_PUBLIC_*` API key in the app).
-2. Deploy `/proxy` on Render (Root Directory `proxy`, Build `npm install`, Start `npm start`, secret env
-   `COINGECKO_API_KEY`) — full steps in `proxy/README.md`. Health check: `GET /health`.
-3. Firebase (optional until configured): follow `firebase/README.md` — project, `google-services.json`, rules deploy,
-   seed via `scripts/seed-firebase-discovery.mjs`. Until `EXPO_PUBLIC_FIREBASE_DATABASE_URL` is set, the app serves the
-   bundled demo seed in explicit dev mode.
-4. `npm install`, then run/build like the template above (dev/preview EAS build required for frame processors).
+```bash
+npm install
+npx expo prebuild --platform android
+cd android && ./gradlew assembleRelease
 
-## Data Attribution
+```
 
-SEEK displays cryptocurrency prices, market data, and token metadata powered by the CoinGecko API. Market data is fetched through SEEK's own server-side proxy (`/proxy`, deployable on Render) so no CoinGecko API key is ever bundled in the app; attribution ("Data powered by CoinGecko") is shown on the Wallet, My Engagements feed, token bottom sheets, and AR overlay/scan results. Learn more at [coingecko.com](https://www.coingecko.com?utm_source=seeker_app&utm_medium=referral).
+*(Or build via EAS Android profile for an installable `.apk` artifact.)*
 
-## Learn more
+---
 
-To learn more about developing your project with Expo, look at the following resources:
+## Network & Testing Notes
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Solana documentation](https://solana.com/docs): Learn how to build on Solana.
-- [Solana Kit documentation](https://www.solanakit.com/): Learn how to use the JavaScript SDK for Solana.
-- [Uniwind documentation](https://uniwind.dev/): Learn how to style your app with Tailwind CSS.
-- [Wallet UI documentation](https://wallet-ui.dev/): Learn how to build wallet-enabled Solana apps on web and mobile.
+* Supports **Devnet** and **Mainnet** RPC configuration in the app; test/demo drops and local testing can run safely on Devnet with zero real funds at risk while still reading live CoinGecko market and onchain data.
+
+---
+
+## Resources
+
+* [CoinGecko API](https://www.coingecko.com?utm_source=seeker_app&utm_medium=referral) & [CoinGecko API Docs](https://docs.coingecko.com/)
+* [Solana Mobile Documentation](https://docs.solanamobile.com/) & [Mobile Wallet Adapter](https://solanamobile.com/wallets)
+* [Expo Documentation](https://docs.expo.dev/)
