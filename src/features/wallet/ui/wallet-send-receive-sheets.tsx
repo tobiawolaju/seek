@@ -1,23 +1,32 @@
 import * as Clipboard from 'expo-clipboard'
 import { useEffect, useState } from 'react'
-import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 
 import type { SolanaClient } from '@/features/cluster/data-access/create-solana-client'
 import { PressableScale } from '@/features/shell/ui/pressable-scale'
+import { useWalletHoldings } from '@/features/wallet/data-access/use-wallet-holdings'
 import { executeWalletTransfer, isSolanaAddress } from '@/features/wallet/util/execute-wallet-transfer'
-import { isNfcSupported, readNfcTagText } from '@/features/wallet/util/nfc-reader'
+import {
+  isNfcEnabled,
+  isNfcSupported,
+  openNfcSettings,
+  readNfcTagText,
+  writeNfcTagText,
+} from '@/features/wallet/util/nfc-reader'
 import { formatError } from '@/features/wallet/util/format-error'
 import type { Account } from '@wallet-ui/react-native-kit'
 import type { Address, TransactionSendingSigner } from '@solana/kit'
 
 type TokenOption = {
-  cgId: string
+  cgId?: string
   decimals: number
   demoPriceUsd: number
-  mint?: string
+  mint?: string | null
   symbol: string
 }
+
+type SendToken = TokenOption
 
 const TOKEN_OPTIONS: TokenOption[] = [
   { cgId: 'solana', decimals: 9, demoPriceUsd: 152.4, symbol: 'SOL' },
@@ -54,23 +63,25 @@ const TOKEN_OPTIONS: TokenOption[] = [
 const BASE58_RE = /[1-9A-HJ-NP-Za-km-z]{32,44}/g
 
 /** Live USD price via the CoinGecko proxy (demo seed price until configured). */
-function useLivePrice(token: TokenOption): number {
+function useLivePrice(token: { cgId?: string; demoPriceUsd: number }): number {
   const [livePrice, setLivePrice] = useState<{ cgId: string; price: number } | null>(null)
+  const cgId = token.cgId
   useEffect(() => {
+    if (!cgId) return
     const proxyUrl = process.env.EXPO_PUBLIC_API_PROXY_URL?.replace(/\/$/, '')
     if (!proxyUrl) return
     let active = true
-    fetch(`${proxyUrl}/api/v3/coins/markets?vs_currency=usd&ids=${token.cgId}&sparkline=false`)
+    fetch(`${proxyUrl}/api/v3/coins/markets?vs_currency=usd&ids=${cgId}&sparkline=false`)
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
       .then((rows: { current_price?: number }[]) => {
-        if (active && rows[0]?.current_price) setLivePrice({ cgId: token.cgId, price: rows[0].current_price })
+        if (active && rows[0]?.current_price) setLivePrice({ cgId, price: rows[0].current_price })
       })
       .catch(() => undefined)
     return () => {
       active = false
     }
-  }, [token.cgId])
-  return livePrice?.cgId === token.cgId ? livePrice.price : token.demoPriceUsd
+  }, [cgId])
+  return livePrice && cgId && livePrice.cgId === cgId ? livePrice.price : token.demoPriceUsd
 }
 
 function SheetShell({
@@ -184,15 +195,32 @@ export function WalletSendSheet({
   venueTitle?: string | null
   visible: boolean
 }) {
-  const [token, setToken] = useState<TokenOption>(TOKEN_OPTIONS[0])
+  const holdingsQuery = useWalletHoldings(account.address)
+  const holdings = holdingsQuery.data ?? []
+  const [token, setToken] = useState<SendToken>(TOKEN_OPTIONS[0])
   const [prevPrefillTicker, setPrevPrefillTicker] = useState<string | null>(null)
   if (prefillTokenTicker && prefillTokenTicker !== prevPrefillTicker) {
     setPrevPrefillTicker(prefillTokenTicker)
-    const found = TOKEN_OPTIONS.find((option) => option.symbol === prefillTokenTicker)
+    const found =
+      holdings.find((holding) => holding.symbol === prefillTokenTicker) ??
+      TOKEN_OPTIONS.find((option) => option.symbol === prefillTokenTicker)
     if (found) setToken(found)
   }
   const [amount, setAmount] = useState('')
-  const [nfcEnabled, setNfcEnabled] = useState(false)
+  const [nfcSupported, setNfcSupported] = useState<boolean | null>(null)
+  const [nfcAvailable, setNfcAvailable] = useState(false)
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const supported = await isNfcSupported()
+      if (!active) return
+      setNfcSupported(supported)
+      if (supported) setNfcAvailable(await isNfcEnabled())
+    })()
+    return () => {
+      active = false
+    }
+  }, [])
   const [nfcStatus, setNfcStatus] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [signature, setSignature] = useState<string | null>(null)
@@ -279,42 +307,94 @@ export function WalletSendSheet({
         style={inputStyle}
         value={recipient}
       />
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Pressable
-          onPress={onScanQr}
-          style={{
-            alignItems: 'center',
-            backgroundColor: '#FFFFFF',
-            borderRadius: 14,
-            flex: 1,
-            paddingVertical: 12,
-          }}
-        >
-          <Text style={{ color: '#000000', fontSize: 14, fontWeight: '700' }}>Scan QR</Text>
-        </Pressable>
-        <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
-          <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13, fontWeight: '600' }}>NFC Tap</Text>
-          <Switch onValueChange={setNfcEnabled} value={nfcEnabled} />
-        </View>
+      <Pressable
+        onPress={onScanQr}
+        style={{
+          alignItems: 'center',
+          backgroundColor: '#FFFFFF',
+          borderRadius: 14,
+          paddingVertical: 12,
+        }}
+      >
+        <Text style={{ color: '#000000', fontSize: 14, fontWeight: '700' }}>Scan QR</Text>
+      </Pressable>
+
+      <View style={{ backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 14, gap: 8, padding: 14 }}>
+        <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>NFC Tap-to-Pay</Text>
+        {nfcSupported === false ? (
+          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, lineHeight: 18 }}>
+            This device doesn&apos;t have NFC, so NFC tap-to-pay can&apos;t be used on this phone. Scan the
+            merchant&apos;s QR code or paste their wallet address instead.
+          </Text>
+        ) : nfcSupported && !nfcAvailable ? (
+          <>
+            <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, lineHeight: 18 }}>
+              NFC is supported but turned off. Turn it on, then tap the merchant&apos;s NFC tag to fill their wallet
+              address automatically.
+            </Text>
+            <Pressable
+              onPress={() => void openNfcSettings()}
+              style={{ alignItems: 'center', backgroundColor: '#9945FF', borderRadius: 999, paddingVertical: 10 }}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>Turn on NFC</Text>
+            </Pressable>
+          </>
+        ) : nfcSupported && nfcAvailable ? (
+          <>
+            <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: 18 }}>
+              Hold the back of your Seeker/Android phone against the merchant&apos;s NFC payment tag to read their
+              wallet address — or just hit Send below and tap when prompted.
+            </Text>
+            <Pressable
+              onPress={() => void handleNfcRead()}
+              style={{ alignItems: 'center', backgroundColor: '#9945FF', borderRadius: 999, paddingVertical: 10 }}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>Read NFC Tag</Text>
+            </Pressable>
+          </>
+        ) : (
+          <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13 }}>Checking NFC…</Text>
+        )}
+        {nfcStatus ? <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: 12 }}>{nfcStatus}</Text> : null}
       </View>
 
-      {nfcEnabled ? (
-        <View style={{ backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 14, gap: 8, padding: 14 }}>
-          <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: 18 }}>
-            Hold the back of your Seeker/Android phone against the merchant&apos;s NFC payment tag to read their wallet
-            address. No NFC on this device? Scan their QR code or paste the address instead.
-          </Text>
-          <Pressable
-            onPress={() => void handleNfcRead()}
-            style={{ alignItems: 'center', backgroundColor: '#9945FF', borderRadius: 999, paddingVertical: 10 }}
-          >
-            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>Read NFC Tag</Text>
-          </Pressable>
-          {nfcStatus ? <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: 12 }}>{nfcStatus}</Text> : null}
+      <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13, fontWeight: '600' }}>Token (from your wallet)</Text>
+      {holdingsQuery.isPending ? (
+        <ActivityIndicator color="#8E2DE5" size="large" />
+      ) : holdings.length > 0 ? (
+        <View style={{ gap: 8 }}>
+          {holdings.map((holding) => {
+            const selected = token.symbol === holding.symbol && (token.mint ?? null) === (holding.mint ?? null)
+            return (
+              <Pressable
+                key={holding.mint ?? 'SOL'}
+                onPress={() => setToken(holding)}
+                style={{
+                  alignItems: 'center',
+                  backgroundColor: selected ? 'rgba(153,69,255,0.22)' : 'rgba(255,255,255,0.06)',
+                  borderColor: selected ? '#9945FF' : 'rgba(255,255,255,0.1)',
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  paddingHorizontal: 14,
+                  paddingVertical: 12,
+                }}
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>{holding.symbol}</Text>
+                <Text style={{ color: 'rgba(255,255,255,0.65)', fontSize: 13 }}>
+                  {`${holding.balanceUi.toLocaleString(undefined, { maximumFractionDigits: 6 })}`}
+                  {holding.demoPriceUsd > 0
+                    ? ` · ≈ $${(holding.balanceUi * holding.demoPriceUsd).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+                    : ''}
+                </Text>
+              </Pressable>
+            )
+          })}
         </View>
-      ) : null}
-
-      <TokenSelector onChange={setToken} value={token} />
+      ) : (
+        <TokenSelector onChange={setToken} value={token} />
+      )}
       <TextInput
         keyboardType="decimal-pad"
         onChangeText={setAmount}
@@ -331,7 +411,17 @@ export function WalletSendSheet({
       {error ? <Text style={{ color: '#F87171', fontSize: 13 }}>{error}</Text> : null}
       {signature ? <Text style={{ color: '#14F195', fontSize: 13 }}>{`Sent ✓ Signature: ${signature}`}</Text> : null}
 
-      <PressableScale onPress={() => void handleSend()}>
+      <PressableScale
+        onPress={() => {
+          // NFC-first: with no recipient yet, Send starts the NFC tag read;
+          // once an address is filled (tag/QR/paste) it signs + sends.
+          if (!recipient && nfcSupported && nfcAvailable) {
+            void handleNfcRead()
+          } else {
+            void handleSend()
+          }
+        }}
+      >
         <View
           style={{
             alignItems: 'center',
@@ -341,7 +431,11 @@ export function WalletSendSheet({
           }}
         >
           <Text style={{ color: '#000000', fontSize: 15, fontWeight: '700' }}>
-            {submitting ? 'Confirm in wallet…' : 'Sign & Send via Wallet'}
+            {submitting
+              ? 'Confirm in wallet…'
+              : !recipient && nfcSupported && nfcAvailable
+                ? 'Tap merchant NFC tag'
+                : 'Sign & Send via Wallet'}
           </Text>
         </View>
       </PressableScale>
@@ -361,7 +455,23 @@ export function WalletReceiveSheet({
   const [token, setToken] = useState<TokenOption>(TOKEN_OPTIONS[0])
   const [amount, setAmount] = useState('')
   const [copied, setCopied] = useState(false)
+  const [nfcSupported, setNfcSupported] = useState<boolean | null>(null)
+  const [nfcAvailable, setNfcAvailable] = useState(false)
+  const [writeStatus, setWriteStatus] = useState<string | null>(null)
   const price = useLivePrice(token)
+
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const supported = await isNfcSupported()
+      if (!active) return
+      setNfcSupported(supported)
+      if (supported) setNfcAvailable(await isNfcEnabled())
+    })()
+    return () => {
+      active = false
+    }
+  }, [])
 
   const amountNumber = Number.parseFloat(amount)
   const usdValue = Number.isFinite(amountNumber) ? amountNumber * price : 0
@@ -373,6 +483,27 @@ export function WalletReceiveSheet({
   async function handleCopy() {
     await Clipboard.setStringAsync(paymentUri)
     setCopied(true)
+  }
+
+  async function handleWriteTag() {
+    setWriteStatus('Hold a blank NFC tag against the back of your phone…')
+    try {
+      const supported = await isNfcSupported()
+      if (!supported) {
+        setWriteStatus(
+          'This device has no NFC, so tags cannot be written here. Share the QR code or copy the URI instead.',
+        )
+        return
+      }
+      if (!(await isNfcEnabled())) {
+        setWriteStatus('NFC is turned off — turn it on, then try again.')
+        return
+      }
+      await writeNfcTagText(paymentUri)
+      setWriteStatus('Payment URI written to the tag ✓ — the payer can tap it to send immediately.')
+    } catch (writeError) {
+      setWriteStatus(`NFC write failed: ${formatError(writeError)}`)
+    }
   }
 
   return (
@@ -414,13 +545,42 @@ export function WalletReceiveSheet({
           : 'Leave empty to encode just your wallet address.'}
       </Text>
 
-      <View style={{ backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 14, gap: 6, padding: 14 }}>
+      <View style={{ backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 14, gap: 8, padding: 14 }}>
         <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>NFC Tap-to-Receive</Text>
-        <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, lineHeight: 18 }}>
-          Share the payment URI above via NFC: copy it, then have the payer tap their phone (or write it to an NFC tag
-          with an NFC writer app). When they tap, their wallet opens with your address and the requested amount
-          pre-filled — they confirm and send immediately.
-        </Text>
+        {nfcSupported === false ? (
+          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, lineHeight: 18 }}>
+            This device doesn&apos;t have NFC, so payment tags can&apos;t be written here. Share the QR code above
+            instead — the payer scans it and sends immediately.
+          </Text>
+        ) : nfcSupported && !nfcAvailable ? (
+          <>
+            <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, lineHeight: 18 }}>
+              NFC is supported but turned off. Turn it on to write your payment URI to a tag.
+            </Text>
+            <Pressable
+              onPress={() => void openNfcSettings()}
+              style={{ alignItems: 'center', backgroundColor: '#9945FF', borderRadius: 999, paddingVertical: 10 }}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>Turn on NFC</Text>
+            </Pressable>
+          </>
+        ) : nfcSupported && nfcAvailable ? (
+          <>
+            <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, lineHeight: 18 }}>
+              Write your payment URI to a blank NFC tag — the payer taps it with their phone and their wallet opens with
+              your address (and requested amount) pre-filled to send immediately.
+            </Text>
+            <Pressable
+              onPress={() => void handleWriteTag()}
+              style={{ alignItems: 'center', backgroundColor: '#9945FF', borderRadius: 999, paddingVertical: 10 }}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>Write Payment URI to NFC Tag</Text>
+            </Pressable>
+          </>
+        ) : (
+          <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13 }}>Checking NFC…</Text>
+        )}
+        {writeStatus ? <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: 12 }}>{writeStatus}</Text> : null}
         <Pressable
           onPress={() => void handleCopy()}
           style={{

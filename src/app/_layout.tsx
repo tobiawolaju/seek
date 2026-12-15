@@ -12,7 +12,7 @@ export default function Layout() {
   })
 
   if (!fontsLoaded && !fontError) {
-    return <View style={{ backgroundColor: '#050505', flex: 1 }} />
+    return <View style={{ backgroundColor: '#8E2DE5', flex: 1 }} />
   }
 
   return (

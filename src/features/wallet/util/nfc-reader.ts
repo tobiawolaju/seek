@@ -1,18 +1,79 @@
+import { Linking } from 'react-native'
+import NfcManager, { Ndef, NfcTech } from 'react-native-nfc-manager'
+
 /**
- * NFC tag reading for the Send flow.
- *
- * The native `react-native-nfc-manager` module was removed after it broke
- * the Expo 58 / RN 0.88 Gradle build, so this wrapper currently reports
- * NFC as unsupported and the Send sheet falls back to QR scan / paste —
- * the guided fallback instructions remain in the UI. Reintroducing a
- * compatible NFC module only needs implementing these two functions.
+ * NFC tag read/write for tap-to-pay (Send reads the merchant's wallet
+ * address from their tag; Receive writes the solana: payment URI to a tag).
+ * Every function degrades cleanly on devices without NFC so the UI can
+ * explain the limitation and fall back to QR/paste.
  */
 
-export async function isNfcSupported(): Promise<boolean> {
-  return false
+let started = false
+
+async function ensureStarted() {
+  if (!started) {
+    await NfcManager.start()
+    started = true
+  }
 }
 
-/** Read the text payload of a tapped NDEF tag, or null when unavailable. */
+/** True when the device hardware supports NFC (regardless of the toggle). */
+export async function isNfcSupported(): Promise<boolean> {
+  try {
+    await ensureStarted()
+    return await NfcManager.isSupported()
+  } catch {
+    return false
+  }
+}
+
+/** Best-effort jump to the OS NFC settings page (falls back to app settings). */
+export async function openNfcSettings(): Promise<void> {
+  try {
+    await Linking.openURL('App-Prefs:root=WIFI')
+  } catch {
+    await Linking.openSettings().catch(() => undefined)
+  }
+}
+
+/** True when NFC is supported AND currently turned on. */
+export async function isNfcEnabled(): Promise<boolean> {
+  try {
+    await ensureStarted()
+    return await NfcManager.isEnabled()
+  } catch {
+    return false
+  }
+}
+
+function decodePayload(payload: unknown): string {
+  if (typeof payload === 'string') return payload
+  if (Array.isArray(payload)) return String.fromCharCode(...payload)
+  return ''
+}
+
+/** Read the text/URI payload of the tapped NDEF tag, or null when empty. */
 export async function readNfcTagText(): Promise<string | null> {
-  return null
+  await ensureStarted()
+  await NfcManager.requestTechnology(NfcTech.Ndef)
+  try {
+    const tag = await NfcManager.getTag()
+    if (!tag?.ndefMessage?.length) return null
+    const text = tag.ndefMessage.map((record) => decodePayload(record.payload)).join(' ')
+    return text.trim() ? text : null
+  } finally {
+    await NfcManager.cancelTechnologyRequest().catch(() => undefined)
+  }
+}
+
+/** Write a URI record (e.g. a solana: payment URI) to the tapped NFC tag. */
+export async function writeNfcTagText(text: string): Promise<void> {
+  await ensureStarted()
+  await NfcManager.requestTechnology(NfcTech.Ndef)
+  try {
+    const bytes = Ndef.encodeMessage([Ndef.uriRecord(text)])
+    await NfcManager.writeNdefMessage(bytes)
+  } finally {
+    await NfcManager.cancelTechnologyRequest().catch(() => undefined)
+  }
 }
