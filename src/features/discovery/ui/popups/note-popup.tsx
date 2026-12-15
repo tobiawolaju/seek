@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import { useState } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View, type LayoutChangeEvent } from 'react-native'
 
-import type { DiscoverableItem } from '@/features/discovery/data/discoverable-items'
+import { truncateWallet, type DiscoverableItem } from '@/features/discovery/data/discoverable-items'
 import { addNoteReply, voteOnNote } from '@/features/discovery/data/discoverable-store'
 import { PressableScale } from '@/features/shell/ui/pressable-scale'
 
@@ -93,7 +93,7 @@ export function NotePopup({
     <View style={{ flex: 1, gap: 14 }}>
       {/* Author header */}
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-        <Text style={{ color: NOTE_PURPLE, fontSize: 15, fontWeight: '700' }}>{meta.author}</Text>
+        <Text style={{ color: NOTE_PURPLE, fontSize: 15, fontWeight: '700' }}>{truncateWallet(meta.authorWallet)}</Text>
         <Text style={{ color: '#A855F7', fontSize: 12 }}>{`· ${meta.postedAgoText}`}</Text>
         <Text style={{ color: '#A855F7', fontSize: 12, marginLeft: 'auto' }}>{meta.expiresText}</Text>
       </View>
@@ -131,8 +131,8 @@ export function NotePopup({
             style={{ gap: 3, opacity: replyOpacity(reply.id) }}
           >
             <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 6 }}>
-              <Text style={{ color: colorForAuthor(reply.author), fontSize: 13, fontWeight: '700' }}>
-                {reply.author}
+              <Text style={{ color: colorForAuthor(reply.authorWallet), fontSize: 13, fontWeight: '700' }}>
+                {truncateWallet(reply.authorWallet)}
               </Text>
               <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11 }}>{reply.timestampText}</Text>
               {reply.votes !== undefined ? (

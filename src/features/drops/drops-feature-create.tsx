@@ -107,7 +107,7 @@ export function DropsFeatureCreate({
                   onPress={() => setCreationVisible(true)}
                   style={{
                     alignItems: 'center',
-                    backgroundColor: 'rgba(10,12,14,0.95)',
+                    backgroundColor: '#FFFFFF',
                     borderColor: 'rgba(255,255,255,0.14)',
                     borderRadius: 999,
                     borderWidth: 1,
@@ -116,7 +116,7 @@ export function DropsFeatureCreate({
                     width: addItemWidth,
                   }}
                 >
-                  <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '600' }}>+ Add item</Text>
+                  <Text style={{ color: '#000000', fontSize: 15, fontWeight: '600' }}>+ Add item</Text>
                 </Pressable>
               </View>
               <ScrollView
@@ -132,7 +132,7 @@ export function DropsFeatureCreate({
                       onPress={() => setCategoryFilter(filter.key)}
                       style={{
                         alignItems: 'center',
-                        backgroundColor: selected ? '#9945FF' : 'rgba(10,12,14,0.78)',
+                        backgroundColor: selected ? '#9945FF' : 'rgba(10,12,14,0.95)',
                         borderColor: 'rgba(255,255,255,0.14)',
                         borderRadius: 999,
                         borderWidth: selected ? 0 : 1,

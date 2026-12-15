@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Animated, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import { m3Shape } from '@/features/shell/data-access/material3'
 
 export function ArUiHint({ text }: { text: string }) {
@@ -36,6 +37,10 @@ export function ArUiHint({ text }: { text: string }) {
         }}
       >
         <Text style={{ color: '#000000', fontSize: 16, fontWeight: '600', textAlign: 'center' }}>{text}</Text>
+      </View>
+      {/* Token/drop values in the AR overlay + scan-result sheet are CoinGecko-sourced. */}
+      <View style={{ marginTop: 8 }}>
+        <CoinGeckoAttribution size="sm" />
       </View>
     </View>
   )

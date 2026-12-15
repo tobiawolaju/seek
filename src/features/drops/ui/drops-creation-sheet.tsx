@@ -2,15 +2,12 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import {
-  DISCOVERY_CATEGORIES,
-  DISCOVERY_CATEGORY_ORDER,
-  type DiscoverableCategory,
-} from '@/features/discovery/data/discoverable-items'
+import { DISCOVERY_CATEGORIES, type DiscoverableCategory } from '@/features/discovery/data/discoverable-items'
 import { DISCOVERY_CATEGORY_ICONS } from '@/features/discovery/ui/discoverable-item-detail'
 import { PressableScale } from '@/features/shell/ui/pressable-scale'
 
 const CATEGORY_HINTS: Record<DiscoverableCategory, string> = {
+  'spend-spot': 'Verified venues only',
   geodrop: 'Leave tokens at a physical location',
   'seek-points': 'Reward nearby discovery',
   note: 'Leave a message at a place',
@@ -18,6 +15,13 @@ const CATEGORY_HINTS: Record<DiscoverableCategory, string> = {
   discovery: 'Share a Solana find',
   opportunity: 'Post a job, bounty or event',
 }
+
+/**
+ * Pivot rule: notes are the ONLY user-created map content. Spend spots
+ * come from verified venues (seed/Firebase) and GeoDrops are placed via
+ * the AR "Drop Token Here" flow, so the sheet offers just one choice.
+ */
+const CREATABLE_CATEGORIES: DiscoverableCategory[] = ['note']
 
 /**
  * Creation sheet opened from the map's Add item button. Lists the
@@ -59,10 +63,10 @@ export function DropsCreationSheet({
         </View>
         <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>Add item</Text>
         <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14, paddingBottom: 12 }}>
-          What are you dropping nearby?
+          Notes are the only thing you can post — spend spots and drops come from verified creators.
         </Text>
         <View style={{ gap: 12 }}>
-          {DISCOVERY_CATEGORY_ORDER.map((category) => {
+          {CREATABLE_CATEGORIES.map((category) => {
             const meta = DISCOVERY_CATEGORIES[category]
             return (
               <PressableScale key={category} onPress={() => onPick(category)}>

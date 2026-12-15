@@ -11,6 +11,7 @@ import { GeodropPopup } from '@/features/discovery/ui/popups/geodrop-popup'
 import { NotePopup } from '@/features/discovery/ui/popups/note-popup'
 import { OpportunityPopup } from '@/features/discovery/ui/popups/opportunity-popup'
 import { SeekPointsPopup } from '@/features/discovery/ui/popups/seek-points-popup'
+import { SpendSpotPopup } from '@/features/discovery/ui/popups/spend-spot-popup'
 import { SponsoredPopup } from '@/features/discovery/ui/popups/sponsored-popup'
 
 /** Category → MaterialIcons glyph, derived from the central category config. */
@@ -33,6 +34,8 @@ export function DiscoverableItemDetail({
   onScanGeodrop?: (id: string) => void
 }) {
   switch (item.category) {
+    case 'spend-spot':
+      return <SpendSpotPopup item={item} />
     case 'geodrop':
       return <GeodropPopup item={item} onScanGeodrop={onScanGeodrop} />
     case 'seek-points':

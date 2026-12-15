@@ -1,6 +1,17 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Animated, Dimensions, Image, Pressable, Text, View, type GestureResponderEvent } from 'react-native'
+import {
+  Animated,
+  Dimensions,
+  Image,
+  Keyboard,
+  Platform,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  View,
+  type GestureResponderEvent,
+} from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -40,6 +51,8 @@ export function DropsSelectedSheet({
   const [heightAnim] = useState(() => new Animated.Value(0))
   const [mountedItem, setMountedItem] = useState<DiscoverableItem | null>(null)
   const [prevItem, setPrevItem] = useState<DiscoverableItem | null>(null)
+  const [keyboardHeight, setKeyboardHeight] = useState(0)
+  const { height: windowHeight } = useWindowDimensions()
 
   const snapRef = useRef<Snap>('closed')
   const currentHeightRef = useRef(0)
@@ -67,8 +80,13 @@ export function DropsSelectedSheet({
 
   const animateTo = (target: number) => {
     Animated.timing(heightAnim, { duration: 260, toValue: target, useNativeDriver: false }).start(() => {
-      currentHeightRef.current = target
-      if (target <= 0) {
+      // Re-resolve 'full' against the CURRENT window height: with the Android
+      // keyboard up (adjustResize) the window is shorter than when the
+      // expand animation started, and the composer must sit above it.
+      const resolved = target > 0 && target >= fullHeight() - 1 ? fullHeight() : target
+      heightAnim.setValue(resolved)
+      currentHeightRef.current = resolved
+      if (resolved <= 0) {
         snapRef.current = 'closed'
         setMountedItem(null)
         onSnapRef.current?.(null)
@@ -79,6 +97,27 @@ export function DropsSelectedSheet({
       }
     })
   }
+
+  // Track the software keyboard so the note composer (text input + send
+  // button, pinned at the sheet bottom) stays visible while typing.
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (event) => setKeyboardHeight(event.endCoordinates.height))
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0))
+    return () => {
+      show.remove()
+      hide.remove()
+    }
+  }, [])
+
+  // While fully expanded, keep the sheet height matched to the visible
+  // window: Android adjustResize shrinks it when the keyboard opens (and
+  // restores it on hide), and rotation changes it too.
+  useEffect(() => {
+    if (snapRef.current === 'full') {
+      currentHeightRef.current = windowHeight
+      heightAnim.setValue(windowHeight)
+    }
+  }, [heightAnim, keyboardHeight, windowHeight])
 
   useEffect(() => {
     onVisibilityRef.current?.(item !== null)
@@ -197,7 +236,10 @@ export function DropsSelectedSheet({
           height: heightAnim,
           left: 0,
           overflow: 'hidden',
-          paddingBottom: insets.bottom + 16,
+          // iOS/web keyboards overlay the window -> pad by their height.
+          // Android adjustResize shrinks the window instead (handled by the
+          // height-retarget effects above), so no extra padding there.
+          paddingBottom: insets.bottom + 16 + (Platform.OS === 'android' ? 0 : keyboardHeight),
           position: 'absolute',
           right: 0,
           touchAction: 'none',

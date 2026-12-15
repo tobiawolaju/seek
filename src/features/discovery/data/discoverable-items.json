@@ -1,0 +1,710 @@
+[
+  {
+    "id": "geodrop-sol-lekki",
+    "category": "geodrop",
+    "title": "0.25 SOL drop — Lekki Phase 1 park",
+    "subtitle": "GPS drop · 320 m away · by 7xKz…9fQm",
+    "badge": "Expires 2h",
+    "amountText": "0.25 SOL",
+    "valueText": "$38.10",
+    "glyph": "SOL",
+    "image": "https://coin-images.coingecko.com/coins/images/4128/large/solana.png?1718769756",
+    "location": {
+      "latitude": 6.526,
+      "longitude": 3.3803
+    },
+    "metadata": {
+      "kind": "gps",
+      "creatorWallet": "7xKzdAhV85dW4d7kq5yTrhn6feQv2H8FH744dAhV9fQm",
+      "claimStatus": "available",
+      "expiresText": "Expires in 2h"
+    },
+    "creatorWallet": "7xKzdAhV85dW4d7kq5yTrhn6feQv2H8FH744dAhV9fQm",
+    "createdAt": 1738368000000,
+    "updatedAt": 1738368000000,
+    "status": "published",
+    "tokenIntel": {
+      "coingeckoId": "solana",
+      "mintAddress": "So11111111111111111111111111111111111111112",
+      "ticker": "SOL",
+      "coingeckoSummary": "Layer-1 high-throughput smart contract network used for fast consumer payments and DeFi.",
+      "starRating": 4.9,
+      "auditScore": 96,
+      "recyclingRisk": "Low · Organic",
+      "livePriceUsd": 152.4,
+      "acceptedFor": [
+        "Token Drop Claim"
+      ],
+      "buildingName": "Lekki Phase 1 park"
+    }
+  },
+  {
+    "id": "geodrop-bonk-marker",
+    "category": "geodrop",
+    "title": "120K BONK — Admiralty Way marker",
+    "subtitle": "Marker drop · scan the QR to claim · by 3mPq…8xTe",
+    "badge": "Marker",
+    "amountText": "120K BONK",
+    "valueText": "$2.24",
+    "glyph": "BONK",
+    "image": "https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587",
+    "location": {
+      "latitude": 6.5232,
+      "longitude": 3.381
+    },
+    "metadata": {
+      "kind": "qr-marker",
+      "creatorWallet": "3mPqot4P5EeHQ1QS33pLBfh8JR323tugAQSiot4P8xTe",
+      "claimStatus": "available"
+    },
+    "creatorWallet": "3mPqot4P5EeHQ1QS33pLBfh8JR323tugAQSiot4P8xTe",
+    "createdAt": 1738281600000,
+    "updatedAt": 1738281600000,
+    "status": "published",
+    "tokenIntel": {
+      "coingeckoId": "bonk",
+      "mintAddress": "DezXAZ8z7Pnrn263n8p8SB6ovHgiBtv8FboXqiJeRq6J",
+      "ticker": "BONK",
+      "coingeckoSummary": "Solana memecoin distributed to the community with deep DEX liquidity.",
+      "starRating": 3.9,
+      "auditScore": 72,
+      "recyclingRisk": "Moderate · Watch volume",
+      "livePriceUsd": 0.0000231,
+      "acceptedFor": [
+        "Token Drop Claim"
+      ],
+      "buildingName": "Admiralty Way marker"
+    }
+  },
+  {
+    "id": "geodrop-jup-claimed",
+    "category": "geodrop",
+    "title": "2,500 JUP — Victoria Island café corner",
+    "subtitle": "Claimed by 9Zx…4kLp · 12 min ago",
+    "badge": "Claimed",
+    "amountText": "2,500 JUP",
+    "valueText": "$512.50",
+    "glyph": "JUP",
+    "image": "https://coin-images.coingecko.com/coins/images/34188/large/jup.png?1704266489",
+    "location": {
+      "latitude": 6.5226,
+      "longitude": 3.3781
+    },
+    "metadata": {
+      "kind": "gps",
+      "creatorWallet": "4De1A7MpEsJta459CeMYCE22fCgT1wy1gdFLA7Mp77Qa",
+      "claimStatus": "claimed"
+    },
+    "creatorWallet": "4De1A7MpEsJta459CeMYCE22fCgT1wy1gdFLA7Mp77Qa",
+    "createdAt": 1738195200000,
+    "updatedAt": 1738195200000,
+    "status": "published",
+    "tokenIntel": {
+      "coingeckoId": "jupiter-exchange-solana",
+      "mintAddress": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsBM1",
+      "ticker": "JUP",
+      "coingeckoSummary": "Jupiter governance token for the leading Solana DEX aggregator.",
+      "starRating": 4.2,
+      "auditScore": 84,
+      "recyclingRisk": "Low · Organic",
+      "livePriceUsd": 0.78,
+      "acceptedFor": [
+        "Token Drop Claim"
+      ],
+      "buildingName": "Victoria Island café corner"
+    }
+  },
+  {
+    "id": "geodrop-usdc-locked",
+    "category": "geodrop",
+    "title": "50 USDC — Ikoyi waterfront steps",
+    "subtitle": "Time-locked · unlocks today 18:00 · by F7aB…2cD9",
+    "badge": "Locked",
+    "amountText": "50 USDC",
+    "valueText": "$50.00",
+    "glyph": "US",
+    "location": {
+      "latitude": 6.5272,
+      "longitude": 3.3768
+    },
+    "metadata": {
+      "kind": "gps",
+      "creatorWallet": "F7aBbGmQQKzac7dVnRHEE9TsnSS5CwV1PDcbbGmQ2cD9",
+      "claimStatus": "locked",
+      "unlockText": "Unlocks today 18:00"
+    },
+    "creatorWallet": "F7aBbGmQQKzac7dVnRHEE9TsnSS5CwV1PDcbbGmQ2cD9",
+    "createdAt": 1738108800000,
+    "updatedAt": 1738108800000,
+    "status": "published",
+    "tokenIntel": {
+      "coingeckoId": "usd-coin",
+      "mintAddress": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "ticker": "USDC",
+      "coingeckoSummary": "Fully-reserved USD stablecoin issued by Circle for dollar payments on-chain.",
+      "starRating": 4.8,
+      "auditScore": 98,
+      "recyclingRisk": "Low · Organic",
+      "livePriceUsd": 1,
+      "acceptedFor": [
+        "Token Drop Claim"
+      ],
+      "buildingName": "Ikoyi waterfront steps"
+    }
+  },
+  {
+    "id": "note-suya-spot",
+    "category": "note",
+    "title": "“Best suya spot by the bridge — near the marina steps.”",
+    "subtitle": "Marina waterfront",
+    "amountText": "12 replies",
+    "valueText": "7d left",
+    "glyph": "NT",
+    "location": {
+      "latitude": 6.5265,
+      "longitude": 3.3821
+    },
+    "metadata": {
+      "location": "Marina waterfront",
+      "postedAgoText": "3d ago",
+      "expiresText": "7d left",
+      "upvotes": 19,
+      "downvotes": 2,
+      "replies": [
+        {
+          "id": "note-suya-spot-r1",
+          "message": "Confirmed — the grill is right by the steps, cash only.",
+          "timestampText": "2d ago",
+          "votes": 8,
+          "authorWallet": "QwErmMid5uLP2UpwsBKjbpD1y6giviKT7WqhmMid77Pp",
+          "createdAt": 1738018800000,
+          "updatedAt": 1738018800000
+        },
+        {
+          "id": "note-suya-spot-r2",
+          "message": "Went yesterday, suya was ready in 10 minutes.",
+          "timestampText": "2d ago",
+          "votes": 5,
+          "authorWallet": "5RtyV5hJbppsx8mBSkXG1JZW9uz8yGwVugXVV5hJ9sKd",
+          "createdAt": 1738015200000,
+          "updatedAt": 1738015200000
+        },
+        {
+          "id": "note-suya-spot-r3",
+          "message": "Does he take USDC?",
+          "timestampText": "1d ago",
+          "votes": 2,
+          "authorWallet": "3mPqwM5531EwSsg611KVwZC45Wo8qqZbD9ABwM558xTe",
+          "createdAt": 1738011600000,
+          "updatedAt": 1738011600000
+        },
+        {
+          "id": "note-suya-spot-r4",
+          "message": "Cash and transfer only.",
+          "timestampText": "1d ago",
+          "votes": 6,
+          "authorWallet": "8HdLBd6WwbL1EVdtKv44DkXbMoBLL2rVc9XHBd6W3mZk",
+          "createdAt": 1738008000000,
+          "updatedAt": 1738008000000
+        }
+      ],
+      "authorWallet": "8HdHLLief39HsFtWhgX2GtiStzktH1ZQhrs6LLie3mZk"
+    },
+    "creatorWallet": "8HdHLLief39HsFtWhgX2GtiStzktH1ZQhrs6LLie3mZk",
+    "createdAt": 1738022400000,
+    "updatedAt": 1738022400000,
+    "expiresAt": 1738627200000,
+    "status": "published"
+  },
+  {
+    "id": "note-drop-comment",
+    "category": "note",
+    "title": "“Still here as of 09:40 — bring a friend.”",
+    "subtitle": "On the SOL drop · Lekki Phase 1",
+    "amountText": "3 replies",
+    "valueText": "1d left",
+    "glyph": "NT",
+    "location": {
+      "latitude": 6.5235,
+      "longitude": 3.3776
+    },
+    "metadata": {
+      "location": "On the SOL drop · Lekki Phase 1",
+      "postedAgoText": "2h ago",
+      "expiresText": "1d left",
+      "upvotes": 6,
+      "downvotes": 0,
+      "replies": [
+        {
+          "id": "note-drop-comment-r1",
+          "message": "On my way, five minutes out.",
+          "timestampText": "1h ago",
+          "votes": 3,
+          "authorWallet": "5Rt2T5KNEvdzXwRgfGYNGL4NLMTQ2oCNpmUzT5KN9sKd",
+          "createdAt": 1737932400000,
+          "updatedAt": 1737932400000
+        },
+        {
+          "id": "note-drop-comment-r2",
+          "message": "Grabbed it — next one soon.",
+          "timestampText": "44m ago",
+          "votes": 4,
+          "authorWallet": "8HdaQkGySscaeE68csSMMrCX21XCatQ2TiWUQkGy3mZk",
+          "createdAt": 1737928800000,
+          "updatedAt": 1737928800000
+        }
+      ],
+      "authorWallet": "QwErF7ggG7un7LKJ765347YsuEwk58cvP2LTF7gg77Pp"
+    },
+    "creatorWallet": "QwErF7ggG7un7LKJ765347YsuEwk58cvP2LTF7gg77Pp",
+    "createdAt": 1737936000000,
+    "updatedAt": 1737936000000,
+    "expiresAt": 1738022400000,
+    "status": "published"
+  },
+  {
+    "id": "note-shaded-bench",
+    "category": "note",
+    "title": "“Shaded bench near gate B — best seat in the shade.”",
+    "subtitle": "Lekki Conservation Centre",
+    "amountText": "4 replies",
+    "valueText": "5d left",
+    "glyph": "NT",
+    "location": {
+      "latitude": 6.5286,
+      "longitude": 3.3754
+    },
+    "metadata": {
+      "location": "Lekki Conservation Centre",
+      "postedAgoText": "10d ago",
+      "expiresText": "5d left",
+      "upvotes": 28,
+      "downvotes": 1,
+      "replies": [
+        {
+          "id": "note-shaded-bench-r1",
+          "message": "Gate B bench is elite. Shade all afternoon.",
+          "timestampText": "9d ago",
+          "votes": 11,
+          "authorWallet": "QwEroAmJncmNVaELa9WJSbV63MFtBV9KUpoCoAmJ77Pp",
+          "createdAt": 1737846000000,
+          "updatedAt": 1737846000000
+        },
+        {
+          "id": "note-shaded-bench-r2",
+          "message": "Spotted it, thanks for this!",
+          "timestampText": "8d ago",
+          "votes": 4,
+          "authorWallet": "3mPqtCH9t8AxEfvM1A66omWjKJntydZev4KNtCH98xTe",
+          "createdAt": 1737842400000,
+          "updatedAt": 1737842400000
+        },
+        {
+          "id": "note-shaded-bench-r3",
+          "message": "Came here to charge my phone too. Bench supremacy.",
+          "timestampText": "6d ago",
+          "votes": 7,
+          "authorWallet": "F7aBjDVWaZzTeET87j1k7qHr2bvjA2jDEoegjDVW2cD9",
+          "createdAt": 1737838800000,
+          "updatedAt": 1737838800000
+        }
+      ],
+      "authorWallet": "5Rtd3dgg1q7tuXa4wzttRu59DSBQdhHMUHgi3dgg9sKd"
+    },
+    "creatorWallet": "5Rtd3dgg1q7tuXa4wzttRu59DSBQdhHMUHgi3dgg9sKd",
+    "createdAt": 1737849600000,
+    "updatedAt": 1737849600000,
+    "expiresAt": 1738281600000,
+    "status": "published"
+  },
+  {
+    "id": "spend-civic-cafe",
+    "category": "spend-spot",
+    "title": "Civic Innovation Hub Café — pay in SOL",
+    "subtitle": "Specialty coffee · Ground Floor · Lekki",
+    "badge": "Spend SOL",
+    "amountText": "Coffee $4",
+    "valueText": "SOL accepted",
+    "glyph": "SOL",
+    "location": {
+      "latitude": 6.5266,
+      "longitude": 3.3807
+    },
+    "metadata": {
+      "description": "Specialty coffee and day passes at the Civic Innovation Hub — tap and pay in SOL at the counter.",
+      "venueType": "Cafe / Co-working"
+    },
+    "tokenIntel": {
+      "coingeckoId": "solana",
+      "mintAddress": "So11111111111111111111111111111111111111112",
+      "ticker": "SOL",
+      "coingeckoSummary": "Layer-1 high-throughput smart contract network used for fast consumer payments and DeFi.",
+      "starRating": 4.9,
+      "auditScore": 96,
+      "recyclingRisk": "Low · Organic",
+      "livePriceUsd": 152.4,
+      "acceptedFor": [
+        "Specialty Coffee",
+        "Pastries",
+        "Co-working Day Pass"
+      ],
+      "buildingName": "Civic Innovation Hub",
+      "indoorFloor": "Ground Floor · Cafe Counter"
+    },
+    "creatorWallet": "GeoDH9MjyuyhwMvnsPn9xDbtp8WEyEY2vf4CH9MjSeed",
+    "createdAt": 1736640000000,
+    "updatedAt": 1736640000000,
+    "status": "published"
+  },
+  {
+    "id": "spend-surf-sand-cafe",
+    "category": "spend-spot",
+    "title": "Surf & Sand Café — pay in USDC",
+    "subtitle": "Brunch & dine-in · Victoria Island",
+    "badge": "Spend USDC",
+    "amountText": "-20% in USDC",
+    "valueText": "This week",
+    "glyph": "US",
+    "location": {
+      "latitude": 6.5218,
+      "longitude": 3.3759
+    },
+    "metadata": {
+      "description": "Beachfront café redeeming USDC at the counter for brunch and dine-in orders.",
+      "venueType": "Restaurant"
+    },
+    "tokenIntel": {
+      "coingeckoId": "usd-coin",
+      "mintAddress": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "ticker": "USDC",
+      "coingeckoSummary": "Fully-reserved USD stablecoin issued by Circle for dollar payments on-chain.",
+      "starRating": 4.8,
+      "auditScore": 98,
+      "recyclingRisk": "Low · Organic",
+      "livePriceUsd": 1,
+      "acceptedFor": [
+        "Brunch",
+        "Dine-in",
+        "Takeaway Coffee"
+      ],
+      "buildingName": "Surf & Sand Café",
+      "indoorFloor": "Ground Floor · Tables & Counter"
+    },
+    "creatorWallet": "GeoDGGkTXNh2a64EQLNiaQ9h7mVKbz43y8UkGGkTSeed",
+    "createdAt": 1736553600000,
+    "updatedAt": 1736553600000,
+    "status": "published"
+  },
+  {
+    "id": "spend-yaba-cowork",
+    "category": "spend-spot",
+    "title": "Yaba Tech Hub Coworking — pay in USDC",
+    "subtitle": "Day passes & desks · Yaba",
+    "badge": "Spend USDC",
+    "amountText": "Day pass $8",
+    "valueText": "USDC accepted",
+    "glyph": "US",
+    "location": {
+      "latitude": 6.5295,
+      "longitude": 3.3806
+    },
+    "metadata": {
+      "description": "Co-working day passes and meeting rooms payable in USDC at the front desk.",
+      "venueType": "Co-working"
+    },
+    "tokenIntel": {
+      "coingeckoId": "usd-coin",
+      "mintAddress": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "ticker": "USDC",
+      "coingeckoSummary": "Fully-reserved USD stablecoin issued by Circle for dollar payments on-chain.",
+      "starRating": 4.8,
+      "auditScore": 98,
+      "recyclingRisk": "Low · Organic",
+      "livePriceUsd": 1,
+      "acceptedFor": [
+        "Co-working Day Pass",
+        "Monthly Desk",
+        "Meeting Room Hour"
+      ],
+      "buildingName": "Yaba Tech Hub",
+      "indoorFloor": "2nd Floor · Front Desk"
+    },
+    "creatorWallet": "GeoDJXSm71ynC1fHQQiKQke9eXCJoWjve9FRJXSmSeed",
+    "createdAt": 1736467200000,
+    "updatedAt": 1736467200000,
+    "status": "published"
+  },
+  {
+    "id": "spend-lekki-bakery",
+    "category": "spend-spot",
+    "title": "Lekki Bakery & Roastory — pay in BONK",
+    "subtitle": "Sourdough & pastries · Lekki Phase 1",
+    "badge": "Spend BONK",
+    "amountText": "Loaf $3",
+    "valueText": "BONK accepted",
+    "glyph": "BONK",
+    "location": {
+      "latitude": 6.5274,
+      "longitude": 3.3773
+    },
+    "metadata": {
+      "description": "Neighborhood bakery taking BONK for sourdough, pastries, and beans.",
+      "venueType": "Bakery"
+    },
+    "tokenIntel": {
+      "coingeckoId": "bonk",
+      "mintAddress": "DezXAZ8z7Pnrn263n8p8SB6ovHgiBtv8FboXqiJeRq6J",
+      "ticker": "BONK",
+      "coingeckoSummary": "Solana memecoin distributed to the community with deep DEX liquidity.",
+      "starRating": 3.9,
+      "auditScore": 72,
+      "recyclingRisk": "Moderate · Watch volume",
+      "livePriceUsd": 0.0000231,
+      "acceptedFor": [
+        "Sourdough Loaves",
+        "Pastries",
+        "Roasted Coffee Beans"
+      ],
+      "buildingName": "Lekki Bakery & Roastory",
+      "indoorFloor": "Ground Floor · Bakery Counter"
+    },
+    "creatorWallet": "GeoDpNcagVGfcu3fo65125AoYbg4Ttmiy1qCpNcaSeed",
+    "createdAt": 1736380800000,
+    "updatedAt": 1736380800000,
+    "status": "published"
+  },
+  {
+    "id": "spend-victoria-market",
+    "category": "spend-spot",
+    "title": "Victoria Island Market Hall — pay in JUP",
+    "subtitle": "Local goods stalls · Victoria Island",
+    "badge": "Spend JUP",
+    "amountText": "Stall goods",
+    "valueText": "JUP accepted",
+    "glyph": "JUP",
+    "location": {
+      "latitude": 6.5226,
+      "longitude": 3.3816
+    },
+    "metadata": {
+      "description": "Market stalls in the hall accepting JUP for groceries and handmade goods.",
+      "venueType": "Market"
+    },
+    "tokenIntel": {
+      "coingeckoId": "jupiter-exchange-solana",
+      "mintAddress": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsBM1",
+      "ticker": "JUP",
+      "coingeckoSummary": "Jupiter governance token for the leading Solana DEX aggregator.",
+      "starRating": 4.2,
+      "auditScore": 84,
+      "recyclingRisk": "Low · Organic",
+      "livePriceUsd": 0.78,
+      "acceptedFor": [
+        "Groceries",
+        "Local Goods",
+        "Handmade Items"
+      ],
+      "buildingName": "Victoria Island Market Hall",
+      "indoorFloor": "Stall Row B"
+    },
+    "creatorWallet": "GeoDdb1ApGhQmBJLZioq5Ke7mbGZfSxxgAo5db1ASeed",
+    "createdAt": 1736294400000,
+    "updatedAt": 1736294400000,
+    "status": "published"
+  },
+  {
+    "id": "spend-marina-coffee",
+    "category": "spend-spot",
+    "title": "Marina Coffee Bar — pay in SOL",
+    "subtitle": "Espresso by the water · Marina",
+    "badge": "Spend SOL",
+    "amountText": "Espresso $3",
+    "valueText": "SOL accepted",
+    "glyph": "SOL",
+    "location": {
+      "latitude": 6.5265,
+      "longitude": 3.38
+    },
+    "metadata": {
+      "description": "Waterfront coffee kiosk taking SOL for espresso and iced drinks.",
+      "venueType": "Coffee Bar"
+    },
+    "tokenIntel": {
+      "coingeckoId": "solana",
+      "mintAddress": "So11111111111111111111111111111111111111112",
+      "ticker": "SOL",
+      "coingeckoSummary": "Layer-1 high-throughput smart contract network used for fast consumer payments and DeFi.",
+      "starRating": 4.9,
+      "auditScore": 96,
+      "recyclingRisk": "Low · Organic",
+      "livePriceUsd": 152.4,
+      "acceptedFor": [
+        "Espresso",
+        "Iced Drinks",
+        "Breakfast Buns"
+      ],
+      "buildingName": "Marina Coffee Bar",
+      "indoorFloor": "Waterfront Deck · Kiosk"
+    },
+    "creatorWallet": "GeoDM4EeaF8rRjL4wGDzQRs9MvR9aCfHcydRM4EeSeed",
+    "createdAt": 1736208000000,
+    "updatedAt": 1736208000000,
+    "status": "published"
+  },
+  {
+    "id": "spend-ikoyi-events",
+    "category": "spend-spot",
+    "title": "Ikoyi Harbour Events — pay in USDC",
+    "subtitle": "Event tickets · Ikoyi harbour deck",
+    "badge": "Spend USDC",
+    "amountText": "Tickets $15",
+    "valueText": "USDC accepted",
+    "glyph": "US",
+    "location": {
+      "latitude": 6.522,
+      "longitude": 3.3765
+    },
+    "metadata": {
+      "description": "Harbour events venue selling tickets and boat rides for USDC.",
+      "venueType": "Events Venue"
+    },
+    "tokenIntel": {
+      "coingeckoId": "usd-coin",
+      "mintAddress": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "ticker": "USDC",
+      "coingeckoSummary": "Fully-reserved USD stablecoin issued by Circle for dollar payments on-chain.",
+      "starRating": 4.8,
+      "auditScore": 98,
+      "recyclingRisk": "Low · Organic",
+      "livePriceUsd": 1,
+      "acceptedFor": [
+        "Event Tickets",
+        "Boat Rides",
+        "Food Stalls"
+      ],
+      "buildingName": "Ikoyi Harbour Events",
+      "indoorFloor": "Ticket Office · Harbour Deck"
+    },
+    "creatorWallet": "GeoDQb51LFEHXfpZtB1GzK1ZUw279GB9V7SsQb51Seed",
+    "createdAt": 1736121600000,
+    "updatedAt": 1736121600000,
+    "status": "published"
+  },
+  {
+    "id": "spend-ajah-grocer",
+    "category": "spend-spot",
+    "title": "Ajah Fresh Grocer — pay in PYUSD",
+    "subtitle": "Groceries & produce · Ajah",
+    "badge": "Spend PYUSD",
+    "amountText": "Groceries",
+    "valueText": "PYUSD accepted",
+    "glyph": "PYUSD",
+    "location": {
+      "latitude": 6.5288,
+      "longitude": 3.3822
+    },
+    "metadata": {
+      "description": "Community grocer accepting PYUSD at checkout for groceries and produce.",
+      "venueType": "Grocery"
+    },
+    "tokenIntel": {
+      "coingeckoId": "paypal-usd",
+      "mintAddress": "2b96EE9HaGyx2ByqqzR2SmeVjc1Cwz9kQVCjrxLPiF8d",
+      "ticker": "PYUSD",
+      "coingeckoSummary": "PayPal-issued USD stablecoin for regulated dollar transfers and payments.",
+      "starRating": 4.7,
+      "auditScore": 95,
+      "recyclingRisk": "Low · Organic",
+      "livePriceUsd": 1,
+      "acceptedFor": [
+        "Groceries",
+        "Fresh Produce",
+        "Household Items"
+      ],
+      "buildingName": "Ajah Fresh Grocer",
+      "indoorFloor": "Ground Floor · Checkout"
+    },
+    "creatorWallet": "GeoDpNAPw8QZNTBzdPpeS1KMtnKSi3cwPWZKpNAPSeed",
+    "createdAt": 1736035200000,
+    "updatedAt": 1736035200000,
+    "status": "published"
+  },
+  {
+    "id": "spend-festac-barbers",
+    "category": "spend-spot",
+    "title": "Festac Fade Studio — pay in SOL",
+    "subtitle": "Haircuts & trims · Festac",
+    "badge": "Spend SOL",
+    "amountText": "Cut $5",
+    "valueText": "SOL accepted",
+    "glyph": "SOL",
+    "location": {
+      "latitude": 6.5209,
+      "longitude": 3.3772
+    },
+    "metadata": {
+      "description": "Barber studio taking SOL for cuts, trims, and washes — walk-ins welcome.",
+      "venueType": "Barber"
+    },
+    "tokenIntel": {
+      "coingeckoId": "solana",
+      "mintAddress": "So11111111111111111111111111111111111111112",
+      "ticker": "SOL",
+      "coingeckoSummary": "Layer-1 high-throughput smart contract network used for fast consumer payments and DeFi.",
+      "starRating": 4.9,
+      "auditScore": 96,
+      "recyclingRisk": "Low · Organic",
+      "livePriceUsd": 152.4,
+      "acceptedFor": [
+        "Haircuts",
+        "Beard Trim",
+        "Hair Wash"
+      ],
+      "buildingName": "Festac Fade Studio",
+      "indoorFloor": "Barber Chair 3 · Walk-ins"
+    },
+    "creatorWallet": "GeoDAuNYLn6oB1JtWsHW3978UrFQafSM32EmAuNYSeed",
+    "createdAt": 1735948800000,
+    "updatedAt": 1735948800000,
+    "status": "published"
+  },
+  {
+    "id": "spend-iota-books",
+    "category": "spend-spot",
+    "title": "Iota Books & Vinyl — pay in JUP",
+    "subtitle": "Books & vinyl · Victoria Island",
+    "badge": "Spend JUP",
+    "amountText": "Books $10",
+    "valueText": "JUP accepted",
+    "glyph": "JUP",
+    "location": {
+      "latitude": 6.5256,
+      "longitude": 3.3763
+    },
+    "metadata": {
+      "description": "Independent bookshop and vinyl store accepting JUP at the till.",
+      "venueType": "Bookshop"
+    },
+    "tokenIntel": {
+      "coingeckoId": "jupiter-exchange-solana",
+      "mintAddress": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsBM1",
+      "ticker": "JUP",
+      "coingeckoSummary": "Jupiter governance token for the leading Solana DEX aggregator.",
+      "starRating": 4.2,
+      "auditScore": 84,
+      "recyclingRisk": "Low · Organic",
+      "livePriceUsd": 0.78,
+      "acceptedFor": [
+        "Books",
+        "Vinyl Records",
+        "Gift Cards"
+      ],
+      "buildingName": "Iota Books & Vinyl",
+      "indoorFloor": "Mezzanine · Browse & Buy"
+    },
+    "creatorWallet": "GeoDpH9oqAmsCMEPbQNYmWi6GnL5DK21ZjVppH9oSeed",
+    "createdAt": 1735862400000,
+    "updatedAt": 1735862400000,
+    "status": "published"
+  }
+]

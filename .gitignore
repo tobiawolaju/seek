@@ -45,3 +45,6 @@ app-example
 # generated native folders
 /ios
 /android
+
+# local Firebase migration backups (kept on this PC, outside the app bundle)
+/backups/

@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native'
 
+import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import type { DiscoverableItem } from '@/features/discovery/data/discoverable-items'
 import { MetaRow, POPUP_MUTED, PopupCTA } from '@/features/discovery/ui/popups/popup-shared'
 
@@ -26,6 +27,7 @@ export function DiscoveryPopup({ item }: { item: Extract<DiscoverableItem, { cat
             </Text>
           </View>
           <Text style={{ color: POPUP_MUTED, fontSize: 14 }}>{item.subtitle}</Text>
+          <CoinGeckoAttribution size="sm" />
         </View>
 
         <View style={{ borderTopColor: 'rgba(255,255,255,0.1)', borderTopWidth: 1, gap: 6, paddingTop: 12 }}>

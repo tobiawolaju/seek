@@ -1,0 +1,17 @@
+{
+  "name": "seek-coingecko-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SEEK CoinGecko API proxy — keeps the CoinGecko API key server-side only.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

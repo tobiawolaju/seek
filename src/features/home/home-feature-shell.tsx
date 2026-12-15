@@ -24,6 +24,8 @@ export function HomeFeatureShell() {
   const [navIndex, setNavIndex] = useState(0)
   const [mapSheetOpen, setMapSheetOpen] = useState(false)
   const [pendingGeodropId, setPendingGeodropId] = useState<string | null>(null)
+  const [addressScanMode, setAddressScanMode] = useState(false)
+  const [scannedAddress, setScannedAddress] = useState<string | null>(null)
 
   useWelcomeNotification()
 
@@ -36,13 +38,26 @@ export function HomeFeatureShell() {
     <ArFeatureCamera
       key="camera"
       active={activeIndex === 0}
+      addressScanMode={addressScanMode}
+      onAddressScanned={(addressValue) => {
+        setScannedAddress(addressValue)
+        setAddressScanMode(false)
+        setActiveIndex(1)
+      }}
       onScanComplete={(id) => {
         claimGeodrop(id)
         setPendingGeodropId(null)
       }}
       targetGeodropId={pendingGeodropId}
     />,
-    <HomePageWallet key="wallet" />,
+    <HomePageWallet
+      key="wallet"
+      onScanAddressRequest={() => {
+        setAddressScanMode(true)
+        setActiveIndex(0)
+      }}
+      scannedAddress={scannedAddress}
+    />,
     <SavedFeatureEntry
       key="saved"
       onScanGeodrop={(id) => {

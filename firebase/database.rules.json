@@ -1,0 +1,38 @@
+{
+  "rules": {
+    "discoverables": {
+      ".read": true,
+      ".indexOn": ["category", "status", "createdAt"],
+      "$itemId": {
+        ".write": "auth != null && (newData.child('creatorWallet').val() == auth.uid || data.child('creatorWallet').val() == auth.uid)"
+      }
+    },
+    "notes": {
+      ".read": true,
+      "$noteId": {
+        "replies": {
+          "$replyId": {
+            ".write": "auth != null && (newData.child('authorWallet').val() == auth.uid || data.child('authorWallet').val() == auth.uid)"
+          }
+        },
+        "votes": {
+          "$walletAddress": {
+            ".write": "auth != null && auth.uid == $walletAddress"
+          }
+        }
+      }
+    },
+    "users": {
+      "$walletAddress": {
+        ".read": "auth != null && auth.uid == $walletAddress",
+        ".write": "auth != null && auth.uid == $walletAddress"
+      }
+    },
+    "notifications": {
+      "$walletAddress": {
+        ".read": "auth != null && auth.uid == $walletAddress",
+        ".write": "auth != null && auth.uid == $walletAddress"
+      }
+    }
+  }
+}

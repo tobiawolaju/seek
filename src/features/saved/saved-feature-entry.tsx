@@ -7,6 +7,7 @@ import {
   DISCOVERY_CATEGORY_ORDER,
   type DiscoverableCategory,
 } from '@/features/discovery/data/discoverable-items'
+import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import { useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
 import { DropsSelectedSheet } from '@/features/drops/ui/drops-selected-sheet'
 import { DiscoverableItemRow } from '@/features/discovery/ui/discoverable-item-row'
@@ -97,6 +98,10 @@ export function SavedFeatureEntry({
             <DiscoverableItemRow item={item} onPress={() => setSelectedId(item.id)} />
           </View>
         ))}
+        {/* Token prices/images in this feed come from CoinGecko (via proxy). */}
+        <View style={{ alignItems: 'center', paddingBottom: 16, paddingTop: 8 }}>
+          <CoinGeckoAttribution size="sm" />
+        </View>
       </ScrollView>
       {/* Actual filter rail in the floating bottom slot (centered, max-width). */}
       <View
@@ -123,7 +128,7 @@ export function SavedFeatureEntry({
                   onPress={() => setCategoryFilter(filter.key)}
                   style={{
                     alignItems: 'center',
-                    backgroundColor: selected ? '#9945FF' : 'rgba(10,12,14,0.78)',
+                    backgroundColor: selected ? '#9945FF' : 'rgba(10,12,14,0.95)',
                     borderColor: 'rgba(255,255,255,0.14)',
                     borderRadius: 999,
                     borderWidth: selected ? 0 : 1,

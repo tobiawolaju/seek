@@ -4,8 +4,10 @@ import { Image, Text, View } from 'react-native'
 import {
   DISCOVERY_CATEGORIES,
   formatSavedAgo,
+  truncateWallet,
   type DiscoverableItem,
 } from '@/features/discovery/data/discoverable-items'
+import { ItemTokenIntel } from '@/features/discovery/ui/popups/token-intel-block'
 import { PressableScale } from '@/features/shell/ui/pressable-scale'
 
 const ACTION_ICON_COLOR = 'rgba(255,255,255,0.7)'
@@ -109,7 +111,7 @@ function TweetRow({ item }: { item: DiscoverableItem }) {
     <View className="flex-1 gap-1">
       <View className="flex-row items-baseline gap-1.5">
         <Text className="text-sm font-bold" style={{ color: '#9333EA' }}>
-          {meta?.author ?? 'Anonymous wallet'}
+          {meta ? truncateWallet(meta.authorWallet) : 'Anonymous wallet'}
         </Text>
         <Text className="text-xs" style={{ color: '#A855F7' }}>
           · {headerTime}
@@ -232,6 +234,30 @@ function OpportunityRow({ item }: { item: DiscoverableItem }) {
   )
 }
 
+/** Spend spot: venue/building row with accepted token + live intel. */
+function SpendSpotRow({ item }: { item: DiscoverableItem }) {
+  const tint = DISCOVERY_CATEGORIES[item.category].tint
+  return (
+    <View className="flex-row items-center gap-3">
+      <ItemAvatar item={item} />
+      <View className="flex-1 gap-1">
+        <View className="flex-row items-baseline gap-2">
+          <Text className="text-base font-semibold text-white" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {item.tokenIntel?.buildingName ?? item.title}
+          </Text>
+          <Text className="text-xs font-bold" style={{ color: tint }}>
+            {item.amountText}
+          </Text>
+        </View>
+        <Text className="text-xs text-white/45" numberOfLines={1}>
+          {`${item.subtitle}${savedAgoSuffix(item)}`}
+        </Text>
+        <ItemTokenIntel compact item={item} />
+      </View>
+    </View>
+  )
+}
+
 /**
  * Heterogeneous row per discoverable category: tokens keep the coin-icon
  * row standard, notes render as tweets, Seek Points show progress,
@@ -241,6 +267,9 @@ function OpportunityRow({ item }: { item: DiscoverableItem }) {
 export function DiscoverableItemRow({ item, onPress }: { item: DiscoverableItem; onPress?: () => void }) {
   let content: React.ReactNode
   switch (item.category) {
+    case 'spend-spot':
+      content = <SpendSpotRow item={item} />
+      break
     case 'geodrop':
       content = <TokenRow item={item} />
       break

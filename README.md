@@ -52,6 +52,10 @@ feature code lives in `src/features`.
 - The sign-and-send demo creates a Memo Program transaction with the text entered in the app. It checks the wallet
   balance for the estimated fee before submitting.
 
+## Data Attribution
+
+SEEK displays cryptocurrency prices, market data, and token metadata powered by the CoinGecko API. Market data is fetched through SEEK's own server-side proxy (`/proxy`, deployable on Render) so no CoinGecko API key is ever bundled in the app; attribution ("Data powered by CoinGecko") is shown on the Wallet, My Engagements feed, token bottom sheets, and AR overlay/scan results. Learn more at [coingecko.com](https://www.coingecko.com?utm_source=seeker_app&utm_medium=referral).
+
 ## Learn more
 
 To learn more about developing your project with Expo, look at the following resources:

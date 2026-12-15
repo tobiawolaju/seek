@@ -2,6 +2,7 @@ import { Camera, useCameraDevice, useCameraPermission, useOrientation } from 're
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 
+import { ArSpotCard } from '@/features/ar/ar-spot-card'
 import { ArUiHint, ArUiScanFrame } from '@/features/ar/ar-ui-hint'
 import { deviceMotion } from '@/features/ar/marker/device-motion'
 import { MarkerCubeRenderer } from '@/features/ar/marker/marker-cube-renderer'
@@ -22,10 +23,15 @@ const GREEN = '#14F195'
 
 export function ArFeatureCamera({
   active = true,
+  addressScanMode = false,
+  onAddressScanned,
   onScanComplete,
   targetGeodropId,
 }: {
   active?: boolean
+  /** Wallet Send flow: resolve QR payloads as Solana addresses instead of markers. */
+  addressScanMode?: boolean
+  onAddressScanned?: (address: string) => void
   /** Pending QR GeoDrop id handed off from the map popup, when scanning to claim. */
   targetGeodropId?: string | null
   onScanComplete?: (geodropId: string) => void
@@ -59,6 +65,18 @@ export function ArFeatureCamera({
       markerSession.onTrackingChange = null
     }
   }, [handleTrackingChange])
+
+  // Wallet-address scan mode (Send flow): route base58/solana: QR payloads
+  // to the wallet tab instead of marker tracking.
+  useEffect(() => {
+    markerSession.addressScanMode = addressScanMode
+    markerSession.onAddressScanned = addressScanMode ? (onAddressScanned ?? null) : null
+    if (addressScanMode) markerSession.lastScannedAddress = null
+    return () => {
+      markerSession.addressScanMode = false
+      markerSession.onAddressScanned = null
+    }
+  }, [addressScanMode, onAddressScanned])
 
   // Dummy claim validation: a locked marker while a GeoDrop is targeted
   // completes that GeoDrop's claim exactly once.
@@ -192,17 +210,20 @@ export function ArFeatureCamera({
         />
       ) : null}
       <ArUiScanFrame visible={!tracking} />
+      {addressScanMode ? null : <ArSpotCard />}
       <ArUiHint
         text={
-          tracking
-            ? targetGeodropId
-              ? 'Marker locked — claim ready'
-              : trackingTitle
-                ? `Marker locked · ${trackingTitle}`
-                : 'Marker locked'
-            : targetGeodropId
-              ? 'Point at the QR code to claim'
-              : 'Point at the QR code'
+          addressScanMode
+            ? 'Point at a wallet QR code'
+            : tracking
+              ? targetGeodropId
+                ? 'Marker locked — claim ready'
+                : trackingTitle
+                  ? `Marker locked · ${trackingTitle}`
+                  : 'Marker locked'
+              : targetGeodropId
+                ? 'Point at the QR code to claim'
+                : 'Point at the QR code'
         }
       />
     </Pressable>

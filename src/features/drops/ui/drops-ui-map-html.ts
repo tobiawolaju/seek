@@ -140,6 +140,7 @@ export function createDropsMapHtml(
         megaphone: '<svg viewBox="0 0 24 24" fill="#ffffff"><path d="M3 10v4h4l9 4.6V5.4L7 10H3zm14.5-3.2a4.5 4.5 0 010 10.4l-1.2-1.7a2.8 2.8 0 000-7zM19.8 4a8 8 0 010 16l-1.2-1.7a6 6 0 000-12.6L19.8 4z"/></svg>',
         bolt: '<svg viewBox="0 0 24 24" fill="#ffffff"><path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>',
         briefcase: '<svg viewBox="0 0 24 24"><rect x="3" y="7.5" width="18" height="12" rx="2" fill="#ffffff"/><rect x="8.5" y="3.5" width="7" height="4.5" rx="1.2" fill="#ffffff"/><rect x="10.2" y="12.2" width="3.6" height="2.1" rx="1" fill="CASEBG"/></svg>',
+        store: '<svg viewBox="0 0 24 24" fill="#ffffff"><path d="M4 4h16l-1.6 5.2a2.6 2.6 0 0 1-4.9 0 2.6 2.6 0 0 1-5 0 2.6 2.6 0 0 1-4.9 0L4 4zm1.3 7.3h13.4V20H5.3v-8.7zm3.2 2v3.5h7v-3.5h-7z"/></svg>',
       };
 
       function esc(text) {
@@ -180,6 +181,7 @@ export function createDropsMapHtml(
         if (asset.category === 'geodrop') {
           return '<span class="mk-sym">' + esc(asset.glyph) + '</span>';
         }
+        if (asset.category === 'spend-spot') return ICONS.store;
         if (asset.category === 'seek-points') return ICONS.star;
         if (asset.category === 'note') return ICONS.chat;
         if (asset.category === 'sponsored') return ICONS.megaphone;
@@ -191,6 +193,7 @@ export function createDropsMapHtml(
         // Dark theme background for every marker except Seek Points (green);
         // chats carry the Notes purple with a dark icon.
         if (asset.category === 'note') return '#9333EA';
+        if (asset.category === 'spend-spot') return '#F59E0B';
         if (asset.category === 'seek-points') return '#4BCC00';
         return '#15181D';
       }

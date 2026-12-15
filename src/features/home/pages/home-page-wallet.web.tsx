@@ -5,7 +5,15 @@ import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
 import { m3Shape } from '@/features/shell/data-access/material3'
 import { PressableScale } from '@/features/shell/ui/pressable-scale'
 
-export function HomePageWallet() {
+export function HomePageWallet({
+  onScanAddressRequest,
+  scannedAddress,
+}: {
+  onScanAddressRequest?: () => void
+  scannedAddress?: string | null
+} = {}) {
+  void onScanAddressRequest
+  void scannedAddress
   const insets = useSafeAreaInsets()
 
   return (

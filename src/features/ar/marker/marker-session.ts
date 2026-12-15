@@ -51,6 +51,10 @@ export interface MarkerTrackingChange {
  * If no accelerometer exists either, tracking is purely vision-based.
  */
 export const markerSession = {
+  /** Wallet-address scan mode (Send flow): bare base58 / solana: QR payloads fire onAddressScanned. */
+  addressScanMode: false,
+  lastScannedAddress: null as string | null,
+  onAddressScanned: null as ((address: string) => void) | null,
   classifier: new MarkerSurfaceClassifier(),
   motionTracker: null as DeviceMotionTracker | null,
   onTrackingChange: null as ((change: MarkerTrackingChange) => void) | null,
@@ -269,6 +273,18 @@ export function handleQrMarkerScan(payload: QrScanPayload) {
       markerSession.sceneBrightness === null
         ? clamped
         : markerSession.sceneBrightness + 0.25 * (clamped - markerSession.sceneBrightness)
+  }
+
+  // Wallet-address scan mode (Send "Scan QR"): a bare base58 address or
+  // solana:<address> URI payload fires once per distinct address.
+  if (markerSession.addressScanMode && payload.found) {
+    const raw = (payload.payloadValue ?? '').trim()
+    const solanaUri = /^solana:([1-9A-HJ-NP-Za-km-z]{32,44})/.exec(raw)
+    const bare = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(raw) ? raw : solanaUri?.[1]
+    if (bare && bare !== markerSession.lastScannedAddress) {
+      markerSession.lastScannedAddress = bare
+      markerSession.onAddressScanned?.(bare)
+    }
   }
 
   // Resolve payload JS-side: worklet stays cheap and registry stays here.

@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import type { Account } from '@wallet-ui/react-native-kit'
 import { Text, View } from 'react-native'
 
-import { useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
+import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import { useSavedAssets } from '@/features/saved/data-access/use-saved-assets'
 import { SavedAssetRow } from '@/features/saved/ui/saved-asset-row'
 import { useGetBalance } from '@/features/wallet/data-access/use-get-balance'
@@ -38,9 +38,10 @@ function SeekPointIcon({ size }: { size: number }) {
 export function WalletFeatureConnected({ account }: { account: Account }) {
   const balance = useGetBalance(account.address)
   const assets = useSavedAssets()
-  const allItems = useDiscoverableItems()
-  const seekPointsItem = allItems.find((item) => item.id === 'seek-points-balance')
-  const seekPointsDisplay = seekPointsItem ? seekPointsItem.amountText.replace(/\s*pts$/i, '') : '1,240'
+  // Seek Points are a per-user profile stat (/users/{wallet}/seekPoints via
+  // fetchUserSeekPoints), not a discoverable pin. Dummy balance until the
+  // wallet session + Firebase are configured.
+  const seekPointsDisplay = '1,240'
   const solAsset = assets.find((asset) => asset.symbol === 'SOL')
   const lamports = balance.data?.value
 
@@ -65,6 +66,8 @@ export function WalletFeatureConnected({ account }: { account: Account }) {
             {`${seekPointsDisplay} Seek Points`}
           </Text>
         </View>
+        {/* USD balance + token prices on this screen come from CoinGecko (via proxy). */}
+        <CoinGeckoAttribution size="sm" />
       </View>
 
       <SavedAssetRow amountText={amountText} item={solAsset} valueText={valueText} />

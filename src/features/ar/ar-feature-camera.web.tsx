@@ -2,6 +2,7 @@ import jsQR from 'jsqr'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 
+import { ArSpotCard } from '@/features/ar/ar-spot-card'
 import { ArUiHint, ArUiScanFrame } from '@/features/ar/ar-ui-hint'
 import { MarkerCubeRenderer } from '@/features/ar/marker/marker-cube-renderer'
 import { MarkerPoseSmoother, type MarkerPoint } from '@/features/ar/marker/marker-pose'
@@ -35,13 +36,31 @@ function mapVideoPointToView(
  * (`npm run web`) instead of rebuilding the APK every time. Native builds do
  * not bundle this file; the native path uses VisionCamera + ML Kit instead.
  */
-export function ArFeatureCamera({ active = true }: { active?: boolean }) {
+export function ArFeatureCamera({
+  active = true,
+  addressScanMode = false,
+  onAddressScanned,
+}: {
+  active?: boolean
+  /** Wallet Send flow: resolve QR payloads as Solana addresses instead of markers. */
+  addressScanMode?: boolean
+  onAddressScanned?: (address: string) => void
+}) {
   const hostRef = useRef<HTMLElement | null>(null)
   const trackingRef = useRef(false)
   const [attempt, setAttempt] = useState(0)
   const [status, setStatus] = useState<CameraStatus>('loading')
   const [tracking, setTracking] = useState(false)
   const [smoother] = useState(() => new MarkerPoseSmoother())
+  const addressScanRef = useRef(addressScanMode)
+  const onAddressScannedRef = useRef(onAddressScanned)
+  const lastScannedRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    addressScanRef.current = addressScanMode
+    onAddressScannedRef.current = onAddressScanned
+    if (addressScanMode) lastScannedRef.current = null
+  }, [addressScanMode, onAddressScanned])
   const getMarkers = useCallback(() => [{ smoother, target: TEST_MARKER_TARGET }], [smoother])
 
   useEffect(() => {
@@ -93,7 +112,15 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
         const image = ctx.getImageData(0, 0, decodeWidth, decodeHeight)
         const code = jsQR(image.data, decodeWidth, decodeHeight, { inversionAttempts: 'attemptBoth' })
 
-        if (code && code.data === TEST_MARKER_VALUE) {
+        if (addressScanRef.current && code) {
+          const raw = code.data.trim()
+          const solanaUri = /^solana:([1-9A-HJ-NP-Za-km-z]{32,44})/.exec(raw)
+          const bare = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(raw) ? raw : solanaUri?.[1]
+          if (bare && bare !== lastScannedRef.current) {
+            lastScannedRef.current = bare
+            onAddressScannedRef.current?.(bare)
+          }
+        } else if (code && code.data === TEST_MARKER_VALUE) {
           const { location } = code
           const corners = [
             location.topLeftCorner,
@@ -206,7 +233,10 @@ export function ArFeatureCamera({ active = true }: { active?: boolean }) {
       ) : (
         <>
           <ArUiScanFrame visible={!tracking} />
-          <ArUiHint text={tracking ? 'Marker locked' : 'Point at the QR code'} />
+          {addressScanMode ? null : <ArSpotCard />}
+          <ArUiHint
+            text={addressScanMode ? 'Point at a wallet QR code' : tracking ? 'Marker locked' : 'Point at the QR code'}
+          />
         </>
       )}
     </View>

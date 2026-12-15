@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 
 import { readSavedAssetsCache, writeSavedAssetsCache } from '@/features/saved/data-access/saved-assets-cache'
 
-const API_BASE_URL = 'https://pro-api.coingecko.com/api/v3'
-const API_KEY = process.env.EXPO_PUBLIC_COINGECKO_API_KEY
+// All CoinGecko traffic goes through our server-side proxy (see /proxy):
+// the client holds NO API key — EXPO_PUBLIC_* values compile into the JS
+// bundle inside the APK, so a key must never live here.
+const PROXY_URL = process.env.EXPO_PUBLIC_API_PROXY_URL?.replace(/\/$/, '')
 const CACHE_TTL_MS = 30 * 60 * 1000
 
 export type SavedAsset = {
@@ -80,14 +82,14 @@ export function useSavedAssets() {
 
   useEffect(() => {
     if (readCache()) return
-    if (!API_KEY) return
+    if (!PROXY_URL) return
 
     let active = true
     const controller = new AbortController()
     const ids = SEED.map((asset) => asset.id).join(',')
 
-    fetch(`${API_BASE_URL}/coins/markets?vs_currency=usd&ids=${ids}&sparkline=false`, {
-      headers: { accept: 'application/json', 'x-cg-pro-api-key': API_KEY },
+    fetch(`${PROXY_URL}/api/v3/coins/markets?vs_currency=usd&ids=${ids}&sparkline=false`, {
+      headers: { accept: 'application/json' },
       signal: controller.signal,
     })
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
