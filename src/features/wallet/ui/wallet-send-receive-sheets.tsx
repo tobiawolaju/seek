@@ -1,12 +1,12 @@
 import * as Clipboard from 'expo-clipboard'
 import { useEffect, useState } from 'react'
 import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native'
-import NfcManager, { NfcTech } from 'react-native-nfc-manager'
 import QRCode from 'react-native-qrcode-svg'
 
 import type { SolanaClient } from '@/features/cluster/data-access/create-solana-client'
 import { PressableScale } from '@/features/shell/ui/pressable-scale'
 import { executeWalletTransfer, isSolanaAddress } from '@/features/wallet/util/execute-wallet-transfer'
+import { isNfcSupported, readNfcTagText } from '@/features/wallet/util/nfc-reader'
 import { formatError } from '@/features/wallet/util/format-error'
 import type { Account } from '@wallet-ui/react-native-kit'
 import type { Address, TransactionSendingSigner } from '@solana/kit'
@@ -205,29 +205,14 @@ export function WalletSendSheet({
   async function handleNfcRead() {
     setNfcStatus('Hold the back of your phone against the merchant NFC tag…')
     try {
-      const supported = await NfcManager.isSupported()
+      const supported = await isNfcSupported()
       if (!supported) {
         setNfcStatus(
           'NFC is not available/enabled on this device. Ask the merchant for their wallet QR code or type the address instead.',
         )
         return
       }
-      await NfcManager.start()
-      await NfcManager.requestTechnology(NfcTech.Ndef)
-      const tag = await NfcManager.getTag()
-      let text = ''
-      if (tag?.ndefMessage) {
-        // react-native-nfc-manager returns already-decoded NDEF records;
-        // payloads are strings for text records (bytes otherwise).
-        text = tag.ndefMessage
-          .map((record) => {
-            const payload: unknown = record.payload
-            if (typeof payload === 'string') return payload
-            if (Array.isArray(payload)) return String.fromCharCode(...payload)
-            return ''
-          })
-          .join(' ')
-      }
+      const text = (await readNfcTagText()) ?? ''
       const match = text.match(BASE58_RE)?.find((candidate) => candidate.length >= 32 && candidate.length <= 44)
       if (match) {
         onRecipientChange(match)
@@ -240,11 +225,7 @@ export function WalletSendSheet({
         `NFC read failed: ${formatError(readError)}. Fallback: scan the QR code or paste the wallet address.`,
       )
     } finally {
-      try {
-        await NfcManager.cancelTechnologyRequest()
-      } catch {
-        // No active NFC session to cancel.
-      }
+      // No persistent NFC session to release in the fallback reader.
     }
   }
 
