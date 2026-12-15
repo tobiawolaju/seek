@@ -263,7 +263,7 @@ export function truncateWallet(address: string): string {
  * and not offered as filters. Seek Points is a per-user stat
  * (`/users/{wallet}/seekPoints`), not a pin.
  */
-export const DISCOVERY_CATEGORY_ORDER: DiscoverableCategory[] = ['spend-spot', 'geodrop', 'note']
+export const DISCOVERY_CATEGORY_ORDER: DiscoverableCategory[] = ['spend-spot', 'geodrop', 'seek-points', 'note']
 
 /** Centralized category configuration: label, tint, glyph, and icon name
  *  (MaterialIcons glyph for list/sheet avatars; map markers use their own

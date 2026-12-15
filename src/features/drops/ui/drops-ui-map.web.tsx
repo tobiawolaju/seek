@@ -13,6 +13,8 @@ export type DropsUiMapProps = {
   onSelectItem: (id: string | null) => void
   /** Called when the map center settles after pan/zoom (radius auto-discovery). */
   onCenterChange?: (center: { latitude: number; longitude: number }) => void
+  /** User's own GPS position for the pink self marker + its waypoint. */
+  selfCoords?: { latitude: number; longitude: number } | null
 }
 
 /**
@@ -28,6 +30,7 @@ export function DropsUiMap({
   onSelectItem,
   searchQuery,
   selectedId,
+  selfCoords,
 }: DropsUiMapProps) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null)
   const latestRef = useRef({ categoryFilter, searchQuery, selectedId })
@@ -37,7 +40,13 @@ export function DropsUiMap({
   }, [categoryFilter, searchQuery, selectedId])
 
   const html = useMemo(
-    () => createDropsMapHtml(coords, items, { category: categoryFilter, query: searchQuery, selectedId }),
+    () =>
+      createDropsMapHtml(coords, items, {
+        category: categoryFilter,
+        query: searchQuery,
+        selectedId,
+        self: selfCoords ?? null,
+      }),
     // Only coords regenerate the document; later state changes go via postMessage.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [coords],
@@ -83,6 +92,13 @@ export function DropsUiMap({
   useEffect(() => {
     iframeRef.current?.contentWindow?.postMessage({ items: toMapMarkers(items, coords), type: 'discovery-items' }, '*')
   }, [coords, items])
+
+  useEffect(() => {
+    iframeRef.current?.contentWindow?.postMessage(
+      { lat: selfCoords?.latitude ?? null, lng: selfCoords?.longitude ?? null, type: 'discovery-self' },
+      '*',
+    )
+  }, [selfCoords])
 
   const setIframeRef = useCallback((node: HTMLIFrameElement | null) => {
     iframeRef.current = node

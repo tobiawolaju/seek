@@ -18,6 +18,8 @@ export type DropsUiMapProps = {
   onSelectItem: (id: string | null) => void
   /** Called when the map center settles after pan/zoom (radius auto-discovery). */
   onCenterChange?: (center: { latitude: number; longitude: number }) => void
+  /** User's own GPS position for the pink self marker + its waypoint. */
+  selfCoords?: { latitude: number; longitude: number } | null
 }
 
 /**
@@ -32,6 +34,7 @@ export function DropsUiMap({
   onSelectItem,
   searchQuery,
   selectedId,
+  selfCoords,
 }: DropsUiMapProps) {
   const webViewRef = useRef<ComponentRef<typeof WebView>>(null)
   const latestRef = useRef({ categoryFilter, searchQuery, selectedId })
@@ -67,8 +70,20 @@ export function DropsUiMap({
     )
   }, [coords, items])
 
+  useEffect(() => {
+    webViewRef.current?.injectJavaScript(
+      `window.setSelfPosition && window.setSelfPosition(${selfCoords?.latitude ?? 'null'}, ${selfCoords?.longitude ?? 'null'}); true;`,
+    )
+  }, [selfCoords])
+
   const html = useMemo(
-    () => createDropsMapHtml(coords, items, { category: categoryFilter, query: searchQuery, selectedId }),
+    () =>
+      createDropsMapHtml(coords, items, {
+        category: categoryFilter,
+        query: searchQuery,
+        selectedId,
+        self: selfCoords ?? null,
+      }),
     // Only coords regenerate the document; later state changes go via injected JS.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [coords],

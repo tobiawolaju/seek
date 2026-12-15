@@ -222,6 +222,88 @@ DROP_HUBS.forEach((hubKey, i) => {
   })
 })
 
+const SEEK_SPOTS = [
+  {
+    hub: 'marinaBay',
+    title: 'Discovery streak bonus — Marina Bay',
+    subtitle: '5 spots found this week around Marina Bay',
+    points: 150,
+    level: 3,
+    progress: 0.83,
+    streakDays: 12,
+    discoveries: 5,
+    bonusText: 'Claim before Sunday midnight',
+  },
+  {
+    hub: 'bugis',
+    title: 'First-drop bonus — Bugis',
+    subtitle: 'Claim your first GeoDrop in a new district',
+    points: 100,
+    level: 1,
+    progress: 0.25,
+    bonusText: 'Claim your first GeoDrop in a new district',
+  },
+  {
+    hub: 'orchard',
+    title: 'Seek Points spot — Orchard Road',
+    subtitle: 'Check in along Orchard Road to earn',
+    points: 75,
+    level: 1,
+    progress: 0.4,
+    discoveries: 2,
+  },
+  {
+    hub: 'raffles',
+    title: 'Seek Points spot — Raffles Place',
+    subtitle: 'Weekday explorer bonus in the CBD',
+    points: 120,
+    level: 2,
+    progress: 0.6,
+    streakDays: 4,
+    contributions: 3,
+  },
+  {
+    hub: 'tiongBahru',
+    title: 'Seek Points spot — Tiong Bahru',
+    subtitle: 'Neighborhood discovery bonus',
+    points: 60,
+    level: 1,
+    progress: 0.15,
+    discoveries: 1,
+  },
+]
+
+SEEK_SPOTS.forEach((spot, i) => {
+  const hub = HUBS[spot.hub]
+  const createdAt = SEED_BASE_TIME - (40 + i) * 86_400_000
+  records.push({
+    id: `sg-seek-${spot.hub.toLowerCase()}`,
+    category: 'seek-points',
+    title: spot.title,
+    subtitle: spot.subtitle,
+    amountText: `${spot.points} pts`,
+    valueText: `Level ${spot.level}`,
+    glyph: 'SP',
+    location: {
+      latitude: Number((hub.latitude + 0.0018).toFixed(6)),
+      longitude: Number((hub.longitude + 0.0014).toFixed(6)),
+    },
+    metadata: {
+      bonusText: spot.bonusText,
+      contributions: spot.contributions,
+      discoveries: spot.discoveries,
+      level: spot.level,
+      points: spot.points,
+      progress: spot.progress,
+      streakDays: spot.streakDays,
+    },
+    creatorWallet: expandWallet('GeoDrop…Seed', `sg-seek-${i}`),
+    createdAt,
+    updatedAt: createdAt,
+    status: 'published',
+  })
+})
+
 const NOTES = [
   {
     id: 'note-sg-marina-spot',
@@ -321,8 +403,8 @@ NOTES.forEach((note, i) => {
 const errors = []
 const counts = {}
 for (const record of records) counts[record.category] = (counts[record.category] || 0) + 1
-if (records.length !== 23) errors.push(`expected 23 records, got ${records.length}`)
-if (counts['spend-spot'] !== 14 || counts.geodrop !== 6 || counts.note !== 3)
+if (records.length !== 28) errors.push(`expected 28 records, got ${records.length}`)
+if (counts['spend-spot'] !== 14 || counts.geodrop !== 6 || counts.note !== 3 || counts['seek-points'] !== 5)
   errors.push(`category counts wrong: ${JSON.stringify(counts)}`)
 if (new Set(records.map((r) => r.id)).size !== records.length) errors.push('duplicate ids')
 for (const record of records) {
@@ -331,7 +413,7 @@ for (const record of records) {
   const { latitude, longitude } = record.location
   if (!(latitude > 1.2 && latitude < 1.45 && longitude > 103.6 && longitude < 104.1))
     errors.push(`${record.id}: outside Singapore bbox`)
-  if (record.category !== 'note') {
+  if (record.category === 'spend-spot' || record.category === 'geodrop') {
     const intel = record.tokenIntel || {}
     for (const field of [
       'coingeckoId',

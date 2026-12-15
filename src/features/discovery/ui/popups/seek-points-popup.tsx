@@ -9,7 +9,14 @@ const SEEK_GREEN = '#4BCC00'
 const SEEK_YELLOW = '#FFD60A'
 
 /** Seek Points popup: an achievement/rewards surface, not a token card. */
-export function SeekPointsPopup({ item }: { item: Extract<DiscoverableItem, { category: 'seek-points' }> }) {
+export function SeekPointsPopup({
+  item,
+  onClaim,
+}: {
+  item: Extract<DiscoverableItem, { category: 'seek-points' }>
+  /** Claim hands off to the Scanner (camera) tab. */
+  onClaim?: () => void
+}) {
   const meta = item.metadata
   const claimed = meta.rewardClaimed === true
 
@@ -47,9 +54,7 @@ export function SeekPointsPopup({ item }: { item: Extract<DiscoverableItem, { ca
               {Math.round(meta.progress * 100)}%
             </Text>
           </View>
-          <View
-            style={{ backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 999, height: 8, overflow: 'hidden' }}
-          >
+          <View style={{ backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 999, height: 8, overflow: 'hidden' }}>
             <View
               style={{
                 backgroundColor: SEEK_GREEN,
@@ -77,8 +82,11 @@ export function SeekPointsPopup({ item }: { item: Extract<DiscoverableItem, { ca
 
       <PopupCTA
         disabled={claimed}
-        label={claimed ? 'Reward claimed' : 'View Rewards'}
-        onPress={() => claimSeekReward(item.id)}
+        label={claimed ? 'Reward claimed' : 'Claim'}
+        onPress={() => {
+          claimSeekReward(item.id)
+          onClaim?.()
+        }}
       />
     </View>
   )

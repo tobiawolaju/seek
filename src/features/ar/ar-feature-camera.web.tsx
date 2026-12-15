@@ -2,7 +2,9 @@ import jsQR from 'jsqr'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 
-import { ArDropPill, findNearestSpot } from '@/features/ar/ar-spot-card'
+import { ArDropPill, findNearestSpot, useDropHoldActive } from '@/features/ar/ar-spot-card'
+import { DropsSelectedSheet } from '@/features/drops/ui/drops-selected-sheet'
+import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
 import { claimGeodrop, useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
 import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import { ArUiHint, ArUiScanFrame } from '@/features/ar/ar-ui-hint'
@@ -43,11 +45,13 @@ export function ArFeatureCamera({
   addressScanMode = false,
   onAddressScanned,
   onPayNowVenue,
+  onSheetOpenChange,
 }: {
   active?: boolean
   /** Wallet Send flow: resolve QR payloads as Solana addresses instead of markers. */
   addressScanMode?: boolean
   onAddressScanned?: (address: string) => void
+  onSheetOpenChange?: (open: boolean) => void
   onPayNowVenue?: (input: {
     mintAddress?: string | null
     recipientWallet: string
@@ -63,6 +67,9 @@ export function ArFeatureCamera({
   const [smoother] = useState(() => new MarkerPoseSmoother())
   const items = useDiscoverableItems()
   const nearest = findNearestSpot(items)
+  const [chatId, setChatId] = useState<string | null>(null)
+  const dropHolding = useDropHoldActive()
+  const chatItem = chatId ? (items.find((item) => item.id === chatId) ?? null) : null
   const nearestIntel = nearest?.tokenIntel
   const spotLabel = useMemo(() => {
     if (!nearest) return undefined
@@ -277,12 +284,23 @@ export function ArFeatureCamera({
         <>
           <ArUiScanFrame visible={!tracking} />
           <CoinGeckoAttribution placement="screen" size="sm" />
-          {addressScanMode ? null : <ArDropPill />}
+          {addressScanMode ? null : <ArDropPill onDropComplete={(id) => setChatId(id)} />}
+          {dropHolding || chatId ?             <HomeUiHeader floating title={chatId ? 'New message' : 'Adding item'} /> : null}
           <ArUiHint
-            text={addressScanMode ? 'Point at a wallet QR code' : tracking ? 'Marker locked' : 'Point at the QR code'}
+            compact={dropHolding}
+            text={
+              addressScanMode
+                ? 'Point at a wallet QR code'
+                : dropHolding
+                  ? 'Point the camera to where you want to add the item'
+                  : tracking
+                    ? 'Marker locked'
+                    : 'Point at the QR code'
+            }
           />
         </>
       )}
+      <DropsSelectedSheet item={chatItem} onClose={() => setChatId(null)} onVisibilityChange={onSheetOpenChange} />
     </View>
   )
 }

@@ -2,7 +2,10 @@ import { Camera, useCameraDevice, useCameraPermission, useOrientation } from 're
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 
-import { ArSpotCard } from '@/features/ar/ar-spot-card'
+import { ArSpotCard, useDropHoldActive } from '@/features/ar/ar-spot-card'
+import { useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
+import { DropsSelectedSheet } from '@/features/drops/ui/drops-selected-sheet'
+import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
 import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import { ArUiHint, ArUiScanFrame } from '@/features/ar/ar-ui-hint'
 import { deviceMotion } from '@/features/ar/marker/device-motion'
@@ -28,12 +31,15 @@ export function ArFeatureCamera({
   onAddressScanned,
   onPayNowVenue,
   onScanComplete,
+  onSheetOpenChange,
   targetGeodropId,
 }: {
   active?: boolean
   /** Wallet Send flow: resolve QR payloads as Solana addresses instead of markers. */
   addressScanMode?: boolean
   onAddressScanned?: (address: string) => void
+  /** Chat sheet open state (3s FAB hold) so the shell can hide the tab bar. */
+  onSheetOpenChange?: (open: boolean) => void
   /** Spend-spot AR card "Pay Now" hands off to the Wallet Send sheet. */
   onPayNowVenue?: (input: {
     mintAddress?: string | null
@@ -48,6 +54,10 @@ export function ArFeatureCamera({
   const device = useCameraDevice('back')
   const { canRequestPermission, hasPermission, requestPermission } = useCameraPermission()
   const [tracking, setTracking] = useState(false)
+  const [chatId, setChatId] = useState<string | null>(null)
+  const dropHolding = useDropHoldActive()
+  const allItems = useDiscoverableItems()
+  const chatItem = chatId ? (allItems.find((item) => item.id === chatId) ?? null) : null
   const [trackingTitle, setTrackingTitle] = useState<string | undefined>(undefined)
   const [showDiagnostics, setShowDiagnostics] = useState(false)
   const [sensorAssist, setSensorAssist] = useState(markerSession.sensorAssistEnabled)
@@ -174,68 +184,75 @@ export function ArFeatureCamera({
   }
 
   return (
-    <Pressable
-      className="flex-1 bg-black"
-      onLayout={(event) => {
-        markerSession.viewSize = {
-          height: event.nativeEvent.layout.height,
-          width: event.nativeEvent.layout.width,
-        }
-      }}
-    >
-      {/* 'compatible' (TextureView) instead of the default SurfaceView ('performance'):
+    <>
+      <Pressable
+        className="flex-1 bg-black"
+        onLayout={(event) => {
+          markerSession.viewSize = {
+            height: event.nativeEvent.layout.height,
+            width: event.nativeEvent.layout.width,
+          }
+        }}
+      >
+        {/* 'compatible' (TextureView) instead of the default SurfaceView ('performance'):
           SurfaceView does not support transforms/layering, so the preview stretched
           during pager swipes and composited poorly under the cube overlay. */}
-      <Camera
-        style={StyleSheet.absoluteFill}
-        device={device}
-        implementationMode="compatible"
-        isActive={active}
-        outputs={[frameOutput]}
-        resizeMode="cover"
-      />
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <MarkerCubeRenderer active={active} getExposure={getSceneExposure} getMarkers={getActiveMarkers} />
-      </View>
-      {__DEV__ && showDiagnostics ? (
-        <MarkerDiagnosticsOverlay
-          assistEnabled={sensorAssist}
-          classifier={markerSession.classifier}
-          onAssistChange={(enabled) => {
-            markerSession.sensorAssistEnabled = enabled
-            setSensorAssist(enabled)
-          }}
-          smoother={getPrimarySmoother()}
-          tracker={deviceMotion}
-        />
-      ) : null}
-      {/* __DEV__ only: long-press anywhere toggles the diagnostics overlay. */}
-      {__DEV__ ? (
-        <Pressable
-          onLongPress={() => {
-            setShowDiagnostics((value) => !value)
-          }}
+        <Camera
           style={StyleSheet.absoluteFill}
+          device={device}
+          implementationMode="compatible"
+          isActive={active}
+          outputs={[frameOutput]}
+          resizeMode="cover"
         />
-      ) : null}
-      <ArUiScanFrame visible={!tracking} />
-      <CoinGeckoAttribution placement="screen" size="sm" />
-      {addressScanMode ? null : <ArSpotCard onPayNowVenue={onPayNowVenue} />}
-      <ArUiHint
-        text={
-          addressScanMode
-            ? 'Point at a wallet QR code'
-            : tracking
-              ? targetGeodropId
-                ? 'Marker locked — claim ready'
-                : trackingTitle
-                  ? `Marker locked · ${trackingTitle}`
-                  : 'Marker locked'
-              : targetGeodropId
-                ? 'Point at the QR code to claim'
-                : 'Point at the QR code'
-        }
-      />
-    </Pressable>
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <MarkerCubeRenderer active={active} getExposure={getSceneExposure} getMarkers={getActiveMarkers} />
+        </View>
+        {__DEV__ && showDiagnostics ? (
+          <MarkerDiagnosticsOverlay
+            assistEnabled={sensorAssist}
+            classifier={markerSession.classifier}
+            onAssistChange={(enabled) => {
+              markerSession.sensorAssistEnabled = enabled
+              setSensorAssist(enabled)
+            }}
+            smoother={getPrimarySmoother()}
+            tracker={deviceMotion}
+          />
+        ) : null}
+        {/* __DEV__ only: long-press anywhere toggles the diagnostics overlay. */}
+        {__DEV__ ? (
+          <Pressable
+            onLongPress={() => {
+              setShowDiagnostics((value) => !value)
+            }}
+            style={StyleSheet.absoluteFill}
+          />
+        ) : null}
+        <ArUiScanFrame visible={!tracking} />
+        <CoinGeckoAttribution placement="screen" size="sm" />
+        {addressScanMode ? null : <ArSpotCard onDropComplete={(id) => setChatId(id)} onPayNowVenue={onPayNowVenue} />}
+        {dropHolding || chatId ?         <HomeUiHeader floating title={chatId ? 'New message' : 'Adding item'} /> : null}
+        <ArUiHint
+          compact={dropHolding}
+          text={
+            addressScanMode
+              ? 'Point at a wallet QR code'
+              : dropHolding
+                ? 'Point the camera to where you want to add the item'
+                : tracking
+                  ? targetGeodropId
+                    ? 'Marker locked — claim ready'
+                    : trackingTitle
+                      ? `Marker locked · ${trackingTitle}`
+                      : 'Marker locked'
+                  : targetGeodropId
+                    ? 'Point at the QR code to claim'
+                    : 'Point at the QR code'
+          }
+        />
+      </Pressable>
+      <DropsSelectedSheet item={chatItem} onClose={() => setChatId(null)} onVisibilityChange={onSheetOpenChange} />
+    </>
   )
 }

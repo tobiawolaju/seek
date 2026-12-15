@@ -8,18 +8,22 @@ export type DropsMapCoords = {
 
 const DEFAULT_COORDS: DropsMapCoords = { latitude: 6.5244, longitude: 3.3792 }
 
-/** Maps unified discoverable items to the marker payload the Leaflet page consumes. */
+/**
+ * Maps unified discoverable items to the marker payload the Leaflet page
+ * consumes. Markers use each item's ABSOLUTE location coordinates (the
+ * `coords` param only seeds the initial map centre), so recentering the
+ * map on the user's GPS never shifts pins.
+ */
 export function toMapMarkers(items: DiscoverableItem[], coords: DropsMapCoords) {
-  const latitude = coords?.latitude ?? DEFAULT_COORDS!.latitude
-  const longitude = coords?.longitude ?? DEFAULT_COORDS!.longitude
+  void coords
   return items.map((item) => ({
     amount: item.amountText,
     category: item.category,
     glyph: item.glyph,
     id: item.id,
     image: item.image,
-    lat: latitude + item.latOffset,
-    lng: longitude + item.lngOffset,
+    lat: item.location.latitude,
+    lng: item.location.longitude,
     subtitle: item.subtitle,
     tint: DISCOVERY_CATEGORIES[item.category].tint,
     title: item.title,
@@ -39,7 +43,12 @@ export function toMapMarkers(items: DiscoverableItem[], coords: DropsMapCoords) 
 export function createDropsMapHtml(
   coords: DropsMapCoords,
   items: DiscoverableItem[],
-  initialState?: { category?: string; query?: string; selectedId?: string | null },
+  initialState?: {
+    category?: string
+    query?: string
+    selectedId?: string | null
+    self?: { latitude: number; longitude: number } | null
+  },
 ) {
   const latitude = coords?.latitude ?? DEFAULT_COORDS!.latitude
   const longitude = coords?.longitude ?? DEFAULT_COORDS!.longitude
@@ -138,6 +147,8 @@ export function createDropsMapHtml(
         width: 36px;
       }
       .wp svg { display: block; height: 19px; width: 19px; }
+      .mk-self { background: rgba(10, 12, 14, 0.95); }
+      .wp-self { background: rgba(10, 12, 14, 0.95); }
     </style>
   </head>
   <body>
@@ -279,16 +290,41 @@ export function createDropsMapHtml(
       // Edge waypoints: per-direction (N/NE/E/SE/S/SW/W/NW) counts of
       // filtered-out-of-view items; tapping pans to the nearest in that side.
       var WP_DEG = { N: 0, NE: 45, E: 90, SE: 135, S: 180, SW: 225, W: 270, NW: 315 };
-      function wpStyle(dir) {
+      var SELF_ICON_SVG =
+        '<svg viewBox="0 0 24 24" fill="#ffffff"><path d="M21 3L3 10.53v.98l6.84 2.65L12.48 21h1.33l2.29-5.64L21 18.03V3z"/></svg>';
+      var selfMarker = null;
+      var selfPos = null;
+      function setSelfMarker(lat, lng) {
+        if (lat === null || lat === undefined || lng === null || lng === undefined || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+          selfPos = null;
+          if (selfMarker) { map.removeLayer(selfMarker); selfMarker = null; }
+          updateWaypoints();
+          return;
+        }
+        selfPos = { lat: lat, lng: lng };
+        if (selfMarker) {
+          selfMarker.setLatLng([lat, lng]);
+        } else {
+          selfMarker = L.marker([lat, lng], {
+            icon: L.divIcon({ className: '', html: '<div class="mk mk-sq mk-self">' + SELF_ICON_SVG + '</div>', iconSize: [36, 36], iconAnchor: [18, 18] }),
+            keyboard: false,
+            zIndexOffset: 1000,
+          }).addTo(map);
+        }
+        updateWaypoints();
+      }
+      window.setSelfPosition = setSelfMarker;
+      function wpStyle(dir, extra) {
+        var o = extra || 0;
         switch (dir) {
-          case 'N': return 'top:10px;left:50%;transform:translateX(-50%);';
-          case 'S': return 'bottom:12px;left:50%;transform:translateX(-50%);';
-          case 'W': return 'left:10px;top:50%;transform:translateY(-50%);';
-          case 'E': return 'right:10px;top:50%;transform:translateY(-50%);';
-          case 'NE': return 'top:10px;right:10px;';
-          case 'NW': return 'top:10px;left:10px;';
-          case 'SE': return 'bottom:12px;right:10px;';
-          default: return 'bottom:12px;left:10px;';
+          case 'N': return 'top:' + (10 + o) + 'px;left:50%;transform:translateX(-50%);';
+          case 'S': return 'bottom:' + (12 + o) + 'px;left:50%;transform:translateX(-50%);';
+          case 'W': return 'left:' + (10 + o) + 'px;top:50%;transform:translateY(-50%);';
+          case 'E': return 'right:' + (10 + o) + 'px;top:50%;transform:translateY(-50%);';
+          case 'NE': return 'top:' + (10 + o) + 'px;right:' + (10 + o) + 'px;';
+          case 'NW': return 'top:' + (10 + o) + 'px;left:' + (10 + o) + 'px;';
+          case 'SE': return 'bottom:' + (12 + o) + 'px;right:' + (10 + o) + 'px;';
+          default: return 'bottom:' + (12 + o) + 'px;left:' + (10 + o) + 'px;';
         }
       }
       function updateWaypoints() {
@@ -314,21 +350,37 @@ export function createDropsMapHtml(
           var dist = dx * dx + dy * dy;
           if (!nearest[dir] || dist < nearest[dir].dist) nearest[dir] = { lat: asset.lat, lng: asset.lng, dist: dist };
         });
+        // Self waypoint: the user's own pink face marker gets its OWN edge
+        // pill (pink, face icon, no count) when it is out of view; an items
+        // pill on the same side shifts inward so they never overlap.
+        var selfDir = null;
+        if (selfPos && !bounds.contains(L.latLng(selfPos.lat, selfPos.lng))) {
+          var sdx = selfPos.lng - center.lng;
+          var sdy = selfPos.lat - center.lat;
+          var sidx = ((Math.round(Math.atan2(sdy, sdx) / (Math.PI / 4)) % 8) + 8) % 8;
+          var candidate = dirs[sidx];
+          if (candidate !== 'S' && candidate !== 'SE' && candidate !== 'SW') selfDir = candidate;
+        }
+
         var html = '';
         Object.keys(counts).forEach(function (dir) {
           html +=
             '<button class="wp" data-dir="' +
             dir +
             '" style="' +
-            wpStyle(dir) +
+            wpStyle(dir, dir === selfDir ? 44 : 0) +
             '"><svg viewBox="0 0 24 24" fill="#ffffff" style="transform:rotate(' +
             WP_DEG[dir] +
             'deg)"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg></button>';
         });
+        if (selfDir) {
+          html += '<button class="wp wp-self" data-dir="__self" style="' + wpStyle(selfDir) + '">' + SELF_ICON_SVG + '</button>';
+        }
         el.innerHTML = html;
         el.querySelectorAll('.wp').forEach(function (btn) {
           btn.addEventListener('click', function () {
-            var t = nearest[btn.getAttribute('data-dir')];
+            var dirName = btn.getAttribute('data-dir');
+            var t = dirName === '__self' ? selfPos : nearest[dirName];
             if (t) map.setView([t.lat, t.lng], Math.max(map.getZoom(), 15), { animate: true });
           });
         });
@@ -378,8 +430,13 @@ export function createDropsMapHtml(
           window.setDiscoverySelection(data.id);
         } else if (data.type === 'discovery-items') {
           window.setDiscoveryItems(data.items);
+        } else if (data.type === 'discovery-self') {
+          window.setSelfPosition(data.lat, data.lng);
         }
       });
+
+      var initialSelf = ${JSON.stringify(initialState?.self ?? null)};
+      if (initialSelf) setSelfMarker(initialSelf.latitude, initialSelf.longitude);
 
       map.whenReady(renderMarkers);
     </script>

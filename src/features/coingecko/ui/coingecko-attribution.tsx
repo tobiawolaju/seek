@@ -25,9 +25,11 @@ export type CoinGeckoAttributionPlacement = 'abovePopup' | 'inline' | 'popup' | 
 export function CoinGeckoAttribution({
   placement = 'screen',
   size = 'md',
+  textColor = 'rgba(255,255,255,0.85)',
 }: {
   placement?: CoinGeckoAttributionPlacement
   size?: 'md' | 'sm'
+  textColor?: string
 }) {
   const insets = useSafeAreaInsets()
   const { height: windowHeight } = useWindowDimensions()
@@ -71,9 +73,7 @@ export function CoinGeckoAttribution({
         style={{ borderRadius: logoSize * 0.05, height: logoSize, width: logoSize }}
         resizeMode="contain"
       />
-      <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: small ? 10 : 12, fontWeight: '600' }}>
-        Data powered by CoinGecko
-      </Text>
+      <Text style={{ color: textColor, fontSize: small ? 10 : 12, fontWeight: '600' }}>Data powered by CoinGecko</Text>
     </Pressable>
   )
 }

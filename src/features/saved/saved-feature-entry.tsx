@@ -30,10 +30,12 @@ const FILTER_EDGE_FADE_STYLE = {
 } as unknown as ViewStyle
 
 export function SavedFeatureEntry({
+  onClaimSeekPoint,
   onPayNowVenue,
   onScanGeodrop,
   onSheetOpenChange,
 }: {
+  onClaimSeekPoint?: () => void
   onPayNowVenue?: (input: {
     mintAddress?: string | null
     recipientWallet: string
@@ -170,6 +172,7 @@ export function SavedFeatureEntry({
       </View>
       <DropsSelectedSheet
         item={selectedItem}
+        onClaimSeekPoint={onClaimSeekPoint}
         onClose={() => setSelectedId(null)}
         onPayNowVenue={onPayNowVenue}
         onScanGeodrop={onScanGeodrop}

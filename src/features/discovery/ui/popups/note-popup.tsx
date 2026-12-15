@@ -3,8 +3,7 @@ import { useState } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View, type LayoutChangeEvent } from 'react-native'
 
 import { truncateWallet, type DiscoverableItem } from '@/features/discovery/data/discoverable-items'
-import { addNoteReply, voteOnNote } from '@/features/discovery/data/discoverable-store'
-import { PressableScale } from '@/features/shell/ui/pressable-scale'
+import { addNoteReply } from '@/features/discovery/data/discoverable-store'
 
 const NOTE_PURPLE = '#9333EA'
 const MAX_COMMENT_LENGTH = 280
@@ -65,30 +64,6 @@ export function NotePopup({
     setDraft('')
   }
 
-  const voteButton = (direction: 'up' | 'down', count: number) => {
-    const active = meta.userVote === direction
-    return (
-      <PressableScale onPress={() => voteOnNote(item.id, direction)}>
-        <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6 }}>
-          <MaterialIcons
-            color={active ? NOTE_PURPLE : 'rgba(255,255,255,0.7)'}
-            name={direction === 'up' ? 'thumb-up' : 'thumb-down'}
-            size={16}
-          />
-          <Text
-            style={{
-              color: active ? NOTE_PURPLE : 'rgba(255,255,255,0.7)',
-              fontSize: 13,
-              fontWeight: active ? '700' : '500',
-            }}
-          >
-            {count}
-          </Text>
-        </View>
-      </PressableScale>
-    )
-  }
-
   return (
     <View style={{ flex: 1, gap: 14 }}>
       {/* Author header */}
@@ -101,14 +76,12 @@ export function NotePopup({
       {/* Message body */}
       <Text style={{ color: '#C084FC', fontSize: 16, lineHeight: 23 }}>{item.title}</Text>
 
-      {/* Location + votes + replies */}
+      {/* Location + replies count */}
       <View style={{ alignItems: 'center', flexDirection: 'row', gap: 18 }}>
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: 5 }}>
           <MaterialIcons color="rgba(255,255,255,0.7)" name="location-on" size={14} />
           <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12 }}>{meta.location}</Text>
         </View>
-        {voteButton('up', meta.upvotes)}
-        {voteButton('down', meta.downvotes)}
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: 5, marginLeft: 'auto' }}>
           <MaterialIcons color="rgba(255,255,255,0.7)" name="forum" size={15} />
           <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12 }}>{item.amountText}</Text>
@@ -135,12 +108,6 @@ export function NotePopup({
                 {truncateWallet(reply.authorWallet)}
               </Text>
               <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11 }}>{reply.timestampText}</Text>
-              {reply.votes !== undefined ? (
-                <View style={{ alignItems: 'center', flexDirection: 'row', gap: 4, marginLeft: 'auto' }}>
-                  <MaterialIcons color="rgba(255,255,255,0.5)" name="thumb-up" size={12} />
-                  <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: 11 }}>{reply.votes}</Text>
-                </View>
-              ) : null}
             </View>
             <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 14, lineHeight: 20 }}>{reply.message}</Text>
           </View>

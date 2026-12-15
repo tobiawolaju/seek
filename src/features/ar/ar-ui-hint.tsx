@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { m3Shape } from '@/features/shell/data-access/material3'
 
-export function ArUiHint({ text }: { text: string }) {
+export function ArUiHint({ compact = false, text }: { compact?: boolean; text: string }) {
   const insets = useSafeAreaInsets()
 
   // Styled and positioned like the wallet connect button: centered bar
@@ -35,7 +35,9 @@ export function ArUiHint({ text }: { text: string }) {
           width: '100%',
         }}
       >
-        <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600', textAlign: 'center' }}>{text}</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: compact ? 12 : 16, fontWeight: '600', textAlign: 'center' }}>
+          {text}
+        </Text>
       </View>
     </View>
   )

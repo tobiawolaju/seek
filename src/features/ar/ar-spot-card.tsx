@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import MaterialIcons from '@expo/vector-icons/MaterialIcons'
+import Svg, { Circle } from 'react-native-svg'
 import { Pressable, Text, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -104,31 +105,136 @@ export function findNearestSpot(items: DiscoverableItem[]): DiscoverableItem | u
     .sort((a, b) => a.latOffset ** 2 + a.lngOffset ** 2 - (b.latOffset ** 2 + b.lngOffset ** 2))[0]
 }
 
-/** "Drop Token Here" pill: places a new GeoDrop at the current spot. */
-export function ArDropPill() {
+/** Shared 3s-hold state so camera hints can react while the FAB is held. */
+let dropHolding = false
+const dropHoldListeners = new Set<() => void>()
+function setDropHolding(value: boolean) {
+  if (dropHolding === value) return
+  dropHolding = value
+  dropHoldListeners.forEach((listener) => listener())
+}
+export function useDropHoldActive(): boolean {
+  return useSyncExternalStore(
+    (callback) => {
+      dropHoldListeners.add(callback)
+      return () => {
+        dropHoldListeners.delete(callback)
+      }
+    },
+    () => dropHolding,
+    () => dropHolding,
+  )
+}
+
+const HOLD_MS = 3000
+const RING_RADIUS = 29
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
+
+/**
+ * "Drop Token Here" FAB: a tap does nothing — press-and-hold for 3s (purple
+ * progress ring around the button's edge) while the hint switches to
+ * "Point the camera…", then a new spot chat is created and opened via
+ * onDropComplete.
+ */
+export function ArDropPill({ onDropComplete }: { onDropComplete?: (id: string) => void }) {
   const insets = useSafeAreaInsets()
+  const { width: windowWidth } = useWindowDimensions()
+  // Match the map FAB's wide-screen position: right edge of the centered
+  // 420px column (+12px padding), not the physical screen edge.
+  const rightOffset = Math.max(12, (windowWidth - 420) / 2 + 12)
+  const [progress, setProgress] = useState(0)
+  const startRef = useRef<number | null>(null)
+  const rafRef = useRef<number | null>(null)
+
+  const cancelHold = useCallback(() => {
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+    rafRef.current = null
+    startRef.current = null
+    setProgress(0)
+    setDropHolding(false)
+  }, [])
+
+  useEffect(
+    () => () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+      setDropHolding(false)
+    },
+    [],
+  )
+
+  function startHold() {
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+    startRef.current = Date.now()
+    setDropHolding(true)
+    const tick = () => {
+      const start = startRef.current
+      if (start === null) return
+      const p = Math.min((Date.now() - start) / HOLD_MS, 1)
+      setProgress(p)
+      if (p >= 1) {
+        rafRef.current = null
+        startRef.current = null
+        setProgress(0)
+        setDropHolding(false)
+        const id = addItem('note')
+        onDropComplete?.(id)
+        return
+      }
+      rafRef.current = requestAnimationFrame(tick)
+    }
+    rafRef.current = requestAnimationFrame(tick)
+  }
+
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => addItem('geodrop')}
+    <View
       style={{
-        alignItems: 'center',
-        backgroundColor: 'rgba(10,12,14,0.95)',
-        borderColor: 'rgba(255,255,255,0.14)',
-        borderRadius: 999,
-        borderWidth: 1,
-        // Mirrors "Leave a message" in the map: 8px above the bottom slot
-        // row (hint bar here at insets.bottom + 82, 58px tall).
+        // 8px above the bottom slot row (hint bar at insets.bottom + 82, 58px tall).
         bottom: insets.bottom + 148,
         height: 58,
-        justifyContent: 'center',
         position: 'absolute',
-        right: 12,
+        right: rightOffset,
         width: 58,
       }}
     >
-      <MaterialIcons color="#FFFFFF" name="add" size={28} />
-    </Pressable>
+      {progress > 0 ? (
+        <Svg
+          height={64}
+          style={{ left: -3, position: 'absolute', top: -3, transform: [{ rotate: '-90deg' }] }}
+          viewBox="0 0 64 64"
+          width={64}
+        >
+          <Circle cx={32} cy={32} fill="none" r={RING_RADIUS} stroke="rgba(255,255,255,0.25)" strokeWidth={3} />
+          <Circle
+            cx={32}
+            cy={32}
+            fill="none"
+            r={RING_RADIUS}
+            stroke="#8E2DE5"
+            strokeDasharray={`${RING_CIRCUMFERENCE}`}
+            strokeDashoffset={RING_CIRCUMFERENCE * (1 - progress)}
+            strokeLinecap="round"
+            strokeWidth={3}
+          />
+        </Svg>
+      ) : null}
+      <Pressable
+        accessibilityLabel="Drop Token Here — hold for 3 seconds"
+        accessibilityRole="button"
+        onPressIn={startHold}
+        onPressOut={cancelHold}
+        style={{
+          alignItems: 'center',
+          backgroundColor: 'rgba(10,12,14,0.95)',
+          borderColor: 'rgba(255,255,255,0.14)',
+          borderRadius: 999,
+          borderWidth: 1,
+          flex: 1,
+          justifyContent: 'center',
+        }}
+      >
+        <MaterialIcons color="#FFFFFF" name="add" size={28} />
+      </Pressable>
+    </View>
   )
 }
 
@@ -148,8 +254,10 @@ function rotateVecByQuat(v: MarkerVec3, q: MarkerQuat): MarkerVec3 {
  * the native counterpart of the web renderer's in-scene label sprite.
  */
 export function ArSpotCard({
+  onDropComplete,
   onPayNowVenue,
 }: {
+  onDropComplete?: (id: string) => void
   onPayNowVenue?: (input: {
     mintAddress?: string | null
     recipientWallet: string
@@ -221,7 +329,7 @@ export function ArSpotCard({
         </View>
       ) : null}
 
-      <ArDropPill />
+      <ArDropPill onDropComplete={onDropComplete} />
     </>
   )
 }

@@ -1,4 +1,5 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons'
+import * as Location from 'expo-location'
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -8,7 +9,7 @@ import {
   DISCOVERY_CATEGORY_ORDER,
   type DiscoverableCategory,
 } from '@/features/discovery/data/discoverable-items'
-import { addItem, maybeDiscoverAround, useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
+import { maybeDiscoverAround, useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
 import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
 import { DropsUiMap } from '@/features/drops/ui/drops-ui-map'
@@ -42,10 +43,12 @@ const FILTER_EDGE_FADE_STYLE = {
  * opening the sheet also hides the tab bar (handled by the shell).
  */
 export function DropsFeatureCreate({
+  onClaimSeekPoint,
   onPayNowVenue,
   onScanGeodrop,
   onSheetOpenChange,
 }: {
+  onClaimSeekPoint?: () => void
   onPayNowVenue?: (input: {
     mintAddress?: string | null
     recipientWallet: string
@@ -61,11 +64,32 @@ export function DropsFeatureCreate({
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [sheetSnap, setSheetSnap] = useState<'peek' | 'full' | null>(null)
-  // "Leave a message": create a fresh note chat and open it directly so
-  // the user types the first message in the chat popup (no picker popup).
-  const handleLeaveMessage = () => {
-    const newNoteId = addItem('note')
-    setSelectedId(newNoteId)
+  const [mapCoords, setMapCoords] = useState<{ latitude: number; longitude: number } | null>(null)
+  const [selfCoords, setSelfCoords] = useState<{ latitude: number; longitude: number } | null>(null)
+
+  // Resolve the user's own position once on mount for the pink self marker
+  // (map center itself stays on the seed area until the FAB is tapped).
+  useEffect(() => {
+    let active = true
+    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+      .then((position) => {
+        if (active) setSelfCoords({ latitude: position.coords.latitude, longitude: position.coords.longitude })
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // Locate-me FAB: recenter the map on the user's current GPS position.
+  const handleLocateMe = () => {
+    void Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High })
+      .then((position) => {
+        const coords = { latitude: position.coords.latitude, longitude: position.coords.longitude }
+        setMapCoords(coords)
+        setSelfCoords(coords)
+      })
+      .catch(() => undefined)
   }
 
   // Circular FAB: width matches its 58px height (see button below).
@@ -99,15 +123,16 @@ export function DropsFeatureCreate({
     <View className="flex-1 bg-black">
       <DropsUiMap
         categoryFilter={categoryFilter}
-        coords={null}
+        coords={mapCoords}
         items={items}
         onCenterChange={(center) => void maybeDiscoverAround(center.latitude, center.longitude)}
         onSelectItem={setSelectedId}
         searchQuery=""
         selectedId={selectedId}
+        selfCoords={selfCoords}
       />
       {/* Fixed CoinGecko attribution, top-left of the map screen. */}
-      <CoinGeckoAttribution placement="screen" size="sm" />
+      <CoinGeckoAttribution placement="screen" size="sm" textColor="#000000" />
       {/* Gradient header shell — shown while a popup is open or partially open. */}
       {sheetSnap === 'peek' ? <HomeUiHeader floating textColor="#000000" title="" /> : null}
 
@@ -130,7 +155,7 @@ export function DropsFeatureCreate({
                 }}
               >
                 <Pressable
-                  onPress={handleLeaveMessage}
+                  onPress={handleLocateMe}
                   style={{
                     alignItems: 'center',
                     backgroundColor: 'rgba(10,12,14,0.95)',
@@ -142,7 +167,7 @@ export function DropsFeatureCreate({
                     width: SLOT_HEIGHT,
                   }}
                 >
-                  <MaterialIcons color="#FFFFFF" name="add" size={28} />
+                  <MaterialIcons color="#FFFFFF" name="near-me" size={24} />
                 </Pressable>
               </View>
               <ScrollView
@@ -196,6 +221,7 @@ export function DropsFeatureCreate({
 
       <DropsSelectedSheet
         item={selectedItem}
+        onClaimSeekPoint={onClaimSeekPoint}
         onClose={() => setSelectedId(null)}
         onPayNowVenue={onPayNowVenue}
         onScanGeodrop={onScanGeodrop}

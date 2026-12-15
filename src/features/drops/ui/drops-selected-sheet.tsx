@@ -34,6 +34,7 @@ const fullHeight = () => Dimensions.get('window').height
  */
 export function DropsSelectedSheet({
   item,
+  onClaimSeekPoint,
   onClose,
   onPayNowVenue,
   onScanGeodrop,
@@ -41,6 +42,8 @@ export function DropsSelectedSheet({
   onVisibilityChange,
 }: {
   item: DiscoverableItem | null
+  /** Seek Points claim hands off to the Scanner (camera) tab. */
+  onClaimSeekPoint?: () => void
   onClose: () => void
   /** Spend-spot "Pay Now" hands off to the Wallet Send sheet. */
   onPayNowVenue?: (input: {
@@ -329,6 +332,7 @@ export function DropsSelectedSheet({
         <View style={{ flex: 1, paddingHorizontal: 20, zIndex: 1 }}>
           <DiscoverableItemDetail
             item={mountedItem}
+            onClaimSeekPoint={onClaimSeekPoint}
             onPayNowVenue={onPayNowVenue}
             onRequestExpand={() => animateTo(fullHeight())}
             onScanGeodrop={onScanGeodrop}

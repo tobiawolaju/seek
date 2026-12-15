@@ -26,11 +26,14 @@ export const DISCOVERY_CATEGORY_ICONS = Object.fromEntries(
  */
 export function DiscoverableItemDetail({
   item,
+  onClaimSeekPoint,
   onPayNowVenue,
   onRequestExpand,
   onScanGeodrop,
 }: {
   item: DiscoverableItem
+  /** Seek Points claim hands off to the Scanner (camera) tab. */
+  onClaimSeekPoint?: () => void
   onPayNowVenue?: (input: {
     mintAddress?: string | null
     recipientWallet: string
@@ -46,7 +49,7 @@ export function DiscoverableItemDetail({
     case 'geodrop':
       return <GeodropPopup item={item} onScanGeodrop={onScanGeodrop} />
     case 'seek-points':
-      return <SeekPointsPopup item={item} />
+      return <SeekPointsPopup item={item} onClaim={onClaimSeekPoint} />
     case 'note':
       return <NotePopup item={item} onRequestExpand={onRequestExpand} />
     case 'sponsored':

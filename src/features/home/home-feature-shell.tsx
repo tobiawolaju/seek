@@ -38,6 +38,11 @@ export function HomeFeatureShell() {
     setActiveIndex(3)
   }
 
+  // Seek Points claim: jump straight to the Scanner (camera) tab.
+  const handleClaimSeekPoint = () => {
+    setActiveIndex(2)
+  }
+
   useEffect(() => {
     const timeout = setTimeout(() => setNavIndex(activeIndex), 140)
     return () => clearTimeout(timeout)
@@ -46,6 +51,7 @@ export function HomeFeatureShell() {
   const pages = [
     <DropsFeatureCreate
       key="create"
+      onClaimSeekPoint={handleClaimSeekPoint}
       onPayNowVenue={handlePayNowVenue}
       onScanGeodrop={(id) => {
         setPendingGeodropId(id)
@@ -55,6 +61,7 @@ export function HomeFeatureShell() {
     />,
     <SavedFeatureEntry
       key="saved"
+      onClaimSeekPoint={handleClaimSeekPoint}
       onPayNowVenue={handlePayNowVenue}
       onScanGeodrop={(id) => {
         setPendingGeodropId(id)
@@ -72,6 +79,7 @@ export function HomeFeatureShell() {
         setActiveIndex(3)
       }}
       onPayNowVenue={handlePayNowVenue}
+      onSheetOpenChange={setMapSheetOpen}
       onScanComplete={(id) => {
         claimGeodrop(id)
         setPendingGeodropId(null)
@@ -100,7 +108,7 @@ export function HomeFeatureShell() {
       <HomeUiTabBar
         activeIndex={navIndex}
         bottomInset={insets.bottom}
-        hidden={mapSheetOpen && (activeIndex === 0 || activeIndex === 1)}
+        hidden={mapSheetOpen && (activeIndex === 0 || activeIndex === 1 || activeIndex === 2)}
         onSelect={setActiveIndex}
         tabs={TABS}
       />
