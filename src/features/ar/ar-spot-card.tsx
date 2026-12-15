@@ -3,7 +3,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import type { DiscoverableItem } from '@/features/discovery/data/discoverable-items'
 import { addItem, claimGeodrop, useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
-import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import { useTokenIntel } from '@/features/discovery/data/use-token-intel'
 
 /**
@@ -63,7 +62,6 @@ function ArSpotCardInner({
           <Text style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11 }}>{intel.ticker}</Text>
         </View>
       ) : null}
-      <CoinGeckoAttribution size="sm" />
       <Pressable
         accessibilityRole="button"
         onPress={

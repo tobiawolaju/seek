@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { ArSpotCard } from '@/features/ar/ar-spot-card'
+import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import { ArUiHint, ArUiScanFrame } from '@/features/ar/ar-ui-hint'
 import { deviceMotion } from '@/features/ar/marker/device-motion'
 import { MarkerCubeRenderer } from '@/features/ar/marker/marker-cube-renderer'
@@ -218,6 +219,7 @@ export function ArFeatureCamera({
         />
       ) : null}
       <ArUiScanFrame visible={!tracking} />
+      <CoinGeckoAttribution placement="screen" size="sm" />
       {addressScanMode ? null : <ArSpotCard onPayNowVenue={onPayNowVenue} />}
       <ArUiHint
         text={

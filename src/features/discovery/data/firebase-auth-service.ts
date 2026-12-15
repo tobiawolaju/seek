@@ -1,4 +1,4 @@
-import { getAuth, signInWithCustomToken, signOut } from '@react-native-firebase/auth'
+import { getAuth, signInAnonymously, signInWithCustomToken, signOut } from '@react-native-firebase/auth'
 
 /**
  * Wallet-verified Firebase authentication.
@@ -13,19 +13,32 @@ import { getAuth, signInWithCustomToken, signOut } from '@react-native-firebase/
  * wallet address. Database rules then trust `auth.uid` only.
  *
  * No Admin credentials ever ship in the app. Until the backend endpoint
- * exists, `signInWithWalletProof` fails loudly with a configuration error.
+ * exists (`EXPO_PUBLIC_WALLET_AUTH_URL` unset), demo mode falls back to
+ * Firebase Anonymous Auth so public reads + optimistic user actions keep
+ * working in the APK without a blocking configuration error; real Solana
+ * transactions still go through MWA signing. Anonymous uids are NOT wallet
+ * addresses — rules that require uid == wallet (record writes) will deny
+ * those remote writes until SIWS custom-token auth is deployed, and the
+ * store keeps the local overlay state regardless.
  */
 
 export type WalletProofSigner = (message: string) => Promise<string>
 
-function authEndpoint(): string {
-  const endpoint = process.env.EXPO_PUBLIC_WALLET_AUTH_URL
-  if (!endpoint) {
-    throw new Error(
-      'Wallet authentication is not configured: set EXPO_PUBLIC_WALLET_AUTH_URL to the backend endpoint that verifies Sign-In-With-Solana signatures and returns a Firebase custom token.',
-    )
+/**
+ * Demo-mode fallback: silently establish an anonymous Firebase session so
+ * RTDB reads/writes are permitted by the deployed rules without a wallet
+ * auth backend. Returns the anonymous uid, or null when unavailable
+ * (e.g. Anonymous Auth provider disabled in the Firebase console).
+ */
+export async function ensureDemoAuth(): Promise<string | null> {
+  const existing = getWalletUid()
+  if (existing) return existing
+  try {
+    await signInAnonymously(getAuth())
+    return getAuth().currentUser?.uid ?? null
+  } catch {
+    return null
   }
-  return endpoint
 }
 
 /**
@@ -41,7 +54,15 @@ export async function signInWithWalletProof({
   signMessage: WalletProofSigner
   walletAddress: string
 }): Promise<string> {
-  const endpoint = authEndpoint()
+  const endpoint = process.env.EXPO_PUBLIC_WALLET_AUTH_URL
+  if (!endpoint) {
+    // No SIWS backend yet (hackathon demo): anonymous fallback, no throw.
+    const demoUid = await ensureDemoAuth()
+    if (demoUid) return demoUid
+    throw new Error(
+      'Wallet authentication is not configured: set EXPO_PUBLIC_WALLET_AUTH_URL (or enable Anonymous Auth in Firebase).',
+    )
+  }
   const signature = await signMessage(message)
   const response = await fetch(endpoint, {
     body: JSON.stringify({ message, signature, walletAddress }),

@@ -1,7 +1,7 @@
 import { get, getDatabase, onValue, ref, remove, serverTimestamp, set, update } from '@react-native-firebase/database'
 
 import type { DiscoverableRecord, NoteReply } from '@/features/discovery/data/discoverable-items'
-import { getWalletUid } from '@/features/discovery/data/firebase-auth-service'
+import { ensureDemoAuth, getWalletUid } from '@/features/discovery/data/firebase-auth-service'
 
 /**
  * Firebase Realtime Database data-access layer for discovery content.
@@ -143,7 +143,11 @@ export async function fetchUserSeekPoints(
   return snapshot.val() as { balance: number; level: number; progress: number; streakDays: number } | null
 }
 
-/** Convenience: the currently authenticated wallet uid, if any. */
+/** Convenience: the currently authenticated wallet uid, if any. Kicks off the anonymous demo fallback when Firebase is configured but nobody is signed in yet. */
 export function currentWalletUid(): string | null {
-  return getWalletUid()
+  const uid = getWalletUid()
+  if (!uid && isFirebaseDiscoveryConfigured()) {
+    void ensureDemoAuth().catch(() => undefined)
+  }
+  return uid
 }

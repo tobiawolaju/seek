@@ -126,6 +126,7 @@ export function createDropsMapHtml(
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
       var map = L.map('map', { zoomControl: false, attributionControl: true }).setView([${latitude}, ${longitude}], 16);
+      map.on('moveend', function () { var c = map.getCenter(); postToParent({ type: 'map-center', lat: c.lat, lng: c.lng }); });
       // Default light OpenStreetMap tiles (no API key needed, no CSS filters).
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',

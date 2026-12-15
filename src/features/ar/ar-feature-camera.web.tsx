@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 
 import { ArSpotCard } from '@/features/ar/ar-spot-card'
+import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import { ArUiHint, ArUiScanFrame } from '@/features/ar/ar-ui-hint'
 import { MarkerCubeRenderer } from '@/features/ar/marker/marker-cube-renderer'
 import { MarkerPoseSmoother, type MarkerPoint } from '@/features/ar/marker/marker-pose'
@@ -240,6 +241,7 @@ export function ArFeatureCamera({
       ) : (
         <>
           <ArUiScanFrame visible={!tracking} />
+          <CoinGeckoAttribution placement="screen" size="sm" />
           {addressScanMode ? null : <ArSpotCard onPayNowVenue={onPayNowVenue} />}
           <ArUiHint
             text={addressScanMode ? 'Point at a wallet QR code' : tracking ? 'Marker locked' : 'Point at the QR code'}

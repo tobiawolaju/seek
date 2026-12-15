@@ -7,10 +7,14 @@ import {
   DISCOVERY_CATEGORY_ORDER,
   type DiscoverableCategory,
 } from '@/features/discovery/data/discoverable-items'
-import { addItem, useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
+import {
+  addItem,
+  maybeDiscoverAround,
+  useDiscoverableItems,
+  useDiscoveryNotice,
+} from '@/features/discovery/data/discoverable-store'
 import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
 import { DropsUiMap } from '@/features/drops/ui/drops-ui-map'
-import { DropsCreationSheet } from '@/features/drops/ui/drops-creation-sheet'
 import { DropsSelectedSheet } from '@/features/drops/ui/drops-selected-sheet'
 
 type CategoryFilter = DiscoverableCategory | 'all'
@@ -52,7 +56,12 @@ export function DropsFeatureCreate({
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [sheetSnap, setSheetSnap] = useState<'peek' | 'full' | null>(null)
-  const [creationVisible, setCreationVisible] = useState(false)
+  // "Leave a message": create a fresh note chat and open it directly so
+  // the user types the first message in the chat popup (no picker popup).
+  const handleLeaveMessage = () => {
+    const newNoteId = addItem('note')
+    setSelectedId(newNoteId)
+  }
 
   // Tab bar is capped at 420px wide; the Add item button is half its width.
   const addItemWidth = Math.min(windowWidth, 420) * 0.5
@@ -76,8 +85,18 @@ export function DropsFeatureCreate({
 
   // Either popup (detail or Add item) hides the tab bar in the shell.
   useEffect(() => {
-    onSheetOpenChange?.(sheetOpen || creationVisible)
-  }, [creationVisible, onSheetOpenChange, sheetOpen])
+    onSheetOpenChange?.(sheetOpen)
+  }, [onSheetOpenChange, sheetOpen])
+
+  // Auto-discovery toast: shown briefly when the proxy generates new pins.
+  const discoveryNotice = useDiscoveryNotice()
+  const [noticeVisible, setNoticeVisible] = useState(false)
+  useEffect(() => {
+    if (!discoveryNotice) return
+    setNoticeVisible(true)
+    const timeout = setTimeout(() => setNoticeVisible(false), 4000)
+    return () => clearTimeout(timeout)
+  }, [discoveryNotice])
 
   return (
     <View className="flex-1 bg-black">
@@ -85,14 +104,38 @@ export function DropsFeatureCreate({
         categoryFilter={categoryFilter}
         coords={null}
         items={items}
+        onCenterChange={(center) => void maybeDiscoverAround(center.latitude, center.longitude)}
         onSelectItem={setSelectedId}
         searchQuery=""
         selectedId={selectedId}
       />
+      {noticeVisible && discoveryNotice ? (
+        <View
+          pointerEvents="none"
+          style={{
+            alignItems: 'center',
+            left: 0,
+            position: 'absolute',
+            right: 0,
+            top: insets.top + 64,
+          }}
+        >
+          <View
+            style={{
+              backgroundColor: 'rgba(10,12,14,0.92)',
+              borderRadius: 999,
+              paddingHorizontal: 14,
+              paddingVertical: 8,
+            }}
+          >
+            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '600' }}>{discoveryNotice.message}</Text>
+          </View>
+        </View>
+      ) : null}
       {/* Gradient header shell — shown while a popup is open or partially open. */}
-      {sheetSnap === 'peek' || creationVisible ? <HomeUiHeader floating textColor="#000000" title="" /> : null}
+      {sheetSnap === 'peek' ? <HomeUiHeader floating textColor="#000000" title="" /> : null}
 
-      {!sheetOpen && !creationVisible ? (
+      {!sheetOpen ? (
         <>
           {/* Category filters in the floating bottom slot. */}
           <View
@@ -111,10 +154,10 @@ export function DropsFeatureCreate({
                 }}
               >
                 <Pressable
-                  onPress={() => setCreationVisible(true)}
+                  onPress={handleLeaveMessage}
                   style={{
                     alignItems: 'center',
-                    backgroundColor: '#FFFFFF',
+                    backgroundColor: 'rgba(10,12,14,0.95)',
                     borderColor: 'rgba(255,255,255,0.14)',
                     borderRadius: 999,
                     borderWidth: 1,
@@ -123,7 +166,7 @@ export function DropsFeatureCreate({
                     width: addItemWidth,
                   }}
                 >
-                  <Text style={{ color: '#000000', fontSize: 15, fontWeight: '600' }}>+ Add item</Text>
+                  <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '600' }}>Leave a message</Text>
                 </Pressable>
               </View>
               <ScrollView
@@ -175,16 +218,6 @@ export function DropsFeatureCreate({
         onSnapChange={setSheetSnap}
         onVisibilityChange={handleSheetVisibility}
       />
-
-      {creationVisible ? (
-        <DropsCreationSheet
-          onClose={() => setCreationVisible(false)}
-          onPick={(category) => {
-            addItem(category)
-            setCreationVisible(false)
-          }}
-        />
-      ) : null}
     </View>
   )
 }

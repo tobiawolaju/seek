@@ -1,0 +1,40 @@
+{
+  "project_info": {
+    "project_number": "460097846447",
+    "firebase_url": "https://seek-b41d7-default-rtdb.firebaseio.com",
+    "project_id": "seek-b41d7",
+    "storage_bucket": "seek-b41d7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:460097846447:android:84a799438a5b4a1505285a",
+        "android_client_info": {
+          "package_name": "com.seek.seek"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "460097846447-l88jeu73knic65k77ej428dufhe0u17b.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC92mq65xkMtWLI8LFvLNOMSGoq0sxCEBE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "460097846447-l88jeu73knic65k77ej428dufhe0u17b.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

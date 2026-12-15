@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { ShellUiActionButton } from '@/features/shell/ui/shell-ui-action-button'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
@@ -175,6 +176,8 @@ export function WalletFeatureEntry({
 
   return (
     <View className="flex-1">
+      {/* USD balance + token prices here are CoinGecko-sourced (fixed top-left). */}
+      <CoinGeckoAttribution placement="screen" size="sm" />
       <ShellUiPage contentContainerClassName="pb-40">
         <WalletFeatureConnected account={account} />
       </ShellUiPage>

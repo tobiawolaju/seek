@@ -61,9 +61,9 @@ export function DropsCreationSheet({
         <View style={{ alignItems: 'center', paddingBottom: 10 }}>
           <View style={{ backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 999, height: 4, width: 36 }} />
         </View>
-        <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>Add item</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>New message</Text>
         <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14, paddingBottom: 12 }}>
-          Notes are the only thing you can post — spend spots and drops come from verified creators.
+          Leave a message at this spot — notes are the only thing you can post.
         </Text>
         <View style={{ gap: 12 }}>
           {CREATABLE_CATEGORIES.map((category) => {

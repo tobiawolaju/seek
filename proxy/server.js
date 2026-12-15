@@ -6,6 +6,10 @@
 // folder); set COINGECKO_API_KEY as a Render env var (secret, never synced
 // into the repo).
 
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
 import express from 'express'
 
 const PORT = process.env.PORT || 3000
@@ -29,11 +33,12 @@ const ALLOWED_ROUTES = [
 
 const app = express()
 app.disable('x-powered-by')
+app.use(express.json({ limit: '16kb' }))
 
 // CORS (mobile apps don't need it, but the web preview does).
 app.use((req, res, next) => {
   res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGIN)
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS')
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type')
   if (req.method === 'OPTIONS') return res.status(204).end()
   next()
@@ -133,18 +138,37 @@ app.get('/api/token-intel', rateLimit, async (req, res) => {
     const livePriceUsd = market.current_price?.usd ?? (attrs.price_usd ? Number(attrs.price_usd) : null)
     const priceChange24h = market.price_change_percentage_24h ?? null
     const volume24hUsd = market.total_volume?.usd ?? (attrs.volume_usd?.h24 ? Number(attrs.volume_usd.h24) : null)
-    const tx24h = attrs.transactions?.h24
+    const onchainVolume24hUsd = attrs.volume_usd?.h24 ? Number(attrs.volume_usd.h24) : null
+    // Real onchain token shape: no tx/liquidity fields there — liquidity is
+    // total_reserve_in_usd and tx counts live on the top pool's attributes.
+    const liquidityUsd = attrs.liquidity_usd
+      ? Number(attrs.liquidity_usd)
+      : attrs.total_reserve_in_usd
+        ? Number(attrs.total_reserve_in_usd)
+        : null
+    const topPoolRef = onchain?.data?.relationships?.top_pools?.data?.[0]?.id
+    const topPoolId = typeof topPoolRef === 'string' ? topPoolRef.replace(/^solana_/, '') : null
+    const pool = topPoolId
+      ? await fetchCoinGecko(`/onchain/networks/solana/pools/${topPoolId}`).catch(() => null)
+      : null
+    const poolAttrs = pool?.data?.attributes || {}
+    const tx24h = poolAttrs.transactions?.h24 || attrs.transactions?.h24
     const transactions24h =
       tx24h && (typeof tx24h.buys === 'number' || typeof tx24h.sells === 'number')
         ? (tx24h.buys || 0) + (tx24h.sells || 0)
         : null
-    const liquidityUsd = attrs.liquidity_usd ? Number(attrs.liquidity_usd) : null
 
+    // Real top_holders shape: data.attributes.holders[] with percentage strings (e.g. "10.6207").
+    const holderRows = Array.isArray(holders?.data?.attributes?.holders)
+      ? holders.data.attributes.holders
+      : Array.isArray(holders?.data)
+        ? holders.data.map((holder) => holder?.attributes ?? holder)
+        : []
     let top10HolderConcentration = null
-    if (Array.isArray(holders?.data)) {
+    if (holderRows.length > 0) {
       let sum = 0
-      for (const holder of holders.data.slice(0, 10)) {
-        const pct = Number(holder?.attributes?.percentage ?? 0)
+      for (const holder of holderRows.slice(0, 10)) {
+        const pct = Number(holder?.percentage ?? 0)
         sum += pct > 1 ? pct / 100 : pct
       }
       top10HolderConcentration = Math.round(clamp(sum, 0, 1) * 1000) / 1000
@@ -154,7 +178,10 @@ app.get('/api/token-intel', rateLimit, async (req, res) => {
     const txScore = transactions24h ? clamp((Math.log10(transactions24h + 1) - 3) / 3.5, 0, 1) : 0.15
     const starRating = round1(clamp(1 + 4 * (0.6 * volumeScore + 0.4 * txScore), 1, 5))
 
-    const ratio = liquidityUsd && volume24hUsd ? volume24hUsd / liquidityUsd : null
+    // Wash/recycling ratio compares like-for-like DEX volume vs DEX liquidity
+    // when onchain volume exists, else falls back to global market volume.
+    const ratioVolume = onchainVolume24hUsd ?? volume24hUsd
+    const ratio = liquidityUsd && ratioVolume ? ratioVolume / liquidityUsd : null
     let auditScore = 100
     if (ratio !== null) {
       if (ratio > 10) auditScore -= 30
@@ -210,6 +237,463 @@ app.get('/api/token-intel', rateLimit, async (req, res) => {
   } catch (error) {
     res.status(502).json({ error: 'token intel fetch failed', detail: String(error?.message || error) })
   }
+})
+
+// ---------------------------------------------------------------------------
+// Solana analytics (canonical markets + trending pools) and the dynamic
+// 2km-radius map worker. Deterministic scoring only — no LLM.
+// ---------------------------------------------------------------------------
+
+const CANONICAL_TOKENS = [
+  { coingeckoId: 'solana', mintAddress: 'So11111111111111111111111111111111111111112', ticker: 'SOL' },
+  { coingeckoId: 'usd-coin', mintAddress: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', ticker: 'USDC' },
+  { coingeckoId: 'bonk', mintAddress: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', ticker: 'BONK' },
+  { coingeckoId: 'jupiter-exchange-solana', mintAddress: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN', ticker: 'JUP' },
+  { coingeckoId: 'paypal-usd', mintAddress: '2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo', ticker: 'PYUSD' },
+  { coingeckoId: 'pyth-network', mintAddress: null, ticker: 'PYTH' },
+  { coingeckoId: 'raydium', mintAddress: null, ticker: 'RAY' },
+  { coingeckoId: 'jito-governance-token', mintAddress: null, ticker: 'JTO' },
+  { coingeckoId: 'render-token', mintAddress: null, ticker: 'RENDER' },
+  { coingeckoId: 'helium', mintAddress: null, ticker: 'HNT' },
+]
+
+let analyticsCache = null
+const radiusGridCache = new Map()
+
+function momentumLabel(change) {
+  if (change === null || change === undefined) return 'Unknown'
+  if (change >= 10) return 'Surging'
+  if (change >= 3) return 'Hot'
+  if (change > 0) return 'Gaining'
+  if (change >= -3) return 'Steady'
+  if (change >= -10) return 'Cooling'
+  return 'Sliding'
+}
+
+function scoreToken({
+  volume24hUsd,
+  transactions24h,
+  liquidityUsd,
+  onchainVolume24hUsd,
+  buys,
+  sells,
+  top10HolderConcentration,
+}) {
+  const volumeScore = volume24hUsd ? clamp((Math.log10(volume24hUsd + 1) - 4) / 5, 0, 1) : 0.15
+  const txScore = transactions24h ? clamp((Math.log10(transactions24h + 1) - 3) / 3.5, 0, 1) : 0.15
+  const starRating = round1(clamp(1 + 4 * (0.6 * volumeScore + 0.4 * txScore), 1, 5))
+  const ratioVolume = onchainVolume24hUsd ?? volume24hUsd
+  const ratio = liquidityUsd && ratioVolume ? ratioVolume / liquidityUsd : null
+  let auditScore = 100
+  if (ratio !== null) {
+    if (ratio > 10) auditScore -= 30
+    else if (ratio > 5) auditScore -= 20
+    else if (ratio > 2) auditScore -= 10
+    else if (ratio > 1.5) auditScore -= 5
+  }
+  if (typeof buys === 'number' && typeof sells === 'number' && buys + sells > 0) {
+    const asymmetry = Math.abs(buys - sells) / (buys + sells)
+    if (asymmetry > 0.6) auditScore -= 10
+    else if (asymmetry > 0.4) auditScore -= 5
+  }
+  if (top10HolderConcentration !== null && top10HolderConcentration !== undefined) {
+    if (top10HolderConcentration > 0.5) auditScore -= 25
+    else if (top10HolderConcentration > 0.35) auditScore -= 15
+    else if (top10HolderConcentration > 0.2) auditScore -= 8
+  }
+  auditScore = Math.round(clamp(auditScore, 0, 100))
+  let recyclingRisk
+  if (ratio === null && (top10HolderConcentration === null || top10HolderConcentration === undefined)) {
+    recyclingRisk = 'Moderate · Watch volume'
+  } else if (ratio > 5 || (ratio > 2 && top10HolderConcentration > 0.35)) {
+    recyclingRisk = 'High · Recycled/Thin liquidity'
+  } else if (ratio > 1.5 || top10HolderConcentration > 0.25) {
+    recyclingRisk = 'Moderate · Watch volume'
+  } else {
+    recyclingRisk = 'Low · Organic'
+  }
+  return { starRating, auditScore, recyclingRisk }
+}
+
+function summaryFromCoin(coin) {
+  const categories = (coin?.categories || []).filter(Boolean).slice(0, 3)
+  const description = firstSentence(stripHtml(coin?.description?.en || ''))
+  return [categories.length ? `${categories.join(' · ')}.` : '', description].filter(Boolean).join(' ').trim() || null
+}
+
+async function buildSolanaAnalytics() {
+  if (analyticsCache && Date.now() - analyticsCache.at < 60_000) {
+    return { ...analyticsCache.body, cached: true }
+  }
+  if (!API_KEY) throw new Error('COINGECKO_API_KEY is not configured on the server')
+
+  const ids = CANONICAL_TOKENS.map((token) => token.coingeckoId).join(',')
+  const [markets, trending] = await Promise.all([
+    fetchCoinGecko(`/coins/markets?vs_currency=usd&ids=${ids}&sparkline=false&price_change_percentage=24h`),
+    fetchCoinGecko('/onchain/networks/solana/trending_pools?include=base_token,dex&duration=24h').catch(() => null),
+  ])
+  const marketsById = new Map((Array.isArray(markets) ? markets : []).map((row) => [row.id, row]))
+
+  const canonical = await Promise.all(
+    CANONICAL_TOKENS.map(async (token) => {
+      const row = marketsById.get(token.coingeckoId)
+      if (!row) return null
+      const base = {
+        coingeckoId: token.coingeckoId,
+        mintAddress: token.mintAddress,
+        ticker: (row.symbol || token.ticker).toUpperCase(),
+        name: row.name || token.ticker,
+        image: row.image || null,
+        livePriceUsd: row.current_price ?? null,
+        priceChange24h: row.price_change_percentage_24h ?? null,
+        volume24hUsd: row.total_volume ?? null,
+        marketCapUsd: row.market_cap ?? null,
+        transactions24h: null,
+        liquidityUsd: null,
+        top10HolderConcentration: null,
+        coingeckoSummary: null,
+      }
+      if (!token.mintAddress) {
+        return {
+          ...base,
+          ...scoreToken({ volume24hUsd: base.volume24hUsd }),
+          momentumLabel: momentumLabel(base.priceChange24h),
+        }
+      }
+      const [coin, onchain, holders] = await Promise.all([
+        fetchCoinGecko(`/coins/${token.coingeckoId}`).catch(() => null),
+        fetchCoinGecko(`/onchain/networks/solana/tokens/${token.mintAddress}`).catch(() => null),
+        fetchCoinGecko(`/onchain/networks/solana/tokens/${token.mintAddress}/top_holders?limit=10`).catch(() => null),
+      ])
+      const attrs = onchain?.data?.attributes || {}
+      const topPoolRef = onchain?.data?.relationships?.top_pools?.data?.[0]?.id
+      const topPoolId = typeof topPoolRef === 'string' ? topPoolRef.replace(/^solana_/, '') : null
+      const pool = topPoolId
+        ? await fetchCoinGecko(`/onchain/networks/solana/pools/${topPoolId}`).catch(() => null)
+        : null
+      const poolAttrs = pool?.data?.attributes || {}
+      const tx24h = poolAttrs.transactions?.h24 || null
+      const buys = typeof tx24h?.buys === 'number' ? tx24h.buys : null
+      const sells = typeof tx24h?.sells === 'number' ? tx24h.sells : null
+      const liquidityUsd = attrs.total_reserve_in_usd ? Number(attrs.total_reserve_in_usd) : null
+      const onchainVolume24hUsd = attrs.volume_usd?.h24 ? Number(attrs.volume_usd.h24) : null
+      const holderRows = Array.isArray(holders?.data?.attributes?.holders) ? holders.data.attributes.holders : []
+      let top10HolderConcentration = null
+      if (holderRows.length > 0) {
+        let sum = 0
+        for (const holder of holderRows.slice(0, 10)) {
+          const pct = Number(holder?.percentage ?? 0)
+          sum += pct > 1 ? pct / 100 : pct
+        }
+        top10HolderConcentration = Math.round(clamp(sum, 0, 1) * 1000) / 1000
+      }
+      const transactions24h = buys !== null && sells !== null ? buys + sells : null
+      return {
+        ...base,
+        livePriceUsd: base.livePriceUsd ?? (attrs.price_usd ? Number(attrs.price_usd) : null),
+        transactions24h,
+        liquidityUsd,
+        top10HolderConcentration,
+        coingeckoSummary: summaryFromCoin(coin),
+        ...scoreToken({
+          volume24hUsd: base.volume24hUsd,
+          transactions24h,
+          liquidityUsd,
+          onchainVolume24hUsd,
+          buys,
+          sells,
+          top10HolderConcentration,
+        }),
+        momentumLabel: momentumLabel(base.priceChange24h),
+      }
+    }),
+  )
+
+  const includedById = new Map()
+  for (const item of trending?.included || []) includedById.set(item.id, item)
+  const trendingPools = []
+  const trendingTokens = []
+  for (const pool of (trending?.data || []).slice(0, 10)) {
+    const attrs = pool?.attributes || {}
+    const baseRef = pool?.relationships?.base_token?.data?.id
+    const included = baseRef ? includedById.get(baseRef) : null
+    const baseAttrs = included?.attributes || {}
+    const tx24h = attrs.transactions?.h24 || {}
+    const buys = typeof tx24h.buys === 'number' ? tx24h.buys : null
+    const sells = typeof tx24h.sells === 'number' ? tx24h.sells : null
+    const transactions24h = buys !== null && sells !== null ? buys + sells : null
+    const volume24hUsd = attrs.volume_usd?.h24 ? Number(attrs.volume_usd.h24) : null
+    const liquidityUsd = attrs.reserve_in_usd ? Number(attrs.reserve_in_usd) : null
+    const priceChange24h = attrs.price_change_percentage?.h24 ? Number(attrs.price_change_percentage.h24) : null
+    const livePriceUsd = attrs.base_token_price_usd ? Number(attrs.base_token_price_usd) : null
+    trendingPools.push({
+      poolAddress: attrs.address || null,
+      name: attrs.name || null,
+      volume24hUsd,
+      reserveUsd: liquidityUsd,
+      transactions24h,
+      priceChange24h,
+      baseToken: { symbol: baseAttrs.symbol || null, mintAddress: baseAttrs.address || null },
+    })
+    if (baseAttrs.address) {
+      trendingTokens.push({
+        coingeckoId: baseAttrs.coingecko_coin_id || null,
+        mintAddress: baseAttrs.address,
+        ticker: (baseAttrs.symbol || '').toUpperCase() || null,
+        name: baseAttrs.name || attrs.name || null,
+        image: baseAttrs.image_url || null,
+        livePriceUsd,
+        priceChange24h,
+        volume24hUsd,
+        marketCapUsd: attrs.market_cap_usd ? Number(attrs.market_cap_usd) : null,
+        transactions24h,
+        liquidityUsd,
+        top10HolderConcentration: null,
+        coingeckoSummary: null,
+        ...scoreToken({ volume24hUsd, transactions24h, liquidityUsd, buys, sells, top10HolderConcentration: null }),
+        momentumLabel: momentumLabel(priceChange24h),
+        source: 'trending_pool',
+      })
+    }
+  }
+
+  const seen = new Set()
+  const tokens = []
+  for (const token of [...canonical.filter(Boolean), ...trendingTokens]) {
+    const key = token.mintAddress || token.coingeckoId
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    tokens.push(token)
+  }
+
+  const body = {
+    generatedAt: new Date().toISOString(),
+    tokens,
+    trendingPools: trendingPools.slice(0, 5),
+  }
+  analyticsCache = { at: Date.now(), body }
+  return { ...body, cached: false }
+}
+
+app.get('/api/coingecko/solana-analytics', rateLimit, async (_req, res) => {
+  try {
+    res.json(await buildSolanaAnalytics())
+  } catch (error) {
+    res.status(502).json({ error: 'solana analytics fetch failed', detail: String(error?.message || error) })
+  }
+})
+
+function resolveFirebaseUrl() {
+  if (process.env.FIREBASE_DATABASE_URL) return process.env.FIREBASE_DATABASE_URL.replace(/\/$/, '')
+  try {
+    const path =
+      process.env.FIREBASE_GOOGLE_SERVICES_PATH ||
+      fileURLToPath(new URL('../firebase/google-services.json', import.meta.url))
+    const parsed = JSON.parse(readFileSync(path, 'utf8'))
+    return parsed?.project_info?.firebase_url?.replace(/\/$/, '') || null
+  } catch {
+    return null
+  }
+}
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const toRad = (deg) => (deg * Math.PI) / 180
+  const dLat = toRad(lat2 - lat1)
+  const dLng = toRad(lng2 - lng1)
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+function pseudoWallet(id) {
+  const bytes = createHash('sha256').update(id).digest()
+  let wallet = ''
+  for (let i = 0; i < 44; i++) wallet += BASE58_ALPHABET[bytes[i % bytes.length] % BASE58_ALPHABET.length]
+  return wallet
+}
+
+const VENUE_TEMPLATES = [
+  { name: 'Specialty Coffee Bar', venueType: 'Coffee Bar', acceptedFor: ['Specialty Coffee', 'Pastries'] },
+  { name: 'Co-working Space', venueType: 'Co-working', acceptedFor: ['Day Pass', 'Meeting Room'] },
+  { name: 'Street Food Stall', venueType: 'Street Food', acceptedFor: ['Street Food', 'Drinks'] },
+  { name: 'Retail Store', venueType: 'Retail', acceptedFor: ['Retail Goods', 'Accessories'] },
+  { name: 'Transit & Event Pass Kiosk', venueType: 'Transit Kiosk', acceptedFor: ['Event Pass', 'Transit Fare'] },
+  { name: 'Bistro & Bakery', venueType: 'Bistro', acceptedFor: ['Meals', 'Baked Goods'] },
+]
+const INDOOR_FLOORS = [
+  'Ground Floor · Counter',
+  '1st Floor · Entrance',
+  'Street Level · Stall',
+  'Underground · Concourse',
+]
+
+app.post('/api/map/ensure-radius', rateLimit, async (req, res) => {
+  const latitude = Number(req.body?.latitude)
+  const longitude = Number(req.body?.longitude)
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    return res.status(400).json({ error: 'valid latitude/longitude are required' })
+  }
+  const radiusKm = clamp(Number(req.body?.radiusKm) || 2, 0.5, 10)
+  const count = clamp(Math.round(Number(req.body?.count) || 5), 1, 20)
+  const gridKey = `${latitude.toFixed(2)}_${longitude.toFixed(2)}`
+
+  const cachedGrid = radiusGridCache.get(gridKey)
+  if (cachedGrid && Date.now() - cachedGrid.at < 60_000 && !req.body?.force) {
+    return res.json({ generated: 0, existingCount: cachedGrid.existingCount, items: [], gridKey, cached: true })
+  }
+
+  const firebaseUrl = resolveFirebaseUrl()
+  let existingCount = 0
+  if (firebaseUrl) {
+    try {
+      const response = await fetch(`${firebaseUrl}/discoverables.json`)
+      if (response.ok) {
+        const data = await response.json()
+        for (const record of Object.values(data || {})) {
+          if (!record || record.status === 'archived') continue
+          if (record.category !== 'spend-spot' && record.category !== 'geodrop') continue
+          const loc = record.location || {}
+          if (
+            typeof loc.latitude === 'number' &&
+            typeof loc.longitude === 'number' &&
+            haversineKm(latitude, longitude, loc.latitude, loc.longitude) <= radiusKm
+          ) {
+            existingCount++
+          }
+        }
+      }
+    } catch {
+      // Read failures fall through to generation; persistence reports its own status.
+    }
+  }
+
+  radiusGridCache.set(gridKey, { at: Date.now(), existingCount })
+
+  if (existingCount >= 4 && count <= existingCount) {
+    return res.json({ generated: 0, existingCount, items: [], gridKey, cached: false })
+  }
+  const toGenerate = existingCount >= 4 ? Math.min(count - existingCount, 20) : count
+
+  let analytics
+  try {
+    analytics = await buildSolanaAnalytics()
+  } catch (error) {
+    return res
+      .status(502)
+      .json({ error: 'analytics unavailable for generation', detail: String(error?.message || error) })
+  }
+  const tokens = analytics.tokens || []
+  if (tokens.length === 0) return res.status(502).json({ error: 'no live tokens available for generation' })
+
+  const now = Date.now()
+  const items = []
+  for (let i = 0; i < toGenerate; i++) {
+    const token = tokens[i % tokens.length]
+    const isGeodrop = i % 3 === 2
+    const venue = VENUE_TEMPLATES[i % VENUE_TEMPLATES.length]
+    const bearing = (i * 137.5 + (now % 360)) * (Math.PI / 180)
+    const distanceKm = 0.15 + (((i * 37) % 100) / 100) * (radiusKm - 0.15)
+    const dLat = (distanceKm * 1000 * Math.cos(bearing)) / 111_320
+    const dLng = (distanceKm * 1000 * Math.sin(bearing)) / (111_320 * Math.cos((latitude * Math.PI) / 180))
+    const id = `gen-${latitude.toFixed(3)}-${longitude.toFixed(3)}-${now.toString(36)}-${i}`
+    const creatorWallet = pseudoWallet(id)
+    const tokenIntel = {
+      coingeckoId: token.coingeckoId,
+      mintAddress: token.mintAddress,
+      ticker: token.ticker,
+      coingeckoSummary: token.coingeckoSummary,
+      starRating: token.starRating,
+      auditScore: token.auditScore,
+      recyclingRisk: token.recyclingRisk,
+      livePriceUsd: token.livePriceUsd,
+      priceChange24h: token.priceChange24h,
+    }
+    const record = isGeodrop
+      ? {
+          id,
+          category: 'geodrop',
+          title: `${token.ticker} drop nearby`,
+          subtitle: `Live ${token.ticker} drop · $${token.livePriceUsd ?? '—'}`,
+          badge: 'Live drop',
+          amountText: `${token.ticker} drop`,
+          valueText: token.livePriceUsd ? `$${token.livePriceUsd}` : 'Live',
+          glyph: token.ticker,
+          location: {
+            latitude: Number((latitude + dLat).toFixed(6)),
+            longitude: Number((longitude + dLng).toFixed(6)),
+          },
+          tokenIntel: { ...tokenIntel, acceptedFor: ['Token Drop Claim'], buildingName: 'GeoDrop point' },
+          metadata: {
+            kind: 'gps',
+            creatorWallet,
+            claimStatus: 'available',
+            expiresText: 'Expires in 7d',
+            unlockText: 'Open to claim',
+          },
+          creatorWallet,
+          createdAt: now,
+          updatedAt: now,
+          expiresAt: now + 7 * 86_400_000,
+          status: 'published',
+        }
+      : {
+          id,
+          category: 'spend-spot',
+          title: `${venue.name} — pay in ${token.ticker}`,
+          subtitle: `${venue.venueType} · ${token.ticker} accepted`,
+          badge: `Spend ${token.ticker}`,
+          amountText: `Pay ${token.ticker}`,
+          valueText: token.livePriceUsd ? `$${token.livePriceUsd}` : token.ticker,
+          glyph: token.ticker,
+          location: {
+            latitude: Number((latitude + dLat).toFixed(6)),
+            longitude: Number((longitude + dLng).toFixed(6)),
+          },
+          tokenIntel: {
+            ...tokenIntel,
+            acceptedFor: venue.acceptedFor,
+            buildingName: venue.name,
+            indoorFloor: INDOOR_FLOORS[i % INDOOR_FLOORS.length],
+          },
+          metadata: {
+            description: `${venue.name} accepting ${token.ticker} for ${venue.acceptedFor.join(', ').toLowerCase()}. Live ${token.ticker} intel via CoinGecko.`,
+            venueType: venue.venueType,
+          },
+          creatorWallet,
+          createdAt: now,
+          updatedAt: now,
+          status: 'published',
+        }
+    items.push(record)
+  }
+
+  let persistedCount = 0
+  let persistError = null
+  if (firebaseUrl) {
+    for (const item of items) {
+      try {
+        const response = await fetch(`${firebaseUrl}/discoverables/${item.id}.json`, {
+          body: JSON.stringify(item),
+          headers: { 'Content-Type': 'application/json' },
+          method: 'PUT',
+        })
+        if (response.ok) persistedCount++
+        else if (!persistError) persistError = `HTTP ${response.status}`
+      } catch (error) {
+        if (!persistError) persistError = String(error?.message || error)
+      }
+    }
+  }
+
+  radiusGridCache.set(gridKey, { at: Date.now(), existingCount: existingCount + persistedCount })
+  res.json({ generated: items.length, existingCount, persistedCount, persistError, items, gridKey })
 })
 
 app.use('/api/v3', rateLimit, async (req, res) => {

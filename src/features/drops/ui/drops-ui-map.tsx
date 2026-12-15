@@ -16,6 +16,8 @@ export type DropsUiMapProps = {
   selectedId: string | null
   /** Called with the tapped marker id, or null when the map background is tapped. */
   onSelectItem: (id: string | null) => void
+  /** Called when the map center settles after pan/zoom (radius auto-discovery). */
+  onCenterChange?: (center: { latitude: number; longitude: number }) => void
 }
 
 /**
@@ -26,6 +28,7 @@ export function DropsUiMap({
   categoryFilter,
   coords,
   items,
+  onCenterChange,
   onSelectItem,
   searchQuery,
   selectedId,
@@ -83,9 +86,17 @@ export function DropsUiMap({
         }}
         onMessage={(event: WebViewMessageEvent) => {
           try {
-            const data = JSON.parse(event.nativeEvent.data) as { id?: string; type?: string }
+            const data = JSON.parse(event.nativeEvent.data) as {
+              id?: string
+              lat?: number
+              lng?: number
+              type?: string
+            }
             if (data.type === 'select' && data.id) onSelectItem(data.id)
             if (data.type === 'background') onSelectItem(null)
+            if (data.type === 'map-center' && typeof data.lat === 'number' && typeof data.lng === 'number') {
+              onCenterChange?.({ latitude: data.lat, longitude: data.lng })
+            }
           } catch {
             // ignore malformed bridge messages
           }

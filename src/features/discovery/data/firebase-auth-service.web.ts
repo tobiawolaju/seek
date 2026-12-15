@@ -19,6 +19,10 @@ export function getWalletUid(): string | null {
   return null
 }
 
+export async function ensureDemoAuth(): Promise<string | null> {
+  return null
+}
+
 export async function signOutFirebase(): Promise<void> {
   throw new Error(WEB_UNSUPPORTED)
 }

@@ -2,7 +2,6 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import type { Account } from '@wallet-ui/react-native-kit'
 import { Text, View } from 'react-native'
 
-import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import { useSavedAssets } from '@/features/saved/data-access/use-saved-assets'
 import { SavedAssetRow } from '@/features/saved/ui/saved-asset-row'
 import { useGetBalance } from '@/features/wallet/data-access/use-get-balance'
@@ -66,8 +65,6 @@ export function WalletFeatureConnected({ account }: { account: Account }) {
             {`${seekPointsDisplay} Seek Points`}
           </Text>
         </View>
-        {/* USD balance + token prices on this screen come from CoinGecko (via proxy). */}
-        <CoinGeckoAttribution size="sm" />
       </View>
 
       <SavedAssetRow amountText={amountText} item={solAsset} valueText={valueText} />

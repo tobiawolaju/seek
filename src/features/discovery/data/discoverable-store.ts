@@ -113,13 +113,17 @@ function deriveItem(record: DiscoverableRecord): DiscoverableItem {
         item.metadata.downvotes - (item.metadata.userVote === 'down' ? 1 : 0) + (appliedVote === 'down' ? 1 : 0),
       )
       const replyCount = (Number.parseInt(item.amountText, 10) || item.metadata.replies.length) + localReplies.length
+      // Fresh "Leave a message" note: the first typed message becomes the
+      // note body (title), remaining messages form the thread below it.
+      const isFreshNote = item.title === 'New note' && item.metadata.replies.length === 0 && localReplies.length > 0
       return {
         ...item,
         amountText: `${replyCount} replies`,
+        title: isFreshNote ? localReplies[0].message : item.title,
         metadata: {
           ...item.metadata,
           downvotes,
-          replies: [...item.metadata.replies, ...localReplies],
+          replies: isFreshNote ? localReplies.slice(1) : [...item.metadata.replies, ...localReplies],
           upvotes,
           userVote: appliedVote,
         },
@@ -157,6 +161,79 @@ export function useDiscoveryState(): DiscoveryState {
   return useSyncExternalStore(subscribe, getMetaSnapshot, getMetaSnapshot)
 }
 
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180
+  const dLat = toRad(lat2 - lat1)
+  const dLng = toRad(lng2 - lng1)
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+export type DiscoveryNotice = { message: string; nonce: number }
+
+let discoveryNotice: DiscoveryNotice | null = null
+let lastRadiusCheck: { latitude: number; longitude: number } | null = null
+let radiusCheckInFlight = false
+
+function getNoticeSnapshot() {
+  return discoveryNotice
+}
+
+/** Latest auto-discovery toast notice (null until new spots are generated). */
+export function useDiscoveryNotice(): DiscoveryNotice | null {
+  return useSyncExternalStore(subscribe, getNoticeSnapshot, getNoticeSnapshot)
+}
+
+/**
+ * 2km radius auto-discovery: when the map center moves >1.5km from the last
+ * checked center and fewer than 4 spend-spot/geodrop pins exist within 2km,
+ * ask the proxy worker to generate live CoinGecko-enriched pins there,
+ * merge them in immediately, and surface a toast notice.
+ */
+export async function maybeDiscoverAround(latitude: number, longitude: number): Promise<void> {
+  if (radiusCheckInFlight) return
+  if (lastRadiusCheck && haversineKm(latitude, longitude, lastRadiusCheck.latitude, lastRadiusCheck.longitude) < 1.5) {
+    return
+  }
+  lastRadiusCheck = { latitude, longitude }
+
+  const within2km = records.filter(
+    (record) =>
+      (record.category === 'spend-spot' || record.category === 'geodrop') &&
+      haversineKm(latitude, longitude, record.location.latitude, record.location.longitude) <= 2,
+  ).length
+  if (within2km >= 4) return
+
+  const proxyUrl = process.env.EXPO_PUBLIC_API_PROXY_URL?.replace(/\/$/, '')
+  if (!proxyUrl) return
+
+  radiusCheckInFlight = true
+  try {
+    const response = await fetch(`${proxyUrl}/api/map/ensure-radius`, {
+      body: JSON.stringify({ count: 5, latitude, longitude, radiusKm: 2 }),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+    })
+    if (!response.ok) return
+    const data = (await response.json()) as { generated?: number; items?: DiscoverableRecord[] }
+    const generated = Array.isArray(data.items) ? data.items : []
+    if (generated.length === 0) return
+    const knownIds = new Set(records.map((record) => record.id))
+    const fresh = generated.filter((record) => record && record.id && !knownIds.has(record.id))
+    if (fresh.length === 0) return
+    records = [...fresh, ...records]
+    discoveryNotice = {
+      message: 'Discovered live CoinGecko token spots within 2 km · Powered by CoinGecko',
+      nonce: Date.now(),
+    }
+    rebuild()
+  } catch {
+    // Auto-discovery is best-effort: keep showing current pins silently.
+  } finally {
+    radiusCheckInFlight = false
+  }
+}
+
 /** (Re)subscribe to the active data source. Bundled mode resolves synchronously. */
 export function retryDiscoveryLoad() {
   unsubscribe?.()
@@ -165,7 +242,11 @@ export function retryDiscoveryLoad() {
   emit()
   unsubscribe = subscribeDiscoverableRecords(
     (next) => {
-      records = next
+      // Keep locally generated pins visible until the RTDB listener echoes
+      // them back (persistence may lag or be denied by rules in demo mode).
+      const nextIds = new Set(next.map((record) => record.id))
+      const localGenerated = records.filter((record) => record.id.startsWith('gen-') && !nextIds.has(record.id))
+      records = [...localGenerated, ...next]
       setMeta('ready', null)
       rebuild()
     },
@@ -186,13 +267,14 @@ function remoteWrite(label: string, write: () => Promise<void>) {
   write().catch((error) => console.warn(`[discovery] remote ${label} failed; kept local overlay state`, error))
 }
 
-/** Create a fresh record near the map centre (saved by the creator, 0h ago). */
-export function addItem(category: DiscoverableCategory) {
+/** Create a fresh record near the map centre (saved by the creator, 0h ago). Returns the new record id. */
+export function addItem(category: DiscoverableCategory): string {
   const record = createDiscoverableItem(category)
   records = [record, ...records]
   overlay = { ...overlay, savedAt: { ...overlay.savedAt, [record.id]: Date.now() } }
   remoteWrite('createDiscoverable', () => createRecordRemote(record))
   rebuild()
+  return record.id
 }
 
 /** Save/unsave an item for the current user. Newly saved items jump to the top of the feed (0h ago). */

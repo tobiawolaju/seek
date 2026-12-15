@@ -1,6 +1,5 @@
 import { Text, View } from 'react-native'
 
-import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import type { DiscoverableItem } from '@/features/discovery/data/discoverable-items'
 import { claimGeodrop } from '@/features/discovery/data/discoverable-store'
 import { truncateWallet } from '@/features/discovery/data/discoverable-items'
@@ -41,7 +40,6 @@ export function GeodropPopup({
           <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 16, fontWeight: '600' }}>{item.valueText}</Text>
         </View>
         <Text style={{ color: POPUP_MUTED, fontSize: 14 }}>{item.subtitle}</Text>
-        <CoinGeckoAttribution size="sm" />
       </View>
 
       <View style={{ borderTopColor: 'rgba(255,255,255,0.1)', borderTopWidth: 1, gap: 6, paddingTop: 12 }}>

@@ -1,6 +1,5 @@
 import { Text, View } from 'react-native'
 
-import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import type { DiscoverableItem } from '@/features/discovery/data/discoverable-items'
 import { formatDistance, MetaRow, POPUP_MUTED, PopupCTA } from '@/features/discovery/ui/popups/popup-shared'
 import { ItemTokenIntel } from '@/features/discovery/ui/popups/token-intel-block'
@@ -35,7 +34,6 @@ export function SpendSpotPopup({
             {`${intel.ticker} · $${intel.livePriceUsd.toLocaleString(undefined, { maximumFractionDigits: intel.livePriceUsd < 1 ? 6 : 2 })}`}
           </Text>
         ) : null}
-        <CoinGeckoAttribution size="sm" />
       </View>
 
       <ItemTokenIntel item={item} />

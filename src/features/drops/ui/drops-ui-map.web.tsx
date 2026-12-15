@@ -11,6 +11,8 @@ export type DropsUiMapProps = {
   searchQuery: string
   selectedId: string | null
   onSelectItem: (id: string | null) => void
+  /** Called when the map center settles after pan/zoom (radius auto-discovery). */
+  onCenterChange?: (center: { latitude: number; longitude: number }) => void
 }
 
 /**
@@ -22,6 +24,7 @@ export function DropsUiMap({
   categoryFilter,
   coords,
   items,
+  onCenterChange,
   onSelectItem,
   searchQuery,
   selectedId,
@@ -57,14 +60,17 @@ export function DropsUiMap({
 
   useEffect(() => {
     const listener = (event: MessageEvent) => {
-      const data = event.data as { id?: string; type?: string } | null
+      const data = event.data as { id?: string; lat?: number; lng?: number; type?: string } | null
       if (!data) return
       if (data.type === 'select' && data.id) onSelectItem(data.id)
       if (data.type === 'background') onSelectItem(null)
+      if (data.type === 'map-center' && typeof data.lat === 'number' && typeof data.lng === 'number') {
+        onCenterChange?.({ latitude: data.lat, longitude: data.lng })
+      }
     }
     window.addEventListener('message', listener)
     return () => window.removeEventListener('message', listener)
-  }, [onSelectItem])
+  }, [onCenterChange, onSelectItem])
 
   useEffect(() => {
     postFilter()
@@ -75,10 +81,7 @@ export function DropsUiMap({
   }, [selectedId, postSelection])
 
   useEffect(() => {
-    iframeRef.current?.contentWindow?.postMessage(
-      { items: toMapMarkers(items, coords), type: 'discovery-items' },
-      '*',
-    )
+    iframeRef.current?.contentWindow?.postMessage({ items: toMapMarkers(items, coords), type: 'discovery-items' }, '*')
   }, [coords, items])
 
   const setIframeRef = useCallback((node: HTMLIFrameElement | null) => {
