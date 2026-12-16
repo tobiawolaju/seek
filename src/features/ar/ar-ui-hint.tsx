@@ -22,17 +22,31 @@ function mixHoldColor(p: number): string {
  */
 export function ArUiHint({
   compact = false,
+  docked = false,
   onHoldComplete,
   onHoldingChange,
   text,
 }: {
   compact?: boolean
+  /** Docked into the (hidden) tab-bar slot while a marker cube is showing. */
+  docked?: boolean
   onHoldComplete?: () => void
   onHoldingChange?: (holding: boolean) => void
   text: string
 }) {
   const insets = useSafeAreaInsets()
   const [progress, setProgress] = useState(0)
+
+  // Animated dock: bottom slot above the tab bar normally; slides down into
+  // the tab-bar position while docked, and back up when undocked.
+  const [bottomAnim] = useState(() => new Animated.Value(docked ? insets.bottom + 12 : insets.bottom + 82))
+  useEffect(() => {
+    Animated.timing(bottomAnim, {
+      duration: 250,
+      toValue: docked ? insets.bottom + 12 : insets.bottom + 82,
+      useNativeDriver: false,
+    }).start()
+  }, [bottomAnim, docked, insets.bottom])
 
   const startRef = useRef<number | null>(null)
   const rafRef = useRef<number | null>(null)
@@ -79,11 +93,11 @@ export function ArUiHint({
   // anchored above the bottom tab bar, capped at the same maximum width as
   // the filter container (420).
   return (
-    <View
+    <Animated.View
       pointerEvents="box-none"
       style={{
         alignItems: 'center',
-        bottom: insets.bottom + 82,
+        bottom: bottomAnim,
         left: 0,
         paddingHorizontal: 12,
         position: 'absolute',
@@ -111,7 +125,7 @@ export function ArUiHint({
           </Text>
         </Pressable>
       </View>
-    </View>
+    </Animated.View>
   )
 }
 

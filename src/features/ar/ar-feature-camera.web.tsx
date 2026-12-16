@@ -46,12 +46,14 @@ export function ArFeatureCamera({
   onAddressScanned,
   onPayNowVenue,
   onSheetOpenChange,
+  onTrackingChange,
 }: {
   active?: boolean
   /** Wallet Send flow: resolve QR payloads as Solana addresses instead of markers. */
   addressScanMode?: boolean
   onAddressScanned?: (address: string) => void
   onSheetOpenChange?: (open: boolean) => void
+  onTrackingChange?: (tracking: boolean) => void
   onPayNowVenue?: (input: {
     mintAddress?: string | null
     recipientWallet: string
@@ -64,6 +66,9 @@ export function ArFeatureCamera({
   const [attempt, setAttempt] = useState(0)
   const [status, setStatus] = useState<CameraStatus>('loading')
   const [tracking, setTracking] = useState(false)
+  useEffect(() => {
+    onTrackingChange?.(tracking)
+  }, [onTrackingChange, tracking])
   const [smoother] = useState(() => new MarkerPoseSmoother())
   const items = useDiscoverableItems()
   const nearest = findNearestSpot(items)
@@ -288,6 +293,7 @@ export function ArFeatureCamera({
           {dropHolding || chatId ? <HomeUiHeader floating title={chatId ? 'New message' : 'Adding item'} /> : null}
           <ArUiHint
             compact={dropHolding}
+            docked={tracking}
             onHoldComplete={
               addressScanMode
                 ? undefined

@@ -84,13 +84,15 @@ function ArSpotCardInner({
         }
         style={{
           alignItems: 'center',
-          backgroundColor: isSpend ? '#F59E0B' : '#14F195',
+          alignSelf: 'flex-end',
+          backgroundColor: '#8E2DE5',
           borderRadius: 999,
           marginTop: 6,
           paddingVertical: 8,
+          width: '35%',
         }}
       >
-        <Text style={{ color: '#000000', fontSize: 13, fontWeight: '800' }}>
+        <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>
           {isSpend ? 'Pay Now' : isQrDrop ? 'Point to Claim' : 'Pick Up Drop'}
         </Text>
       </Pressable>

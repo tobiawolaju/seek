@@ -32,12 +32,15 @@ export function ArFeatureCamera({
   onPayNowVenue,
   onScanComplete,
   onSheetOpenChange,
+  onTrackingChange,
   targetGeodropId,
 }: {
   active?: boolean
   /** Wallet Send flow: resolve QR payloads as Solana addresses instead of markers. */
   addressScanMode?: boolean
   onAddressScanned?: (address: string) => void
+  /** Marker tracking state so the shell can fade the tab bar out while the cube shows. */
+  onTrackingChange?: (tracking: boolean) => void
   /** Chat sheet open state (3s FAB hold) so the shell can hide the tab bar. */
   onSheetOpenChange?: (open: boolean) => void
   /** Spend-spot AR card "Pay Now" hands off to the Wallet Send sheet. */
@@ -54,6 +57,9 @@ export function ArFeatureCamera({
   const device = useCameraDevice('back')
   const { canRequestPermission, hasPermission, requestPermission } = useCameraPermission()
   const [tracking, setTracking] = useState(false)
+  useEffect(() => {
+    onTrackingChange?.(tracking)
+  }, [onTrackingChange, tracking])
   const [chatId, setChatId] = useState<string | null>(null)
   const [dropHolding, setDropHolding] = useState(false)
   const allItems = useDiscoverableItems()
@@ -235,6 +241,7 @@ export function ArFeatureCamera({
         {dropHolding || chatId ? <HomeUiHeader floating title={chatId ? 'New message' : 'Adding item'} /> : null}
         <ArUiHint
           compact={dropHolding}
+          docked={tracking}
           onHoldComplete={
             addressScanMode
               ? undefined

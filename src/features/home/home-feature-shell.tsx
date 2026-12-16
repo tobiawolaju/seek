@@ -25,6 +25,7 @@ export function HomeFeatureShell() {
   const [activeIndex, setActiveIndex] = useState(0)
   const [navIndex, setNavIndex] = useState(0)
   const [mapSheetOpen, setMapSheetOpen] = useState(false)
+  const [cameraTracking, setCameraTracking] = useState(false)
   const [pendingGeodropId, setPendingGeodropId] = useState<string | null>(null)
   const [addressScanMode, setAddressScanMode] = useState(false)
   const [scannedAddress, setScannedAddress] = useState<string | null>(null)
@@ -80,6 +81,7 @@ export function HomeFeatureShell() {
       }}
       onPayNowVenue={handlePayNowVenue}
       onSheetOpenChange={setMapSheetOpen}
+      onTrackingChange={setCameraTracking}
       onScanComplete={(id) => {
         claimGeodrop(id)
         setPendingGeodropId(null)
@@ -108,7 +110,10 @@ export function HomeFeatureShell() {
       <HomeUiTabBar
         activeIndex={navIndex}
         bottomInset={insets.bottom}
-        hidden={mapSheetOpen && (activeIndex === 0 || activeIndex === 1 || activeIndex === 2)}
+        hidden={
+          (mapSheetOpen && (activeIndex === 0 || activeIndex === 1 || activeIndex === 2)) ||
+          (cameraTracking && activeIndex === 2)
+        }
         onSelect={setActiveIndex}
         tabs={TABS}
       />

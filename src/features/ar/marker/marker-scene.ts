@@ -118,14 +118,16 @@ function buildSpotLabelSprite(
   ctx.font = '500 28px system-ui, sans-serif'
   ctx.fillText(truncateToWidth(ctx, label.subtitle, 452), 30, 102)
 
-  const isPay = label.ctaLabel === 'Pay Now'
   ctx.font = '800 27px system-ui, sans-serif'
-  const ctaWidth = ctx.measureText(label.ctaLabel).width + 40
-  roundRectPath(ctx, 30, 120, ctaWidth, 42, 21)
-  ctx.fillStyle = isPay ? '#F59E0B' : '#14F195'
+  const ctaWidth = 179 // 35% of the 512px label
+  const ctaX = 512 - 30 - ctaWidth
+  roundRectPath(ctx, ctaX, 120, ctaWidth, 42, 21)
+  ctx.fillStyle = '#8E2DE5'
   ctx.fill()
-  ctx.fillStyle = '#000000'
-  ctx.fillText(label.ctaLabel, 50, 150)
+  ctx.fillStyle = '#FFFFFF'
+  ctx.textAlign = 'center'
+  ctx.fillText(label.ctaLabel, ctaX + ctaWidth / 2, 150)
+  ctx.textAlign = 'left'
 
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
