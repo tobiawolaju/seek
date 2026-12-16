@@ -90,6 +90,21 @@ export function MarkerCubeRenderer({
       })
       if (raycaster.intersectObjects(labels, false).length > 0) {
         onCardPressRef.current?.()
+        return
+      }
+      // Fallback: screen-space distance to the label centre (sprite raycast
+      // can miss when the label is scaled/rotated in the web preview).
+      for (const label of labels) {
+        const projected = new THREE.Vector3()
+        label.getWorldPosition(projected).project(camera)
+        const sx = ((projected.x + 1) / 2) * rect.width
+        const sy = ((1 - projected.y) / 2) * rect.height
+        const dx = event.clientX - rect.left - sx
+        const dy = event.clientY - rect.top - sy
+        if (dx * dx + dy * dy < 90 * 90) {
+          onCardPressRef.current?.()
+          return
+        }
       }
     }
     canvas.addEventListener('click', onCanvasClick)

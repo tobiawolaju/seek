@@ -135,8 +135,9 @@ function buildSpotLabelSprite(
   const material = track(new THREE.SpriteMaterial({ depthTest: false, map: texture, transparent: true }))
   const sprite = new THREE.Sprite(material)
   sprite.name = 'spotLabel'
-  sprite.scale.set(1.5, 0.516, 1)
-  sprite.position.set(0, 0.85, 0)
+  sprite.scale.set(1.25, 0.43, 1)
+  // Float clear above the cube so the label never covers the content.
+  sprite.position.set(0, 1.2, 0)
   sprite.renderOrder = 10
   return sprite
 }
