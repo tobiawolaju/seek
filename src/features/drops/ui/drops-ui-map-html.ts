@@ -230,7 +230,7 @@ export function createDropsMapHtml(
       }
 
       function markerInner(asset) {
-        if ((asset.category === 'geodrop' || asset.category === 'discovery') && asset.image) {
+        if (asset.image) {
           return '<img class="mk-img" src="' + esc(asset.image) + '" alt="" />';
         }
         if (asset.category === 'geodrop') {

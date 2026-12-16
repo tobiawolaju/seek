@@ -165,6 +165,7 @@ SPEND_VENUES.forEach((venue, i) => {
     amountText: `Pay ${token.ticker}`,
     valueText: token.livePriceUsd ? `$${token.livePriceUsd}` : token.ticker,
     glyph: token.ticker,
+    image: token.image ?? undefined,
     location: {
       latitude: Number((hub.latitude + (((i * 37) % 10) - 5) * 0.0009).toFixed(6)),
       longitude: Number((hub.longitude + (((i * 53) % 10) - 5) * 0.0009).toFixed(6)),
@@ -202,6 +203,7 @@ DROP_HUBS.forEach((hubKey, i) => {
     amountText: `${amount.toLocaleString()} ${token.ticker}`,
     valueText: usd ? `$${usd.toFixed(2)}` : token.ticker,
     glyph: token.ticker,
+    image: token.image ?? undefined,
     location: {
       latitude: Number((hub.latitude + 0.0012).toFixed(6)),
       longitude: Number((hub.longitude - 0.001).toFixed(6)),

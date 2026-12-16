@@ -6,8 +6,9 @@
     "subtitle": "Coffee Bar · Marina Bay",
     "badge": "Spend SOL",
     "amountText": "Pay SOL",
-    "valueText": "$55.92",
+    "valueText": "$54.41",
     "glyph": "SOL",
+    "image": "https://coin-images.coingecko.com/coins/images/4128/large/solana.png?1718769756",
     "location": {
       "latitude": 1.2789,
       "longitude": 103.8562
@@ -21,11 +22,11 @@
       "mintAddress": "So11111111111111111111111111111111111111112",
       "ticker": "SOL",
       "coingeckoSummary": "Smart Contract Platform · Solana Ecosystem · Layer 1 (L1). Solana is a high-performance Layer 1 blockchain designed for mass adoption by providing a fast, secure, and low-cost environment for decentralized applications.",
-      "starRating": 3.6,
+      "starRating": 3.5,
       "auditScore": 65,
       "recyclingRisk": "Moderate · Watch volume",
-      "livePriceUsd": 55.92,
-      "priceChange24h": -1.91968,
+      "livePriceUsd": 54.41,
+      "priceChange24h": -1.25229,
       "acceptedFor": [
         "Specialty Coffee",
         "Pastries"
@@ -45,8 +46,9 @@
     "subtitle": "Café · orchard",
     "badge": "Spend USDC",
     "amountText": "Pay USDC",
-    "valueText": "$0.999583",
+    "valueText": "$0.999531",
     "glyph": "USDC",
+    "image": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602",
     "location": {
       "latitude": 1.3066,
       "longitude": 103.83
@@ -61,10 +63,10 @@
       "ticker": "USDC",
       "coingeckoSummary": "Stablecoins · USD Stablecoin · Solana Ecosystem. USDC is a fully collateralized US dollar stablecoin.",
       "starRating": 3.4,
-      "auditScore": 70,
+      "auditScore": 75,
       "recyclingRisk": "Moderate · Watch volume",
-      "livePriceUsd": 0.999583,
-      "priceChange24h": -0.01248,
+      "livePriceUsd": 0.999531,
+      "priceChange24h": -0.01462,
       "acceptedFor": [
         "Brunch",
         "Takeaway Coffee"
@@ -84,8 +86,9 @@
     "subtitle": "Street Food · bugis",
     "badge": "Spend BONK",
     "amountText": "Pay BONK",
-    "valueText": "$0.00000181",
+    "valueText": "$0.00000179",
     "glyph": "BONK",
+    "image": "https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587",
     "location": {
       "latitude": 1.3,
       "longitude": 103.8599
@@ -102,8 +105,8 @@
       "starRating": 3,
       "auditScore": 85,
       "recyclingRisk": "Moderate · Watch volume",
-      "livePriceUsd": 0.00000181,
-      "priceChange24h": -2.5547,
+      "livePriceUsd": 0.00000179,
+      "priceChange24h": 0.63332,
       "acceptedFor": [
         "Street Food",
         "Drinks"
@@ -123,8 +126,9 @@
     "subtitle": "Co-working · raffles",
     "badge": "Spend JUP",
     "amountText": "Pay JUP",
-    "valueText": "$0.183879",
+    "valueText": "$0.17934",
     "glyph": "JUP",
+    "image": "https://coin-images.coingecko.com/coins/images/34188/large/jup.png?1704266489",
     "location": {
       "latitude": 1.2804,
       "longitude": 103.8551
@@ -138,11 +142,11 @@
       "mintAddress": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
       "ticker": "JUP",
       "coingeckoSummary": "Decentralized Exchange (DEX) · Exchange-based Tokens · Decentralized Finance (DeFi). Jupiter is a cryptocurrency exchange platform on the Solana blockchain, offering features such as token swapping, limit orders, dollar-cost averaging, and a bridge for asset transfers to Solana.",
-      "starRating": 2.9,
+      "starRating": 2.7,
       "auditScore": 75,
       "recyclingRisk": "Moderate · Watch volume",
-      "livePriceUsd": 0.183879,
-      "priceChange24h": -5.54964,
+      "livePriceUsd": 0.17934,
+      "priceChange24h": -1.59628,
       "acceptedFor": [
         "Day Pass",
         "Meeting Room"
@@ -162,8 +166,9 @@
     "subtitle": "Bakery · tiongBahru",
     "badge": "Spend PYUSD",
     "amountText": "Pay PYUSD",
-    "valueText": "$1",
+    "valueText": "$0.999845",
     "glyph": "PYUSD",
+    "image": "https://coin-images.coingecko.com/coins/images/31212/large/PYUSD_Token_Logo_2x.png?1765987788",
     "location": {
       "latitude": 1.2889,
       "longitude": 103.8243
@@ -177,11 +182,11 @@
       "mintAddress": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
       "ticker": "PYUSD",
       "coingeckoSummary": "Stablecoins · USD Stablecoin · Solana Ecosystem. PayPal USD is designed to contribute to the opportunity stablecoins offer for payments and is 100% backed by U.",
-      "starRating": 3.1,
+      "starRating": 3,
       "auditScore": 75,
       "recyclingRisk": "Moderate · Watch volume",
-      "livePriceUsd": 1,
-      "priceChange24h": 0.01335,
+      "livePriceUsd": 0.999845,
+      "priceChange24h": -0.01884,
       "acceptedFor": [
         "Sourdough",
         "Kaya Toast Set"
@@ -197,29 +202,30 @@
   {
     "id": "sg-spend-clarke-quay-bistro",
     "category": "spend-spot",
-    "title": "Clarke Quay Bistro — pay in TWO",
+    "title": "Clarke Quay Bistro — pay in JELLYJELLY",
     "subtitle": "Bistro · Marina Bay",
-    "badge": "Spend TWO",
-    "amountText": "Pay TWO",
-    "valueText": "$0.004456156413277263",
-    "glyph": "TWO",
+    "badge": "Spend JELLYJELLY",
+    "amountText": "Pay JELLYJELLY",
+    "valueText": "$0.06782534236224516",
+    "glyph": "JELLYJELLY",
+    "image": "https://coin-images.coingecko.com/coins/images/54087/large/jellyjelly-logo.webp?1738218050",
     "location": {
       "latitude": 1.2834,
       "longitude": 103.8607
     },
     "metadata": {
-      "description": "Clarke Quay Bistro (Bistro) accepting TWO for dinner, riverfront drinks. Live TWO intel via CoinGecko.",
+      "description": "Clarke Quay Bistro (Bistro) accepting JELLYJELLY for dinner, riverfront drinks. Live JELLYJELLY intel via CoinGecko.",
       "venueType": "Bistro"
     },
     "tokenIntel": {
-      "coingeckoId": "twostrangers",
-      "mintAddress": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
-      "ticker": "TWO",
+      "coingeckoId": "jelly-my-jelly",
+      "mintAddress": "FeR8VBqNRSUD5NtXAj2n3j1dAHkZHfyDktKuLXD4pump",
+      "ticker": "JELLYJELLY",
       "starRating": 2.9,
-      "auditScore": 70,
-      "recyclingRisk": "High · Recycled/Thin liquidity",
-      "livePriceUsd": 0.004456156413277263,
-      "priceChange24h": 31.665,
+      "auditScore": 100,
+      "recyclingRisk": "Low · Organic",
+      "livePriceUsd": 0.06782534236224516,
+      "priceChange24h": 24.786,
       "acceptedFor": [
         "Dinner",
         "Riverfront Drinks"
@@ -235,29 +241,30 @@
   {
     "id": "sg-spend-chinatown-heritage-retail",
     "category": "spend-spot",
-    "title": "Chinatown Heritage Retail — pay in PUNCH",
+    "title": "Chinatown Heritage Retail — pay in AGENC",
     "subtitle": "Retail · raffles",
-    "badge": "Spend PUNCH",
-    "amountText": "Pay PUNCH",
-    "valueText": "$0.0013551757849422513",
-    "glyph": "PUNCH",
+    "badge": "Spend AGENC",
+    "amountText": "Pay AGENC",
+    "valueText": "$0.004859389198961058",
+    "glyph": "AGENC",
+    "image": "https://coin-images.coingecko.com/coins/images/102172181/large/k7l6bhoes1whvey0xxraa9hyyxg3.?1772069604",
     "location": {
       "latitude": 1.2813,
       "longitude": 103.8542
     },
     "metadata": {
-      "description": "Chinatown Heritage Retail (Retail) accepting PUNCH for souvenirs, heritage goods. Live PUNCH intel via CoinGecko.",
+      "description": "Chinatown Heritage Retail (Retail) accepting AGENC for souvenirs, heritage goods. Live AGENC intel via CoinGecko.",
       "venueType": "Retail"
     },
     "tokenIntel": {
-      "coingeckoId": "punch-2",
-      "mintAddress": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
-      "ticker": "PUNCH",
-      "starRating": 2.4,
-      "auditScore": 90,
-      "recyclingRisk": "Moderate · Watch volume",
-      "livePriceUsd": 0.0013551757849422513,
-      "priceChange24h": -21.587,
+      "coingeckoId": "agenc",
+      "mintAddress": "5yC9BM8KUsJTPbWPLfA2N8qH1s9V8DQ3Vcw1G6Jdpump",
+      "ticker": "AGENC",
+      "starRating": 3.4,
+      "auditScore": 70,
+      "recyclingRisk": "High · Recycled/Thin liquidity",
+      "livePriceUsd": 0.004859389198961058,
+      "priceChange24h": 84.732,
       "acceptedFor": [
         "Souvenirs",
         "Heritage Goods"
@@ -273,29 +280,30 @@
   {
     "id": "sg-spend-little-india-spice-mart",
     "category": "spend-spot",
-    "title": "Little India Spice Mart — pay in ORDILINK",
+    "title": "Little India Spice Mart — pay in JOB",
     "subtitle": "Grocery · bugis",
-    "badge": "Spend ORDILINK",
-    "amountText": "Pay ORDILINK",
-    "valueText": "$0.00006564806189618371",
-    "glyph": "ORDILINK",
+    "badge": "Spend JOB",
+    "amountText": "Pay JOB",
+    "valueText": "$0.001906453363938733",
+    "glyph": "JOB",
+    "image": "https://coin-images.coingecko.com/coins/images/102179816/large/dogwifjob.jpg?1793164905",
     "location": {
       "latitude": 1.3045,
       "longitude": 103.8554
     },
     "metadata": {
-      "description": "Little India Spice Mart (Grocery) accepting ORDILINK for spices, groceries. Live ORDILINK intel via CoinGecko.",
+      "description": "Little India Spice Mart (Grocery) accepting JOB for spices, groceries. Live JOB intel via CoinGecko.",
       "venueType": "Grocery"
     },
     "tokenIntel": {
-      "coingeckoId": "ordilink",
-      "mintAddress": "5yRkPBvmENw8xZ8ckW2PhTsc4i9PDq1Qn9cwMJksETCH",
-      "ticker": "ORDILINK",
-      "starRating": 1.8,
-      "auditScore": 80,
+      "coingeckoId": "dogwifjob",
+      "mintAddress": "9Pq7aLAbhDG2tTnS22cm6kuysZVcZpLFE368HWuypump",
+      "ticker": "JOB",
+      "starRating": 2.7,
+      "auditScore": 70,
       "recyclingRisk": "High · Recycled/Thin liquidity",
-      "livePriceUsd": 0.00006564806189618371,
-      "priceChange24h": -32.636,
+      "livePriceUsd": 0.001906453363938733,
+      "priceChange24h": 33.466,
       "acceptedFor": [
         "Spices",
         "Groceries"
@@ -311,30 +319,30 @@
   {
     "id": "sg-spend-kampong-glam-books-vinyl",
     "category": "spend-spot",
-    "title": "Kampong Glam Books & Vinyl — pay in SOL",
+    "title": "Kampong Glam Books & Vinyl — pay in TWO",
     "subtitle": "Bookshop · bugis",
-    "badge": "Spend SOL",
-    "amountText": "Pay SOL",
-    "valueText": "$55.92",
-    "glyph": "SOL",
+    "badge": "Spend TWO",
+    "amountText": "Pay TWO",
+    "valueText": "$0.0031329715675371943",
+    "glyph": "TWO",
+    "image": "https://coin-images.coingecko.com/coins/images/102180636/large/sje2wjw2pf30losm0bzis3h7mwup.?1796870949",
     "location": {
       "latitude": 1.3018,
       "longitude": 103.8581
     },
     "metadata": {
-      "description": "Kampong Glam Books & Vinyl (Bookshop) accepting SOL for books, vinyl records. Live SOL intel via CoinGecko.",
+      "description": "Kampong Glam Books & Vinyl (Bookshop) accepting TWO for books, vinyl records. Live TWO intel via CoinGecko.",
       "venueType": "Bookshop"
     },
     "tokenIntel": {
-      "coingeckoId": "solana",
-      "mintAddress": "So11111111111111111111111111111111111111112",
-      "ticker": "SOL",
-      "coingeckoSummary": "Smart Contract Platform · Solana Ecosystem · Layer 1 (L1). Solana is a high-performance Layer 1 blockchain designed for mass adoption by providing a fast, secure, and low-cost environment for decentralized applications.",
-      "starRating": 3.6,
-      "auditScore": 65,
-      "recyclingRisk": "Moderate · Watch volume",
-      "livePriceUsd": 55.92,
-      "priceChange24h": -1.91968,
+      "coingeckoId": "twostrangers",
+      "mintAddress": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
+      "ticker": "TWO",
+      "starRating": 2.8,
+      "auditScore": 70,
+      "recyclingRisk": "High · Recycled/Thin liquidity",
+      "livePriceUsd": 0.0031329715675371943,
+      "priceChange24h": -44.934,
       "acceptedFor": [
         "Books",
         "Vinyl Records"
@@ -350,30 +358,30 @@
   {
     "id": "sg-spend-boat-quay-riverfront-bar",
     "category": "spend-spot",
-    "title": "Boat Quay Riverfront Bar — pay in USDC",
+    "title": "Boat Quay Riverfront Bar — pay in PNUT",
     "subtitle": "Bar · raffles",
-    "badge": "Spend USDC",
-    "amountText": "Pay USDC",
-    "valueText": "$0.999583",
-    "glyph": "USDC",
+    "badge": "Spend PNUT",
+    "amountText": "Pay PNUT",
+    "valueText": "$0.009054371306080397",
+    "glyph": "PNUT",
+    "image": "https://coin-images.coingecko.com/coins/images/51301/large/Peanut_the_Squirrel.png?1734941241",
     "location": {
       "latitude": 1.2822,
       "longitude": 103.8533
     },
     "metadata": {
-      "description": "Boat Quay Riverfront Bar (Bar) accepting USDC for cocktails, bar bites. Live USDC intel via CoinGecko.",
+      "description": "Boat Quay Riverfront Bar (Bar) accepting PNUT for cocktails, bar bites. Live PNUT intel via CoinGecko.",
       "venueType": "Bar"
     },
     "tokenIntel": {
-      "coingeckoId": "usd-coin",
-      "mintAddress": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-      "ticker": "USDC",
-      "coingeckoSummary": "Stablecoins · USD Stablecoin · Solana Ecosystem. USDC is a fully collateralized US dollar stablecoin.",
-      "starRating": 3.4,
-      "auditScore": 70,
+      "coingeckoId": "peanut-the-squirrel",
+      "mintAddress": "2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGan56P1tpump",
+      "ticker": "PNUT",
+      "starRating": 2.9,
+      "auditScore": 90,
       "recyclingRisk": "Moderate · Watch volume",
-      "livePriceUsd": 0.999583,
-      "priceChange24h": -0.01248,
+      "livePriceUsd": 0.009054371306080397,
+      "priceChange24h": -51.32,
       "acceptedFor": [
         "Cocktails",
         "Bar Bites"
@@ -389,30 +397,30 @@
   {
     "id": "sg-spend-marina-square-transit-kiosk",
     "category": "spend-spot",
-    "title": "Marina Square Transit Kiosk — pay in BONK",
+    "title": "Marina Square Transit Kiosk — pay in PUNCH",
     "subtitle": "Transit Kiosk · Marina Bay",
-    "badge": "Spend BONK",
-    "amountText": "Pay BONK",
-    "valueText": "$0.00000181",
-    "glyph": "BONK",
+    "badge": "Spend PUNCH",
+    "amountText": "Pay PUNCH",
+    "valueText": "$0.0010421747716837688",
+    "glyph": "PUNCH",
+    "image": "https://coin-images.coingecko.com/coins/images/102171922/large/resized-custom_%281%29.jpg?1770780738",
     "location": {
       "latitude": 1.2789,
       "longitude": 103.8562
     },
     "metadata": {
-      "description": "Marina Square Transit Kiosk (Transit Kiosk) accepting BONK for event pass, transit fare. Live BONK intel via CoinGecko.",
+      "description": "Marina Square Transit Kiosk (Transit Kiosk) accepting PUNCH for event pass, transit fare. Live PUNCH intel via CoinGecko.",
       "venueType": "Transit Kiosk"
     },
     "tokenIntel": {
-      "coingeckoId": "bonk",
-      "mintAddress": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
-      "ticker": "BONK",
-      "coingeckoSummary": "BNB Chain Ecosystem · Solana Ecosystem · Polygon Ecosystem. Bonk is a dog-themed memecoin on the Solana blockchain, launched on Christmas Day 2022 to revitalize the Solana community following the FTX collapse.",
-      "starRating": 3,
-      "auditScore": 85,
+      "coingeckoId": "punch-2",
+      "mintAddress": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
+      "ticker": "PUNCH",
+      "starRating": 2.2,
+      "auditScore": 90,
       "recyclingRisk": "Moderate · Watch volume",
-      "livePriceUsd": 0.00000181,
-      "priceChange24h": -2.5547,
+      "livePriceUsd": 0.0010421747716837688,
+      "priceChange24h": -15.846,
       "acceptedFor": [
         "Event Pass",
         "Transit Fare"
@@ -428,30 +436,30 @@
   {
     "id": "sg-spend-ion-orchard-retail",
     "category": "spend-spot",
-    "title": "ION Orchard Retail — pay in JUP",
+    "title": "ION Orchard Retail — pay in LAST",
     "subtitle": "Retail · orchard",
-    "badge": "Spend JUP",
-    "amountText": "Pay JUP",
-    "valueText": "$0.183879",
-    "glyph": "JUP",
+    "badge": "Spend LAST",
+    "amountText": "Pay LAST",
+    "valueText": "$0.00012812647287914334",
+    "glyph": "LAST",
+    "image": "https://coin-images.coingecko.com/coins/images/102180685/large/j2l8jd244wafsu23ekm0y86fawd0.?1797388407",
     "location": {
       "latitude": 1.3066,
       "longitude": 103.83
     },
     "metadata": {
-      "description": "ION Orchard Retail (Retail) accepting JUP for retail goods, gift cards. Live JUP intel via CoinGecko.",
+      "description": "ION Orchard Retail (Retail) accepting LAST for retail goods, gift cards. Live LAST intel via CoinGecko.",
       "venueType": "Retail"
     },
     "tokenIntel": {
-      "coingeckoId": "jupiter-exchange-solana",
-      "mintAddress": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
-      "ticker": "JUP",
-      "coingeckoSummary": "Decentralized Exchange (DEX) · Exchange-based Tokens · Decentralized Finance (DeFi). Jupiter is a cryptocurrency exchange platform on the Solana blockchain, offering features such as token swapping, limit orders, dollar-cost averaging, and a bridge for asset transfers to Solana.",
-      "starRating": 2.9,
-      "auditScore": 75,
-      "recyclingRisk": "Moderate · Watch volume",
-      "livePriceUsd": 0.183879,
-      "priceChange24h": -5.54964,
+      "coingeckoId": "lastcountry",
+      "mintAddress": "5o84YapLYeiFujURZe6ACbhp4KtiCSNUPNdK1sNKpump",
+      "ticker": "LAST",
+      "starRating": 2.6,
+      "auditScore": 70,
+      "recyclingRisk": "High · Recycled/Thin liquidity",
+      "livePriceUsd": 0.00012812647287914334,
+      "priceChange24h": -65.708,
       "acceptedFor": [
         "Retail Goods",
         "Gift Cards"
@@ -467,30 +475,31 @@
   {
     "id": "sg-spend-tanjong-pagar-coffee-lab",
     "category": "spend-spot",
-    "title": "Tanjong Pagar Coffee Lab — pay in PYUSD",
+    "title": "Tanjong Pagar Coffee Lab — pay in SOL",
     "subtitle": "Coffee Bar · tiongBahru",
-    "badge": "Spend PYUSD",
-    "amountText": "Pay PYUSD",
-    "valueText": "$1",
-    "glyph": "PYUSD",
+    "badge": "Spend SOL",
+    "amountText": "Pay SOL",
+    "valueText": "$54.41",
+    "glyph": "SOL",
+    "image": "https://coin-images.coingecko.com/coins/images/4128/large/solana.png?1718769756",
     "location": {
       "latitude": 1.2853,
       "longitude": 103.8279
     },
     "metadata": {
-      "description": "Tanjong Pagar Coffee Lab (Coffee Bar) accepting PYUSD for espresso, beans. Live PYUSD intel via CoinGecko.",
+      "description": "Tanjong Pagar Coffee Lab (Coffee Bar) accepting SOL for espresso, beans. Live SOL intel via CoinGecko.",
       "venueType": "Coffee Bar"
     },
     "tokenIntel": {
-      "coingeckoId": "paypal-usd",
-      "mintAddress": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
-      "ticker": "PYUSD",
-      "coingeckoSummary": "Stablecoins · USD Stablecoin · Solana Ecosystem. PayPal USD is designed to contribute to the opportunity stablecoins offer for payments and is 100% backed by U.",
-      "starRating": 3.1,
-      "auditScore": 75,
+      "coingeckoId": "solana",
+      "mintAddress": "So11111111111111111111111111111111111111112",
+      "ticker": "SOL",
+      "coingeckoSummary": "Smart Contract Platform · Solana Ecosystem · Layer 1 (L1). Solana is a high-performance Layer 1 blockchain designed for mass adoption by providing a fast, secure, and low-cost environment for decentralized applications.",
+      "starRating": 3.5,
+      "auditScore": 65,
       "recyclingRisk": "Moderate · Watch volume",
-      "livePriceUsd": 1,
-      "priceChange24h": 0.01335,
+      "livePriceUsd": 54.41,
+      "priceChange24h": -1.25229,
       "acceptedFor": [
         "Espresso",
         "Beans"
@@ -506,29 +515,31 @@
   {
     "id": "sg-spend-bugis-retail-gallery",
     "category": "spend-spot",
-    "title": "Bugis+ Retail Gallery — pay in TWO",
+    "title": "Bugis+ Retail Gallery — pay in USDC",
     "subtitle": "Retail · bugis",
-    "badge": "Spend TWO",
-    "amountText": "Pay TWO",
-    "valueText": "$0.004456156413277263",
-    "glyph": "TWO",
+    "badge": "Spend USDC",
+    "amountText": "Pay USDC",
+    "valueText": "$0.999531",
+    "glyph": "USDC",
+    "image": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602",
     "location": {
       "latitude": 1.2973,
       "longitude": 103.8626
     },
     "metadata": {
-      "description": "Bugis+ Retail Gallery (Retail) accepting TWO for fashion, accessories. Live TWO intel via CoinGecko.",
+      "description": "Bugis+ Retail Gallery (Retail) accepting USDC for fashion, accessories. Live USDC intel via CoinGecko.",
       "venueType": "Retail"
     },
     "tokenIntel": {
-      "coingeckoId": "twostrangers",
-      "mintAddress": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
-      "ticker": "TWO",
-      "starRating": 2.9,
-      "auditScore": 70,
-      "recyclingRisk": "High · Recycled/Thin liquidity",
-      "livePriceUsd": 0.004456156413277263,
-      "priceChange24h": 31.665,
+      "coingeckoId": "usd-coin",
+      "mintAddress": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "ticker": "USDC",
+      "coingeckoSummary": "Stablecoins · USD Stablecoin · Solana Ecosystem. USDC is a fully collateralized US dollar stablecoin.",
+      "starRating": 3.4,
+      "auditScore": 75,
+      "recyclingRisk": "Moderate · Watch volume",
+      "livePriceUsd": 0.999531,
+      "priceChange24h": -0.01462,
       "acceptedFor": [
         "Fashion",
         "Accessories"
@@ -545,11 +556,12 @@
     "id": "sg-geodrop-marinabay",
     "category": "geodrop",
     "title": "0.05 SOL drop — marinaBay",
-    "subtitle": "Live SOL drop · $2.80",
+    "subtitle": "Live SOL drop · $2.72",
     "badge": "Live drop",
     "amountText": "0.05 SOL",
-    "valueText": "$2.80",
+    "valueText": "$2.72",
     "glyph": "SOL",
+    "image": "https://coin-images.coingecko.com/coins/images/4128/large/solana.png?1718769756",
     "location": {
       "latitude": 1.2846,
       "longitude": 103.8597
@@ -566,11 +578,11 @@
       "mintAddress": "So11111111111111111111111111111111111111112",
       "ticker": "SOL",
       "coingeckoSummary": "Smart Contract Platform · Solana Ecosystem · Layer 1 (L1). Solana is a high-performance Layer 1 blockchain designed for mass adoption by providing a fast, secure, and low-cost environment for decentralized applications.",
-      "starRating": 3.6,
+      "starRating": 3.5,
       "auditScore": 65,
       "recyclingRisk": "Moderate · Watch volume",
-      "livePriceUsd": 55.92,
-      "priceChange24h": -1.91968,
+      "livePriceUsd": 54.41,
+      "priceChange24h": -1.25229,
       "acceptedFor": [
         "Token Drop Claim"
       ],
@@ -586,11 +598,12 @@
     "id": "sg-geodrop-bugis",
     "category": "geodrop",
     "title": "5,000,000 BONK drop — bugis",
-    "subtitle": "Live BONK drop · $9.05",
+    "subtitle": "Live BONK drop · $8.95",
     "badge": "Live drop",
     "amountText": "5,000,000 BONK",
-    "valueText": "$9.05",
+    "valueText": "$8.95",
     "glyph": "BONK",
+    "image": "https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587",
     "location": {
       "latitude": 1.3021,
       "longitude": 103.858
@@ -610,8 +623,8 @@
       "starRating": 3,
       "auditScore": 85,
       "recyclingRisk": "Moderate · Watch volume",
-      "livePriceUsd": 0.00000181,
-      "priceChange24h": -2.5547,
+      "livePriceUsd": 0.00000179,
+      "priceChange24h": 0.63332,
       "acceptedFor": [
         "Token Drop Claim"
       ],
@@ -632,6 +645,7 @@
     "amountText": "5 PYUSD",
     "valueText": "$5.00",
     "glyph": "PYUSD",
+    "image": "https://coin-images.coingecko.com/coins/images/31212/large/PYUSD_Token_Logo_2x.png?1765987788",
     "location": {
       "latitude": 1.306,
       "longitude": 103.8308
@@ -648,11 +662,11 @@
       "mintAddress": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
       "ticker": "PYUSD",
       "coingeckoSummary": "Stablecoins · USD Stablecoin · Solana Ecosystem. PayPal USD is designed to contribute to the opportunity stablecoins offer for payments and is 100% backed by U.",
-      "starRating": 3.1,
+      "starRating": 3,
       "auditScore": 75,
       "recyclingRisk": "Moderate · Watch volume",
-      "livePriceUsd": 1,
-      "priceChange24h": 0.01335,
+      "livePriceUsd": 0.999845,
+      "priceChange24h": -0.01884,
       "acceptedFor": [
         "Token Drop Claim"
       ],
@@ -667,12 +681,13 @@
   {
     "id": "sg-geodrop-raffles",
     "category": "geodrop",
-    "title": "100 PUNCH drop — raffles",
-    "subtitle": "Live PUNCH drop · $0.14",
+    "title": "100 AGENC drop — raffles",
+    "subtitle": "Live AGENC drop · $0.49",
     "badge": "Live drop",
-    "amountText": "100 PUNCH",
-    "valueText": "$0.14",
-    "glyph": "PUNCH",
+    "amountText": "100 AGENC",
+    "valueText": "$0.49",
+    "glyph": "AGENC",
+    "image": "https://coin-images.coingecko.com/coins/images/102172181/large/k7l6bhoes1whvey0xxraa9hyyxg3.?1772069604",
     "location": {
       "latitude": 1.2852,
       "longitude": 103.8505
@@ -685,14 +700,14 @@
       "unlockText": "Open to claim"
     },
     "tokenIntel": {
-      "coingeckoId": "punch-2",
-      "mintAddress": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
-      "ticker": "PUNCH",
-      "starRating": 2.4,
-      "auditScore": 90,
-      "recyclingRisk": "Moderate · Watch volume",
-      "livePriceUsd": 0.0013551757849422513,
-      "priceChange24h": -21.587,
+      "coingeckoId": "agenc",
+      "mintAddress": "5yC9BM8KUsJTPbWPLfA2N8qH1s9V8DQ3Vcw1G6Jdpump",
+      "ticker": "AGENC",
+      "starRating": 3.4,
+      "auditScore": 70,
+      "recyclingRisk": "High · Recycled/Thin liquidity",
+      "livePriceUsd": 0.004859389198961058,
+      "priceChange24h": 84.732,
       "acceptedFor": [
         "Token Drop Claim"
       ],
@@ -707,12 +722,13 @@
   {
     "id": "sg-geodrop-tiongbahru",
     "category": "geodrop",
-    "title": "0.05 SOL drop — tiongBahru",
-    "subtitle": "Live SOL drop · $2.80",
+    "title": "100 TWO drop — tiongBahru",
+    "subtitle": "Live TWO drop · $0.31",
     "badge": "Live drop",
-    "amountText": "0.05 SOL",
-    "valueText": "$2.80",
-    "glyph": "SOL",
+    "amountText": "100 TWO",
+    "valueText": "$0.31",
+    "glyph": "TWO",
+    "image": "https://coin-images.coingecko.com/coins/images/102180636/large/sje2wjw2pf30losm0bzis3h7mwup.?1796870949",
     "location": {
       "latitude": 1.2874,
       "longitude": 103.826
@@ -725,15 +741,14 @@
       "unlockText": "Open to claim"
     },
     "tokenIntel": {
-      "coingeckoId": "solana",
-      "mintAddress": "So11111111111111111111111111111111111111112",
-      "ticker": "SOL",
-      "coingeckoSummary": "Smart Contract Platform · Solana Ecosystem · Layer 1 (L1). Solana is a high-performance Layer 1 blockchain designed for mass adoption by providing a fast, secure, and low-cost environment for decentralized applications.",
-      "starRating": 3.6,
-      "auditScore": 65,
-      "recyclingRisk": "Moderate · Watch volume",
-      "livePriceUsd": 55.92,
-      "priceChange24h": -1.91968,
+      "coingeckoId": "twostrangers",
+      "mintAddress": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
+      "ticker": "TWO",
+      "starRating": 2.8,
+      "auditScore": 70,
+      "recyclingRisk": "High · Recycled/Thin liquidity",
+      "livePriceUsd": 0.0031329715675371943,
+      "priceChange24h": -44.934,
       "acceptedFor": [
         "Token Drop Claim"
       ],
@@ -748,12 +763,13 @@
   {
     "id": "sg-geodrop-central",
     "category": "geodrop",
-    "title": "5,000,000 BONK drop — central",
-    "subtitle": "Live BONK drop · $9.05",
+    "title": "100 PUNCH drop — central",
+    "subtitle": "Live PUNCH drop · $0.10",
     "badge": "Live drop",
-    "amountText": "5,000,000 BONK",
-    "valueText": "$9.05",
-    "glyph": "BONK",
+    "amountText": "100 PUNCH",
+    "valueText": "$0.10",
+    "glyph": "PUNCH",
+    "image": "https://coin-images.coingecko.com/coins/images/102171922/large/resized-custom_%281%29.jpg?1770780738",
     "location": {
       "latitude": 1.3533,
       "longitude": 103.8188
@@ -766,15 +782,14 @@
       "unlockText": "Open to claim"
     },
     "tokenIntel": {
-      "coingeckoId": "bonk",
-      "mintAddress": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
-      "ticker": "BONK",
-      "coingeckoSummary": "BNB Chain Ecosystem · Solana Ecosystem · Polygon Ecosystem. Bonk is a dog-themed memecoin on the Solana blockchain, launched on Christmas Day 2022 to revitalize the Solana community following the FTX collapse.",
-      "starRating": 3,
-      "auditScore": 85,
+      "coingeckoId": "punch-2",
+      "mintAddress": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
+      "ticker": "PUNCH",
+      "starRating": 2.2,
+      "auditScore": 90,
       "recyclingRisk": "Moderate · Watch volume",
-      "livePriceUsd": 0.00000181,
-      "priceChange24h": -2.5547,
+      "livePriceUsd": 0.0010421747716837688,
+      "priceChange24h": -15.846,
       "acceptedFor": [
         "Token Drop Claim"
       ],
