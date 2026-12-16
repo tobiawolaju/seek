@@ -61,8 +61,8 @@ export function createDropsMapHtml(
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
-      html, body { height: 100%; margin: 0; background: #e8e8e8; }
-      #map { height: 100%; width: 100%; background: #e8e8e8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+      html, body { height: 100%; margin: 0; background: #11151a; }
+      #map { height: 100%; width: 100%; background: #11151a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
       .leaflet-control-attribution { background: rgba(0,0,0,0.55); color: rgba(255,255,255,0.6); font-size: 9px; }
       .leaflet-control-attribution a { color: rgba(255,255,255,0.75); }
       .mk {
@@ -158,11 +158,34 @@ export function createDropsMapHtml(
     <script>
       var map = L.map('map', { zoomControl: false, attributionControl: true }).setView([${latitude}, ${longitude}], 16);
       map.on('moveend', function () { var c = map.getCenter(); postToParent({ type: 'map-center', lat: c.lat, lng: c.lng }); });
-      // Default light OpenStreetMap tiles (no API key needed, no CSS filters).
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors',
+      // Tile providers with automatic fallback: a single provider failing
+      // (device network/DNS/throttling) previously left a white map with
+      // only markers. After 8 tile errors we swap to the next provider.
+      var TILE_SOURCES = [
+        { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', subdomains: 'abc' },
+        { url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', subdomains: 'abcd' },
+        { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', subdomains: '' },
+      ];
+      var tileIdx = 0;
+      var tileFailures = 0;
+      var tileLayer = L.tileLayer(TILE_SOURCES[0].url, {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
         maxZoom: 19,
+        subdomains: TILE_SOURCES[0].subdomains,
       }).addTo(map);
+      tileLayer.on('tileerror', function () {
+        tileFailures++;
+        if (tileFailures >= 8 && tileIdx < TILE_SOURCES.length - 1) {
+          tileIdx++;
+          tileFailures = 0;
+          map.removeLayer(tileLayer);
+          tileLayer = L.tileLayer(TILE_SOURCES[tileIdx].url, {
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO &copy; Esri',
+            maxZoom: 19,
+            subdomains: TILE_SOURCES[tileIdx].subdomains,
+          }).addTo(map);
+        }
+      });
 
       var assets = ${JSON.stringify(markers)};
 
