@@ -1,4 +1,3 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import * as Location from 'expo-location'
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
@@ -64,7 +63,6 @@ export function DropsFeatureCreate({
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [sheetSnap, setSheetSnap] = useState<'peek' | 'full' | null>(null)
-  const [mapCoords, setMapCoords] = useState<{ latitude: number; longitude: number } | null>(null)
   const [selfCoords, setSelfCoords] = useState<{ latitude: number; longitude: number } | null>(null)
 
   // Resolve the user's own position once on mount for the pink self marker
@@ -80,17 +78,6 @@ export function DropsFeatureCreate({
       active = false
     }
   }, [])
-
-  // Locate-me FAB: recenter the map on the user's current GPS position.
-  const handleLocateMe = () => {
-    void Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High })
-      .then((position) => {
-        const coords = { latitude: position.coords.latitude, longitude: position.coords.longitude }
-        setMapCoords(coords)
-        setSelfCoords(coords)
-      })
-      .catch(() => undefined)
-  }
 
   // Circular FAB: width matches its 58px height (see button below).
 
@@ -123,7 +110,7 @@ export function DropsFeatureCreate({
     <View className="flex-1 bg-black">
       <DropsUiMap
         categoryFilter={categoryFilter}
-        coords={mapCoords}
+        coords={null}
         items={items}
         onCenterChange={(center) => void maybeDiscoverAround(center.latitude, center.longitude)}
         onSelectItem={setSelectedId}
@@ -145,31 +132,6 @@ export function DropsFeatureCreate({
             style={{ alignItems: 'center', bottom: insets.bottom + SLOT_BOTTOM_OFFSET, left: 0, right: 0 }}
           >
             <View style={{ maxWidth: 420, width: '100%' }}>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'flex-end',
-                  marginBottom: 8,
-                  paddingHorizontal: 12,
-                  width: '100%',
-                }}
-              >
-                <Pressable
-                  onPress={handleLocateMe}
-                  style={{
-                    alignItems: 'center',
-                    backgroundColor: 'rgba(10,12,14,0.95)',
-                    borderColor: 'rgba(255,255,255,0.14)',
-                    borderRadius: 999,
-                    borderWidth: 1,
-                    height: SLOT_HEIGHT,
-                    justifyContent: 'center',
-                    width: SLOT_HEIGHT,
-                  }}
-                >
-                  <MaterialIcons color="#FFFFFF" name="near-me" size={24} />
-                </Pressable>
-              </View>
               <ScrollView
                 style={FILTER_EDGE_FADE_STYLE}
                 contentContainerStyle={{

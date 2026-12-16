@@ -2,8 +2,8 @@ import { Camera, useCameraDevice, useCameraPermission, useOrientation } from 're
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 
-import { ArSpotCard, useDropHoldActive } from '@/features/ar/ar-spot-card'
-import { useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
+import { ArSpotCard } from '@/features/ar/ar-spot-card'
+import { addItem, useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
 import { DropsSelectedSheet } from '@/features/drops/ui/drops-selected-sheet'
 import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
 import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
@@ -55,7 +55,7 @@ export function ArFeatureCamera({
   const { canRequestPermission, hasPermission, requestPermission } = useCameraPermission()
   const [tracking, setTracking] = useState(false)
   const [chatId, setChatId] = useState<string | null>(null)
-  const dropHolding = useDropHoldActive()
+  const [dropHolding, setDropHolding] = useState(false)
   const allItems = useDiscoverableItems()
   const chatItem = chatId ? (allItems.find((item) => item.id === chatId) ?? null) : null
   const [trackingTitle, setTrackingTitle] = useState<string | undefined>(undefined)
@@ -231,10 +231,19 @@ export function ArFeatureCamera({
         ) : null}
         <ArUiScanFrame visible={!tracking} />
         <CoinGeckoAttribution placement="screen" size="sm" />
-        {addressScanMode ? null : <ArSpotCard onDropComplete={(id) => setChatId(id)} onPayNowVenue={onPayNowVenue} />}
-        {dropHolding || chatId ?         <HomeUiHeader floating title={chatId ? 'New message' : 'Adding item'} /> : null}
+        {addressScanMode ? null : <ArSpotCard onPayNowVenue={onPayNowVenue} />}
+        {dropHolding || chatId ? <HomeUiHeader floating title={chatId ? 'New message' : 'Adding item'} /> : null}
         <ArUiHint
           compact={dropHolding}
+          onHoldComplete={
+            addressScanMode
+              ? undefined
+              : () => {
+                  const id = addItem('note')
+                  setChatId(id)
+                }
+          }
+          onHoldingChange={setDropHolding}
           text={
             addressScanMode
               ? 'Point at a wallet QR code'
@@ -248,7 +257,7 @@ export function ArFeatureCamera({
                       : 'Marker locked'
                   : targetGeodropId
                     ? 'Point at the QR code to claim'
-                    : 'Point at the QR code'
+                    : 'Hold to add item'
           }
         />
       </Pressable>

@@ -2,10 +2,10 @@ import jsQR from 'jsqr'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 
-import { ArDropPill, findNearestSpot, useDropHoldActive } from '@/features/ar/ar-spot-card'
+import { findNearestSpot } from '@/features/ar/ar-spot-card'
 import { DropsSelectedSheet } from '@/features/drops/ui/drops-selected-sheet'
 import { HomeUiHeader } from '@/features/home/ui/home-ui-header'
-import { claimGeodrop, useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
+import { addItem, claimGeodrop, useDiscoverableItems } from '@/features/discovery/data/discoverable-store'
 import { CoinGeckoAttribution } from '@/features/coingecko/ui/coingecko-attribution'
 import { ArUiHint, ArUiScanFrame } from '@/features/ar/ar-ui-hint'
 import { MarkerCubeRenderer } from '@/features/ar/marker/marker-cube-renderer'
@@ -68,7 +68,7 @@ export function ArFeatureCamera({
   const items = useDiscoverableItems()
   const nearest = findNearestSpot(items)
   const [chatId, setChatId] = useState<string | null>(null)
-  const dropHolding = useDropHoldActive()
+  const [dropHolding, setDropHolding] = useState(false)
   const chatItem = chatId ? (items.find((item) => item.id === chatId) ?? null) : null
   const nearestIntel = nearest?.tokenIntel
   const spotLabel = useMemo(() => {
@@ -284,10 +284,19 @@ export function ArFeatureCamera({
         <>
           <ArUiScanFrame visible={!tracking} />
           <CoinGeckoAttribution placement="screen" size="sm" />
-          {addressScanMode ? null : <ArDropPill onDropComplete={(id) => setChatId(id)} />}
-          {dropHolding || chatId ?             <HomeUiHeader floating title={chatId ? 'New message' : 'Adding item'} /> : null}
+
+          {dropHolding || chatId ? <HomeUiHeader floating title={chatId ? 'New message' : 'Adding item'} /> : null}
           <ArUiHint
             compact={dropHolding}
+            onHoldComplete={
+              addressScanMode
+                ? undefined
+                : () => {
+                    const id = addItem('note')
+                    setChatId(id)
+                  }
+            }
+            onHoldingChange={setDropHolding}
             text={
               addressScanMode
                 ? 'Point at a wallet QR code'
@@ -295,7 +304,7 @@ export function ArFeatureCamera({
                   ? 'Point the camera to where you want to add the item'
                   : tracking
                     ? 'Marker locked'
-                    : 'Point at the QR code'
+                    : 'Hold to add item'
             }
           />
         </>

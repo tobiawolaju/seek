@@ -254,10 +254,8 @@ function rotateVecByQuat(v: MarkerVec3, q: MarkerQuat): MarkerVec3 {
  * the native counterpart of the web renderer's in-scene label sprite.
  */
 export function ArSpotCard({
-  onDropComplete,
   onPayNowVenue,
 }: {
-  onDropComplete?: (id: string) => void
   onPayNowVenue?: (input: {
     mintAddress?: string | null
     recipientWallet: string
@@ -328,8 +326,6 @@ export function ArSpotCard({
           <ArSpotCardInner item={nearest} onPayNowVenue={onPayNowVenue} />
         </View>
       ) : null}
-
-      <ArDropPill onDropComplete={onDropComplete} />
     </>
   )
 }
